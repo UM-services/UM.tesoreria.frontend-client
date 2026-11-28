@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { PermisosService } from '@tesoreria/shared-api';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GeneracionService } from '../generacion/data-access/generacion.service';
 import { EnvioService } from './data-access/envio.service';
 import { EnvioChequerasComponent } from './envio';
 
@@ -26,7 +27,6 @@ const padron = [
     emailPersonalValido: true,
     emailInstitucionalValido: false,
     enviado: false,
-    retenida: false,
   },
   {
     chequeraId: 11,
@@ -47,7 +47,6 @@ const padron = [
     emailPersonalValido: false,
     emailInstitucionalValido: false,
     enviado: true,
-    retenida: true,
   },
 ];
 
@@ -59,10 +58,15 @@ describe('EnvioChequerasComponent', () => {
     sedes: ReturnType<typeof vi.fn>;
     facultades: ReturnType<typeof vi.fn>;
     altas: ReturnType<typeof vi.fn>;
+    contarBorradores: ReturnType<typeof vi.fn>;
     iniciar: ReturnType<typeof vi.fn>;
     job: ReturnType<typeof vi.fn>;
     cancelar: ReturnType<typeof vi.fn>;
     reintentar: ReturnType<typeof vi.fn>;
+  };
+  let generacion: {
+    iniciarEmisionDirecta: ReturnType<typeof vi.fn>;
+    job: ReturnType<typeof vi.fn>;
   };
 
   const crear = async () => {
@@ -71,10 +75,17 @@ describe('EnvioChequerasComponent', () => {
       providers: [
         provideRouter([]),
         { provide: EnvioService, useValue: servicio },
+        { provide: GeneracionService, useValue: generacion },
         { provide: PermisosService, useValue: permisos },
       ],
     });
     fixture = TestBed.createComponent(EnvioChequerasComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+
+  const esperarPolling = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10));
     fixture.detectChanges();
     await fixture.whenStable();
   };
@@ -86,10 +97,42 @@ describe('EnvioChequerasComponent', () => {
       sedes: vi.fn().mockReturnValue(of([{ geograficaId: 1, nombre: 'Centro' }])),
       facultades: vi.fn().mockReturnValue(of([{ facultadId: 5, nombre: 'Ingeniería' }])),
       altas: vi.fn().mockReturnValue(of(padron)),
+      contarBorradores: vi.fn().mockReturnValue(of(2)),
       iniciar: vi.fn().mockReturnValue(of({ jobId: 1, operacion: 'MAILING', estado: 'PENDIENTE' })),
       job: vi.fn().mockReturnValue(of({ job: { estado: 'COMPLETADO' }, tareas: [] })),
       cancelar: vi.fn().mockReturnValue(of({})),
       reintentar: vi.fn().mockReturnValue(of({})),
+    };
+    generacion = {
+      iniciarEmisionDirecta: vi.fn().mockReturnValue(
+        of({
+          jobId: 9,
+          etapa: 'EMISION',
+          estado: 'PENDIENTE',
+          totalTareas: 2,
+          tareasOk: 0,
+          tareasOmitidas: 0,
+          tareasError: 0,
+          tareasPendientes: 2,
+          mensaje: null,
+        }),
+      ),
+      job: vi.fn().mockReturnValue(
+        of({
+          job: {
+            jobId: 9,
+            etapa: 'EMISION',
+            estado: 'COMPLETADO',
+            totalTareas: 2,
+            tareasOk: 2,
+            tareasOmitidas: 0,
+            tareasError: 0,
+            tareasPendientes: 0,
+            mensaje: null,
+          },
+          tareas: [],
+        }),
+      ),
     };
   });
 
@@ -161,7 +204,6 @@ describe('EnvioChequerasComponent', () => {
         lectivoId: 37,
         facultadId: 5,
         geograficaId: 1,
-        umbralCuotasDeuda: 3,
       }),
     );
     vi.unstubAllGlobals();
@@ -176,5 +218,34 @@ describe('EnvioChequerasComponent', () => {
     );
     expect(botones.some(texto => texto.includes('Capturar correos'))).toBe(false);
     expect(botones.some(texto => texto.includes('Extender débitos'))).toBe(false);
+  });
+
+  it('muestra los borradores abiertos y lanza la generación previa', async () => {
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    await crear();
+
+    const buscar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
+      b.textContent?.includes('Buscar'),
+    ) as HTMLButtonElement;
+    buscar.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(servicio.contarBorradores).toHaveBeenCalledWith(37, 5, 1);
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('2 borradores abiertos');
+
+    const generar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      b => b.textContent?.includes('Generar chequeras desde borradores'),
+    ) as HTMLButtonElement;
+    generar.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await esperarPolling();
+
+    expect(generacion.iniciarEmisionDirecta).toHaveBeenCalledWith(
+      expect.objectContaining({ lectivoId: 37, facultadId: 5, geograficaId: 1 }),
+    );
+    expect(generacion.job).toHaveBeenCalledWith(9);
   });
 });

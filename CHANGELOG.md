@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.58.0] - 2026-11-28
+
+### Added
+
+- feat(chequeras): pantalla **Generación masiva** (`libs/feature-chequeras/src/lib/emision/generacion`, `/emision/generacion`, permiso `chequeras.generacion.borradores`): filtros de lectivo, sede, unidad académica y clase de chequera en `<select>` alimentados por `/lectivo/reverse`, `/geografica/`, `/facultad/facultades` y `/clasechequera/`, opción «Sólo no enviadas» y **Revisar padrón** contra `POST /emision/chequera/generacion/preview`, con documento, persona, tipo de chequera, curso, arancel, número de chequera, marca de enviada y borrador abierto. La tabla permite seleccionar fila por fila, todas o invertir la selección, y **Generar borradores** (`POST /emision/chequera/generacion/borradores`) pide confirmación antes de encolar el job.
+- feat(chequeras): la generación masiva sigue el job del core con polling cada 1,5 s (`GET /emision/chequera/generacion/job/{jobId}`), muestra el avance ok/omitidas/errores/pendientes, permite cancelarlo (`POST .../job/{jobId}/cancelar`) y lista los borradores creados o reutilizados con **Revisar** (abre el wizard individual) e **Imprimir** (PDF con la leyenda BORRADOR, con el aviso de «sin cuotas adeudadas»). La etapa termina con un resumen y, si hubo omisiones o errores, la tabla de detalle por chequera.
+- feat(chequeras): emisión previa al envío desde la misma pantalla: **Emitir N borradores** (`POST /emision/chequera/generacion/job/{jobId}/emision` con `borradorIds`, `forzarDeuda` y `motivoOverride`) con el permiso `chequeras.generacion.emision`. Si no se selecciona ninguno se emiten todos; la emisión regenera cuotas, totales, alternativas y débitos, y deja las series como no enviadas. **Forzar emisión con deuda excedida** exige un motivo y el permiso `chequeras.emision.forzar`.
+- feat(chequeras): **Envío por facultad y sede** suma la tarjeta **Generación previa desde borradores**: cuenta los borradores abiertos del lectivo, unidad académica y sede (`GET /emision/chequera/borradores/count/facultad/{facultadId}/lectivo/{lectivoId}/geografica/{geograficaId}`), enlaza a la generación masiva con el filtro precargado (`lectivo`, `facultad`, `sede`) y **Generar chequeras desde borradores** (`POST /emision/chequera/generacion/emision`). Al terminar el job refresca el padrón para que las series reemitidas aparezcan como no enviadas; las acciones quedan ocultas sin `chequeras.generacion.borradores` o `chequeras.generacion.emision`.
+- feat(chequeras): **Borradores abiertos** (antes «Borradores pendientes») pasa a mostrar los borradores de cualquier usuario con filtros de lectivo y de unidad académica con sede. El resumen por destino sale de `GET /emision/chequera/borradores/resumen/lectivo/{lectivoId}` (con la cantidad entre paréntesis en el selector) y el listado liviano y paginado de 20 por página sale de `POST /emision/chequera/borradores/listado`, con persona y documento, tipo de chequera, lectivo, número, alternativa, total, **creado por** y última actualización. Al descartar un borrador se recargan la página y el resumen.
+- feat(chequeras): nueva entrada **Generación masiva** en el grupo Emisión del sidebar y tarjeta homónima en la landing `/emision`. El renombre a **Borradores abiertos** se aplica al menú, a la landing y al título de la pantalla.
+
+### Changed
+
+- refactor(chequeras): `EmisionService` suma `resumenBorradores()`, `listarBorradores()` y `contarBorradores()` con los modelos `FacultadSedeBorradorResumen`, `BorradorListadoItem`, `BorradorListado` y `BorradorListadoRequest`, y `EnvioService` suma `contarBorradores()`. El listado de borradores deja de traer las cuotas: la pantalla usa la fila liviana y el wizard individual sigue resolviendo el detalle.
+- fix(chequeras): **Envío por facultad y sede** deja de retener chequeras por deuda: se quitan del front el umbral de tres cuotas impagas (`umbralCuotasDeuda`), la columna **Retenida**, el campo `retenida` de `ChequeraEnvioAlta` y los avisos de notificación de deuda. El envío manda siempre la chequera y el texto de la pantalla lo dice explícitamente.
+
+### Tests
+
+- test(chequeras): `generacion.spec.ts` verifica que los cuatro filtros son `<select>` con opciones del servicio y que no hay `input[type=number]`, el pedido del padrón con el filtro elegido, la generación de borradores con confirmación y polling, y la emisión con la selección y el motivo de override. `envio.spec.ts` cubre la tarjeta de borradores abiertos y la generación previa. `borradores-pendientes.spec.ts` cubre el listado por unidad y sede con el creador, la recarga al cambiar de destino, la impresión y el descarte con recarga del listado y del resumen. Son pruebas con servicios mockeados: la prueba de punta a punta contra el core es aparte.
+
+### Requisitos
+
+- Core con `/api/tesoreria/core/emision/chequera/generacion/**` (`preview`, `borradores`, `emision`, `job/{jobId}`, `job/{jobId}/emision` y `job/{jobId}/cancelar`), las tablas `chequera_generacion_job` y `chequera_generacion_job_tarea`, y `/emision/chequera/borradores/resumen/lectivo/{lectivoId}`, `/borradores/listado` y `/borradores/count/facultad/{facultadId}/lectivo/{lectivoId}/geografica/{geograficaId}`.
+- Permisos `chequeras.generacion.borradores`, `chequeras.generacion.emision` y `chequeras.emision.forzar` en `permisos.yaml`.
+- `tesoreria-sender` con el envío de chequeras sin retención por deuda: la decisión de retener deja de existir en el contrato del job de mailing.
+
 ## [0.57.0] - 2026-11-25
 
 ### Added

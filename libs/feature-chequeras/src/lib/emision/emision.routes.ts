@@ -31,6 +31,12 @@ export const emisionRoutes: Route[] = [
       import('./borradores/borradores-pendientes').then((m) => m.BorradoresPendientesComponent),
   },
   {
+    path: 'generacion',
+    canActivate: [permisoGuard('chequeras.generacion.borradores')],
+    loadComponent: () =>
+      import('./generacion/generacion').then((m) => m.GeneracionBorradoresComponent),
+  },
+  {
     path: 'incompletas',
     canActivate: [permisoGuard('chequeras.incompletas.consultar')],
     loadComponent: () => import('./incompletas/incompletas').then((m) => m.IncompletasComponent),
