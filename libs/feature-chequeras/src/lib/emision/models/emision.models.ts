@@ -9,6 +9,56 @@ export interface LectivoOpcion {
   nombre: string;
 }
 
+/** Resumen de borradores abiertos por unidad académica y sede. */
+export interface FacultadSedeBorradorResumen {
+  facultadId: number;
+  facultad: string | null;
+  geograficaId: number;
+  geografica: string | null;
+  cantidad: number;
+}
+
+/** Fila del listado liviano de borradores abiertos (sin cuotas). */
+export interface BorradorListadoItem {
+  borradorId: number;
+  estado: string;
+  personaId: number;
+  documentoId: number;
+  personaApellido: string | null;
+  personaNombre: string | null;
+  facultadId: number;
+  facultadNombre: string | null;
+  geograficaId: number | null;
+  geograficaNombre: string | null;
+  tipoChequeraId: number;
+  tipoChequeraNombre: string | null;
+  lectivoId: number;
+  lectivoNombre: string | null;
+  alternativaId: number | null;
+  arancelTipoId: number | null;
+  chequeraSerieId: number | null;
+  totalBorrador: number;
+  usuarioId: string | null;
+  usuarioNombre: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface BorradorListado {
+  items: BorradorListadoItem[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface BorradorListadoRequest {
+  lectivoId: number;
+  facultadId: number;
+  geograficaId: number;
+  page: number;
+  size: number;
+}
+
 /** Facultad con diseño de cuotas para un lectivo y una sede (vista `vw_facultad_lectivo_sede`). */
 export interface FacultadDisenho {
   facultadId: number;

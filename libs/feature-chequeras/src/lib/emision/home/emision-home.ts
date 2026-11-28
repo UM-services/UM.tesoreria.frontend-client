@@ -24,9 +24,17 @@ import { RouterModule } from '@angular/router';
           </p>
         </a>
         <a class="um-card block" routerLink="/emision/borradores">
-          <h2 class="text-lg font-semibold text-um-ink">Borradores pendientes</h2>
+          <h2 class="text-lg font-semibold text-um-ink">Borradores abiertos</h2>
           <p class="mt-2 text-sm text-um-muted">
-            Retomá un borrador abierto o descartá los que ya no se van a usar.
+            Retomá cualquier borrador abierto de la unidad académica y sede, o descartá los que ya no
+            se van a usar.
+          </p>
+        </a>
+        <a class="um-card block" routerLink="/emision/generacion">
+          <h2 class="text-lg font-semibold text-um-ink">Generación masiva</h2>
+          <p class="mt-2 text-sm text-um-muted">
+            Generá un borrador por cada chequera de la facultad y sede, revisalos y emitilos juntos
+            antes del envío.
           </p>
         </a>
         <a class="um-card block" routerLink="/emision/incompletas">

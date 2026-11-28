@@ -5,11 +5,14 @@ import { Observable } from 'rxjs';
 import {
   ActualizarBorradorRequest,
   BorradorChequera,
+  BorradorListado,
+  BorradorListadoRequest,
   ContextoEmision,
   CrearBorradorRequest,
   DomicilioCompleto,
   EmitirBorradorRequest,
   FacultadDisenho,
+  FacultadSedeBorradorResumen,
   LectivoOpcion,
   ResultadoEmision,
   TipoChequeraDisenho,
@@ -82,6 +85,29 @@ export class EmisionService {
 
   pendientes(): Observable<BorradorChequera[]> {
     return this.http.get<BorradorChequera[]>(`${this.base}/borradores/pendientes`);
+  }
+
+  /** Resumen de borradores abiertos por unidad académica y sede para un lectivo. */
+  resumenBorradores(lectivoId: number): Observable<FacultadSedeBorradorResumen[]> {
+    return this.http.get<FacultadSedeBorradorResumen[]>(
+      `${this.base}/borradores/resumen/lectivo/${lectivoId}`,
+    );
+  }
+
+  /** Listado liviano y paginado de borradores abiertos de una facultad y sede. */
+  listarBorradores(request: BorradorListadoRequest): Observable<BorradorListado> {
+    return this.http.post<BorradorListado>(`${this.base}/borradores/listado`, request);
+  }
+
+  /** Cantidad de borradores abiertos de una facultad y sede (para el envío masivo). */
+  contarBorradores(
+    facultadId: number,
+    lectivoId: number,
+    geograficaId: number,
+  ): Observable<number> {
+    return this.http.get<number>(
+      `${this.base}/borradores/count/facultad/${facultadId}/lectivo/${lectivoId}/geografica/${geograficaId}`,
+    );
   }
 
   actualizar(

@@ -5,41 +5,52 @@ import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EntregaService } from '../data-access/entrega.service';
 import { EmisionService } from '../data-access/emision.service';
-import { BorradorChequera } from '../models/emision.models';
+import { BorradorListadoItem, FacultadSedeBorradorResumen } from '../models/emision.models';
 import { BorradoresPendientesComponent } from './borradores-pendientes';
 
-const borrador = (overrides: Partial<BorradorChequera>): BorradorChequera =>
-  ({
-    borradorId: 1,
-    estado: 'ABIERTO',
-    personaId: 49024730,
-    documentoId: 1,
-    facultadId: 5,
-    facultadNombre: 'Ingeniería',
-    personaApellido: 'Pérez',
-    personaNombre: 'Ana',
-    lectivoId: 38,
-    lectivoNombre: 'Lectivo 2026 - 2027',
-    tipoChequeraId: 2,
-    tipoChequeraNombre: 'Cuota',
-    geograficaId: 1,
-    geograficaNombre: 'Centro',
-    arancelTipoId: 3,
-    alternativaId: 1,
-    chequeraSerieId: 10,
-    totalBorrador: 2100,
-    updatedAt: '2026-11-18T10:00:00Z',
-    version: 1,
-    cuotas: [],
-    alternativas: [],
-    arancelTipos: [],
-    avisos: [],
-    ...overrides,
-  }) as BorradorChequera;
+const resumen = (overrides: Partial<FacultadSedeBorradorResumen> = {}): FacultadSedeBorradorResumen => ({
+  facultadId: 14,
+  facultad: 'Facultad de Ciencias Médicas',
+  geograficaId: 1,
+  geografica: 'Mendoza',
+  cantidad: 2,
+  ...overrides,
+});
+
+const item = (overrides: Partial<BorradorListadoItem> = {}): BorradorListadoItem => ({
+  borradorId: 1,
+  estado: 'ABIERTO',
+  personaId: 49024730,
+  documentoId: 1,
+  personaApellido: 'Pérez',
+  personaNombre: 'Ana',
+  facultadId: 14,
+  facultadNombre: 'Facultad de Ciencias Médicas',
+  geograficaId: 1,
+  geograficaNombre: 'Mendoza',
+  tipoChequeraId: 2,
+  tipoChequeraNombre: 'Grado',
+  lectivoId: 38,
+  lectivoNombre: 'Lectivo 2026 - 2027',
+  alternativaId: 1,
+  arancelTipoId: 3,
+  chequeraSerieId: 10,
+  totalBorrador: 2100,
+  usuarioId: '42',
+  usuarioNombre: 'Pérez, Ana',
+  createdAt: '2026-11-18T10:00:00Z',
+  updatedAt: '2026-11-18T10:00:00Z',
+  ...overrides,
+});
 
 describe('BorradoresPendientesComponent', () => {
   let fixture: ComponentFixture<BorradoresPendientesComponent>;
-  let emision: { pendientes: ReturnType<typeof vi.fn>; descartar: ReturnType<typeof vi.fn> };
+  let emision: {
+    lectivos: ReturnType<typeof vi.fn>;
+    resumenBorradores: ReturnType<typeof vi.fn>;
+    listarBorradores: ReturnType<typeof vi.fn>;
+    descartar: ReturnType<typeof vi.fn>;
+  };
   let entrega: { descargarBorrador: ReturnType<typeof vi.fn> };
 
   const crear = async () => {
@@ -57,7 +68,19 @@ describe('BorradoresPendientesComponent', () => {
   };
 
   beforeEach(() => {
-    emision = { pendientes: vi.fn(), descartar: vi.fn().mockReturnValue(of(undefined)) };
+    emision = {
+      lectivos: vi.fn().mockReturnValue(of([{ lectivoId: 38, nombre: 'Lectivo 2026 - 2027' }])),
+      resumenBorradores: vi.fn().mockReturnValue(of([resumen()])),
+      listarBorradores: vi.fn().mockReturnValue(
+        of({
+          items: [item()],
+          total: 1,
+          page: 0,
+          size: 20,
+        }),
+      ),
+      descartar: vi.fn().mockReturnValue(of(undefined)),
+    };
     entrega = {
       descargarBorrador: vi
         .fn()
@@ -65,57 +88,75 @@ describe('BorradoresPendientesComponent', () => {
     };
   });
 
-  it('agrupa por facultad y sede y muestra persona, tipo de chequera y lectivo', async () => {
-    emision.pendientes.mockReturnValue(
+  it('muestra los borradores abiertos de la unidad y sede con el creador', async () => {
+    emision.resumenBorradores.mockReturnValue(
       of([
-        borrador({ borradorId: 1 }),
-        borrador({
-          borradorId: 2,
-          personaApellido: 'Gómez',
-          personaNombre: 'Luis',
-          facultadId: 6,
-          facultadNombre: 'Rectorado',
-          geograficaId: 2,
-          geograficaNombre: 'Este',
-          tipoChequeraNombre: 'Arancel Gimnasio',
-        }),
+        resumen(),
+        resumen({ facultadId: 15, facultad: 'Escuela Técnica', geograficaId: 2, geografica: 'San Rafael' }),
       ]),
     );
+    emision.listarBorradores.mockReturnValue(
+      of({
+        items: [
+          item(),
+          item({
+            borradorId: 2,
+            personaApellido: 'Gómez',
+            personaNombre: 'Luis',
+            tipoChequeraNombre: 'Arancel Gimnasio',
+          }),
+        ],
+        total: 2,
+        page: 0,
+        size: 20,
+      }),
+    );
+
     await crear();
 
     const texto = (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
-    expect(texto).toContain('Ingeniería');
-    expect(texto).toContain('Centro');
-    expect(texto).toContain('Rectorado');
-    expect(texto).toContain('Este');
+    expect(texto).toContain('Borradores abiertos');
+    expect(texto).toContain('Facultad de Ciencias Médicas');
+    expect(texto).toContain('Mendoza');
     expect(texto).toContain('Pérez, Ana');
     expect(texto).toContain('Gómez, Luis');
-    expect(texto).toContain('Cuota');
+    expect(texto).toContain('Grado');
     expect(texto).toContain('Arancel Gimnasio');
     expect(texto).toContain('Lectivo 2026 - 2027');
+    expect(texto).toContain('Pérez, Ana');
+    expect(emision.listarBorradores).toHaveBeenCalledWith({
+      lectivoId: 38,
+      // El primer destino se elige por orden alfabético de facultad.
+      facultadId: 15,
+      geograficaId: 2,
+      page: 0,
+      size: 20,
+    });
   });
 
-  it('muestra un bloque por cada combinación de facultad y sede', async () => {
-    emision.pendientes.mockReturnValue(
+  it('vuelve a pedir el listado al cambiar de unidad y sede', async () => {
+    emision.resumenBorradores.mockReturnValue(
       of([
-        borrador({ borradorId: 1 }),
-        borrador({ borradorId: 2, personaApellido: 'Ruiz', personaNombre: 'Eva' }),
-        borrador({
-          borradorId: 3,
-          facultadId: 6,
-          facultadNombre: 'Rectorado',
-          geograficaId: 1,
-        }),
+        resumen(),
+        resumen({ facultadId: 15, facultad: 'Escuela Técnica', geograficaId: 2, geografica: 'San Rafael' }),
       ]),
     );
     await crear();
 
-    const tablas = (fixture.nativeElement as HTMLElement).querySelectorAll('table');
-    expect(tablas.length).toBe(2);
+    fixture.componentInstance.cambiarDestino('15-2');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(emision.listarBorradores).toHaveBeenLastCalledWith({
+      lectivoId: 38,
+      facultadId: 15,
+      geograficaId: 2,
+      page: 0,
+      size: 20,
+    });
   });
 
   it('imprime el borrador a través del servicio de entrega', async () => {
-    emision.pendientes.mockReturnValue(of([borrador({ borradorId: 42 })]));
     await crear();
 
     const boton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
@@ -125,6 +166,21 @@ describe('BorradoresPendientesComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(entrega.descargarBorrador).toHaveBeenCalledWith(42);
+    expect(entrega.descargarBorrador).toHaveBeenCalledWith(1);
+  });
+
+  it('descarta el borrador y recarga el listado y el resumen', async () => {
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    await crear();
+    const listados = emision.listarBorradores.mock.calls.length;
+    const resumenes = emision.resumenBorradores.mock.calls.length;
+
+    fixture.componentInstance.descartar(item());
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(emision.descartar).toHaveBeenCalledWith(1);
+    expect(emision.listarBorradores.mock.calls.length).toBeGreaterThan(listados);
+    expect(emision.resumenBorradores.mock.calls.length).toBeGreaterThan(resumenes);
   });
 });

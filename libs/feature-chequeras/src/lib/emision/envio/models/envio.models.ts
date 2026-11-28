@@ -43,7 +43,6 @@ export interface ChequeraEnvioAlta {
   emailPersonalValido: boolean;
   emailInstitucionalValido: boolean;
   enviado: boolean;
-  retenida: boolean;
 }
 
 export interface EnvioJobRequest {
@@ -53,7 +52,6 @@ export interface EnvioJobRequest {
   geograficaId: number;
   soloNoEnviadas: boolean;
   codigoBarras: boolean;
-  umbralCuotasDeuda: number;
   chequeraIds?: number[] | null;
 }
 
@@ -65,7 +63,6 @@ export interface EnvioJob {
   geograficaId: number;
   soloNoEnviadas: boolean;
   codigoBarras: boolean;
-  umbralCuotasDeuda: number;
   estado: EnvioJobEstado;
   totalTareas: number;
   tareasOk: number;
