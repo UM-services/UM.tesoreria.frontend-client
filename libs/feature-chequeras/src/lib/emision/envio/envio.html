@@ -4,8 +4,7 @@
     <h1 class="um-page-title">Envío masivo por facultad y sede</h1>
     <p class="um-page-desc">
       Consultá las chequeras de un lectivo, capturá los correos del domicilio, extendé los débitos y
-      enviá las chequeras. Quienes tengan más de tres cuotas impagas del lectivo reciben una
-      notificación de deuda en lugar de la chequera.
+      enviá las chequeras a las personas del padrón.
     </p>
   </header>
 
@@ -88,6 +87,55 @@
     <div class="um-alert um-alert-success mt-4">{{ aviso }}</div>
   }
 
+  @if (puedeBuscar()) {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-um-ink">Generación previa desde borradores</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            @if (borradoresAbiertos() === null) {
+              Consultando borradores abiertos…
+            } @else {
+              {{ borradoresAbiertos() }}
+              {{ borradoresAbiertos() === 1 ? 'borrador abierto' : 'borradores abiertos' }} de esta
+              unidad académica y sede. Emitilos para que aparezcan en el padrón antes de enviar.
+            }
+          </p>
+          @if (generacionJob(); as generacionJob) {
+            <p class="mt-1 text-sm text-um-muted">
+              Generación {{ generacionJob.jobId }} ({{ generacionJob.estado }}):
+              {{ generacionJob.tareasOk }} emitidas · {{ generacionJob.tareasOmitidas }} omitidas ·
+              {{ generacionJob.tareasError }} con error de {{ generacionJob.totalTareas }}.
+            </p>
+          }
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a
+            *uiPermiso="'chequeras.generacion.borradores'"
+            class="um-btn-secondary"
+            routerLink="/emision/generacion"
+            [queryParams]="{ lectivo: lectivoId(), facultad: facultadId(), sede: sedeId() }"
+          >
+            Generar borradores primero
+          </a>
+          <button
+            *uiPermiso="'chequeras.generacion.emision'"
+            type="button"
+            class="um-btn-primary"
+            [disabled]="!puedeGenerar()"
+            (click)="generarDesdeBorradores()"
+          >
+            @if (generando()) {
+              Generando…
+            } @else {
+              Generar chequeras desde borradores ({{ borradoresAbiertos() ?? 0 }})
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
   @if (visibles().length > 0) {
     <div class="um-card mt-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -133,7 +181,6 @@
               <th scope="col">Personal</th>
               <th scope="col">Institucional</th>
               <th scope="col">Enviada</th>
-              <th scope="col">Retenida</th>
             </tr>
           </thead>
           <tbody>
@@ -152,7 +199,6 @@
                   {{ fila.emailInstitucional || '—' }}
                 </td>
                 <td><span class="um-badge">{{ fila.enviado ? 'Sí' : 'No' }}</span></td>
-                <td><span class="um-badge">{{ fila.retenida ? 'Sí' : 'No' }}</span></td>
               </tr>
             }
           </tbody>
