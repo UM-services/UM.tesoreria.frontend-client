@@ -7,9 +7,14 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { PermisoDirective } from '@tesoreria/ui-layout';
 import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
+import { GeneracionService } from '../generacion/data-access/generacion.service';
+import {
+  GeneracionJob as GeneracionJobResponse,
+  jobFinalizado as generacionJobFinalizado,
+} from '../generacion/models/generacion.models';
 import { EnvioService } from './data-access/envio.service';
 import {
   ChequeraEnvioAlta,
@@ -26,12 +31,11 @@ import {
 } from './models/envio.models';
 
 const POLLING_MS = 1500;
-const UMBRAL_CUOTAS_RETENCION = 3;
 
 /**
  * Envío masivo de chequeras por facultad y sede: padrón del lectivo + tres operaciones masivas
- * (capturar correos, extender débitos y enviar). Las personas con más de tres cuotas impagas del
- * lectivo reciben una notificación de deuda en lugar de la chequera.
+ * (capturar correos, extender débitos y enviar). La deuda de la persona no cambia la decisión:
+ * se envía siempre la chequera.
  */
 @Component({
   selector: 'app-envio-chequeras',
@@ -42,7 +46,10 @@ const UMBRAL_CUOTAS_RETENCION = 3;
 })
 export class EnvioChequerasComponent implements OnInit, OnDestroy {
   private readonly servicio = inject(EnvioService);
+  private readonly generacion = inject(GeneracionService);
+  private readonly route = inject(ActivatedRoute);
   private polling?: Subscription;
+  private generacionPolling?: Subscription;
 
   readonly lectivos = signal<EnvioLectivoOpcion[]>([]);
   readonly sedes = signal<EnvioSedeOpcion[]>([]);
@@ -62,6 +69,10 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
   readonly job = signal<EnvioJob | null>(null);
   readonly tareas = signal<EnvioJobTarea[]>([]);
 
+  readonly borradoresAbiertos = signal<number | null>(null);
+  readonly generando = signal(false);
+  readonly generacionJob = signal<GeneracionJobResponse | null>(null);
+
   readonly puedeBuscar = computed(
     () => this.lectivoId() !== null && this.sedeId() !== null && this.facultadId() !== null,
   );
@@ -74,6 +85,17 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
     const job = this.job();
     return job !== null && !jobFinalizado(job);
   });
+  readonly generacionEnCurso = computed(() => {
+    const job = this.generacionJob();
+    return job !== null && !generacionJobFinalizado(job);
+  });
+  readonly puedeGenerar = computed(
+    () =>
+      this.puedeBuscar() &&
+      !this.enCurso() &&
+      !this.generando() &&
+      (this.borradoresAbiertos() ?? 0) > 0,
+  );
   readonly tituloJob = computed(() => etiquetaOperacion(this.job()?.operacion ?? null));
   readonly exitosas = computed(() =>
     this.tareas().filter(
@@ -97,6 +119,7 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.polling?.unsubscribe();
+    this.generacionPolling?.unsubscribe();
   }
 
   cambiarLectivo(valor: string): void {
@@ -125,12 +148,50 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
       next: (filas) => {
         this.filas.set(filas);
         this.cargando.set(false);
+        this.cargarBorradoresAbiertos();
       },
       error: (err) => {
         this.error.set(this.mensaje(err, 'No se pudo consultar el padrón.'));
         this.cargando.set(false);
       },
     });
+  }
+
+  /**
+   * Generación previa: emite en bloque los borradores abiertos del filtro y, al terminar, refresca
+   * el padrón para que las series reemitidas aparezcan como no enviadas.
+   */
+  generarDesdeBorradores(): void {
+    if (!this.puedeGenerar()) {
+      return;
+    }
+    const cantidad = this.borradoresAbiertos() ?? 0;
+    const confirmado = globalThis.confirm(
+      `Se van a emitir ${cantidad} borradores abiertos de esta unidad académica y sede. ` +
+        'Las series se regeneran y vuelven a quedar como NO enviadas. ¿Continuar?',
+    );
+    if (!confirmado) {
+      return;
+    }
+    this.aviso.set(null);
+    this.error.set(null);
+    this.generando.set(true);
+    this.generacion
+      .iniciarEmisionDirecta({
+        lectivoId: this.lectivoId()!,
+        facultadId: this.facultadId()!,
+        geograficaId: this.sedeId()!,
+        soloNoEnviadas: false,
+        forzarDeuda: false,
+        motivoOverride: null,
+      })
+      .subscribe({
+        next: (job) => this.seguirGeneracion(job),
+        error: (err) => {
+          this.generando.set(false);
+          this.error.set(this.mensaje(err, 'No se pudo iniciar la generación de chequeras.'));
+        },
+      });
   }
 
   capturarCorreos(): void {
@@ -167,11 +228,7 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
     if (filas.length === 0) {
       return;
     }
-    const avisos = [
-      `Se va a enviar la chequera a ${filas.length} series del lectivo seleccionado.`,
-      `Quienes tengan más de ${UMBRAL_CUOTAS_RETENCION} cuotas impagas del lectivo recibirán una ` +
-        'notificación de deuda en lugar de la chequera.',
-    ];
+    const avisos = [`Se va a enviar la chequera a ${filas.length} series del lectivo seleccionado.`];
     const enviadas = this.enviadas();
     if (enviadas > 0) {
       avisos.push(`Atención: ${enviadas} ya fueron enviadas y se van a reenviar.`);
@@ -221,7 +278,6 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
       geograficaId: this.sedeId()!,
       soloNoEnviadas: this.soloNoEnviadas(),
       codigoBarras: this.codigoBarras(),
-      umbralCuotasDeuda: UMBRAL_CUOTAS_RETENCION,
       chequeraIds: null,
     };
     this.aviso.set(null);
@@ -269,6 +325,57 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
     if (job.operacion === 'MAILING' || job.operacion === 'CAPTURAR_CORREOS') {
       this.buscar();
     }
+  }
+
+  private cargarBorradoresAbiertos(): void {
+    if (!this.puedeBuscar()) {
+      return;
+    }
+    this.servicio
+      .contarBorradores(this.lectivoId()!, this.facultadId()!, this.sedeId()!)
+      .subscribe({
+        next: (cantidad) => this.borradoresAbiertos.set(cantidad),
+        error: () => this.borradoresAbiertos.set(null),
+      });
+  }
+
+  private seguirGeneracion(job: GeneracionJobResponse): void {
+    this.generacionPolling?.unsubscribe();
+    this.generacionJob.set(job);
+    this.generacionPolling = timer(0, POLLING_MS)
+      .pipe(
+        switchMap(() => this.generacion.job(job.jobId)),
+        takeWhile((detalle) => !generacionJobFinalizado(detalle.job), true),
+      )
+      .subscribe({
+        next: (detalle) => {
+          this.generacionJob.set(detalle.job);
+          if (generacionJobFinalizado(detalle.job)) {
+            this.cerrarGeneracion(detalle.job);
+          }
+        },
+        error: (err) => {
+          this.generando.set(false);
+          this.error.set(this.mensaje(err, 'No se pudo consultar el avance de la generación.'));
+        },
+      });
+  }
+
+  private cerrarGeneracion(job: GeneracionJobResponse): void {
+    this.generando.set(false);
+    if (job.estado === 'CANCELADO') {
+      this.aviso.set(`Generación ${job.jobId} cancelada.`);
+      return;
+    }
+    if (job.estado === 'ERROR') {
+      this.error.set(job.mensaje ?? `La generación ${job.jobId} terminó con error.`);
+      return;
+    }
+    this.aviso.set(
+      `Generación de chequeras terminada: ${job.tareasOk} emitidas, ` +
+        `${job.tareasOmitidas} omitidas y ${job.tareasError} con error.`,
+    );
+    this.buscar();
   }
 
   private cargarCatalogos(): void {

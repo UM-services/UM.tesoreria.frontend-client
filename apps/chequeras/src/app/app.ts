@@ -54,9 +54,14 @@ export class AppComponent {
           permiso: 'chequeras.emision.individual',
         },
         {
-          label: 'Borradores pendientes',
+          label: 'Borradores abiertos',
           path: '/emision/borradores',
           permiso: 'chequeras.emision.individual',
+        },
+        {
+          label: 'Generación masiva',
+          path: '/emision/generacion',
+          permiso: 'chequeras.generacion.borradores',
         },
         {
           label: 'Chequeras incompletas',

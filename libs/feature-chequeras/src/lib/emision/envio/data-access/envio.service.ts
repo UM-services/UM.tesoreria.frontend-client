@@ -50,6 +50,17 @@ export class EnvioService {
     );
   }
 
+  /** Cantidad de borradores abiertos del filtro, para la generación previa al envío. */
+  contarBorradores(
+    lectivoId: number,
+    facultadId: number,
+    geograficaId: number,
+  ): Observable<number> {
+    return this.http.get<number>(
+      `${this.coreBase}/emision/chequera/borradores/count/facultad/${facultadId}/lectivo/${lectivoId}/geografica/${geograficaId}`,
+    );
+  }
+
   iniciar(request: EnvioJobRequest): Observable<EnvioJob> {
     return this.http.post<EnvioJob>(`${this.envio}/jobs`, request);
   }
