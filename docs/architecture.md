@@ -29,7 +29,7 @@
             FeatureGuarani["@tesoreria/feature-guarani<br/>GUARANI_ROUTES<br/>Pendientes, Ubicaciones, Beneficios<br/>Datos Personales, SedePrincipalGuard"]
             FeatureExterno["@tesoreria/feature-externo-consulta<br/>ChequerasComponent<br/>ChequerasBusquedaStore<br/>ChequerasService"]
             FeatureContable["@tesoreria/feature-contable<br/>CUENTAS_BANCARIAS_ROUTES<br/>CuentasBancariasComponent<br/>BancariaService<br/>ASIENTO_INGRESO_ROUTES<br/>AsientoIngresoComponent<br/>AsientoIngresoService"]
-            FeatureChequeras["@tesoreria/feature-chequeras<br/>cobranzaRoutes, consultaRoutes, emisionRoutes<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ConsultasHome, DetalleCuotas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Incompletas<br/>EmisionService, EntregaService, IncompletasService"]
+            FeatureChequeras["@tesoreria/feature-chequeras<br/>cobranzaRoutes, consultaRoutes, emisionRoutes<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ConsultasHome, DetalleCuotas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService"]
             FeaturePagos["@tesoreria/feature-pagos<br/>PAGOS_ROUTES<br/>ComprobantesComponent<br/>ComprobantesService"]
         end
     end
@@ -302,6 +302,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Emision --> EmisionIndividual["EmisionIndividual Component<br/>wizard de 4 pasos<br/>chequeras.emision.individual"]
     Emision --> Borradores["BorradoresPendientes Component<br/>chequeras.emision.individual"]
     Emision --> Incompletas["IncompletasComponent<br/>chequeras.incompletas.consultar"]
+    Emision --> Procesos["ProcesosComponent<br/>emitir y enviar por lote<br/>chequeras.proceso.consultar"]
 
     Importar --> CobranzaAPI["Fachada de cobranzas del core<br/>/cobranza/importacion"]
     Importaciones --> CobranzaAPI
@@ -318,6 +319,8 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Borradores --> EntregaAPI
     Incompletas --> IncompletasAPI["core: /emision/chequera/incompletas<br/>padrón y job de dos etapas<br/>(borradores y emisión)"]
     Incompletas --> EntregaAPI
+    Procesos --> ProcesosAPI["core: /proceso/chequera<br/>procesos, pendientes, historial,<br/>cancelar y reanudar"]
+    Procesos --> EmisionAPI
     EmisionIndividual --> BuscadorPersona
     EmisionIndividual --> InputFecha["InputFecha Component<br/>@tesoreria/ui-layout"]
 ```

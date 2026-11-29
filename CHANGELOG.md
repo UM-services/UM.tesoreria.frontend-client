@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.59.0] - 2026-11-29
+
+### Added
+
+- feat(chequeras): nueva pantalla **Emitir y enviar por lote** (`libs/feature-chequeras/src/lib/emision/procesos`, `/emision/procesos`, permiso `chequeras.proceso.consultar`): por cada unidad académica y sede seleccionada el core emite los borradores abiertos, extiende los débitos y envía las chequeras no enviadas. El selector de lectivo se alimenta de `/lectivo/reverse` (`EnvioService.lectivos`) y la tabla de alcances sale de `EmisionService.resumenBorradores(lectivoId)` (`GET /emision/chequera/borradores/resumen/lectivo/{lectivoId}`), con la unidad académica, la sede y la cantidad de borradores abiertos. La selección es fila por fila o con **Seleccionar todos** / **Quitar selección**, y el encabezado muestra los alcances y borradores seleccionados.
+- feat(chequeras): el lote se lanza con **Emitir y enviar N alcances** (`POST /proceso/chequera/procesos` con `{ lectivoId, pares: [{ facultadId, geograficaId }], soloNoEnviadas, codigoBarras }`) después de una confirmación con el total de borradores y alcances. Dos casillas ajustan el pedido: **Sólo chequeras no enviadas** (activa por defecto) e **Incluir código de barras en la chequera**.
+- feat(chequeras): la pantalla sigue los procesos creados con polling cada 2 s (`GET /proceso/chequera/procesos/{procesoId}`) y muestra por fila el número, la unidad académica y la sede, el estado (**Pendiente**, **Emitiendo borradores**, **Extendiendo débitos**, **Enviando chequeras**, **Completado**, **Cancelado**, **Error**), el estado de cada job hijo —emisión, débitos y envío— con sus contadores ok/omitidas/error, y el mensaje del core. Al abrir la pantalla carga el historial del lectivo (`GET /proceso/chequera/procesos/lectivo/{lectivoId}`) y retoma el polling de los procesos no terminados, que se detiene solo cuando no queda ninguno activo.
+- feat(chequeras): **Cancelar** los procesos no terminados (`POST /proceso/chequera/procesos/{procesoId}/cancelar`, con confirmación) y **Reanudar** los terminados que no completaron (`POST /proceso/chequera/procesos/{procesoId}/reanudar`); ambos botones quedan detrás del permiso `chequeras.proceso.ejecutar`.
+- feat(chequeras): nueva entrada **Emitir y enviar por lote** en el grupo Emisión del sidebar y tarjeta homónima en la landing `/emision`. La ruta usa `permisoGuard('chequeras.proceso.consultar')`.
+
+### Changed
+
+- feat(chequeras): `ProcesosService` (`emision/procesos/data-access/procesos.service.ts`) consume `POST /proceso/chequera/procesos`, `GET /procesos/pendientes`, `GET /procesos/lectivo/{lectivoId}`, `GET /procesos/{procesoId}`, `POST /procesos/{procesoId}/cancelar` y `POST /procesos/{procesoId}/reanudar`, derivando la base de `API_URL` sin el sufijo `/auth`. Los modelos `ProcesoEstado`, `ProcesoParRequest`, `ProcesoRequest`, `Proceso`, `ProcesoDetalle`, `ESTADOS_TERMINALES`, `procesoTerminado()`, `etiquetaEstado()` y `clavePar()` viven en `emision/procesos/models/procesos.models.ts`.
+
+### Tests
+
+- test(chequeras): `procesos.spec.ts` cubre la carga de los alcances con borradores para el lectivo por defecto, que **Emitir y enviar** queda deshabilitado sin selección, y el pedido de inicio con los pares seleccionados, `soloNoEnviadas` y `codigoBarras`. Son pruebas con servicios mockeados: la prueba de punta a punta contra el core es aparte.
+
+### Requisitos
+
+- Core con `/api/tesoreria/core/proceso/chequera/procesos` (`POST` de alta por pares y `GET` de pendientes), `/procesos/lectivo/{lectivoId}`, `/procesos/{procesoId}`, `/procesos/{procesoId}/cancelar` y `/procesos/{procesoId}/reanudar`; el proceso encadena los jobs hijos de emisión, débitos y mailing.
+- Permisos `chequeras.proceso.consultar` y `chequeras.proceso.ejecutar` en `permisos.yaml`.
+
 ## [0.58.0] - 2026-11-28
 
 ### Added

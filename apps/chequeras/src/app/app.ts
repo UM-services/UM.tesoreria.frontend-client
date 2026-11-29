@@ -73,6 +73,11 @@ export class AppComponent {
           path: '/emision/envio',
           permiso: 'chequeras.envio.consultar',
         },
+        {
+          label: 'Emitir y enviar por lote',
+          path: '/emision/procesos',
+          permiso: 'chequeras.proceso.consultar',
+        },
       ],
     },
     {
