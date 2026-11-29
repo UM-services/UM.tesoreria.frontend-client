@@ -49,6 +49,13 @@ import { RouterModule } from '@angular/router';
             Capturá correos, extendé débitos y enviá las chequeras de un lectivo y una sede.
           </p>
         </a>
+        <a class="um-card block" routerLink="/emision/procesos">
+          <h2 class="text-lg font-semibold text-um-ink">Emitir y enviar por lote</h2>
+          <p class="mt-2 text-sm text-um-muted">
+            Elegí varias unidades académicas y sedes: emite los borradores, extiende los débitos y
+            envía las chequeras no enviadas en un solo proceso por alcance.
+          </p>
+        </a>
       </div>
     </section>
   `,
