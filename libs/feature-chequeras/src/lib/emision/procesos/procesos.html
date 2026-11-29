@@ -1,0 +1,243 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Chequeras / Emisión</p>
+    <h1 class="um-page-title">Emitir y enviar por lote</h1>
+    <p class="um-page-desc">
+      Por cada unidad académica y sede seleccionada, el sistema emite los borradores abiertos,
+      extiende los débitos y envía las chequeras no enviadas. Se pueden lanzar varias unidades a la
+      vez; el mismo par queda bloqueado hasta que termina.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-3">
+      <div>
+        <label class="um-label" for="procesosLectivo">Lectivo</label>
+        <select
+          id="procesosLectivo"
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex items-end">
+        <label class="flex items-center gap-2 text-sm text-um-ink">
+          <input
+            type="checkbox"
+            class="h-4 w-4 rounded border-um-border text-um-primary"
+            [checked]="soloNoEnviadas()"
+            (change)="soloNoEnviadas.set($any($event.target).checked)"
+          />
+          Sólo chequeras no enviadas
+        </label>
+      </div>
+      <div class="flex items-end">
+        <label class="flex items-center gap-2 text-sm text-um-ink">
+          <input
+            type="checkbox"
+            class="h-4 w-4 rounded border-um-border text-um-primary"
+            [checked]="codigoBarras()"
+            (change)="codigoBarras.set($any($event.target).checked)"
+          />
+          Incluir código de barras en la chequera
+        </label>
+      </div>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+  @if (aviso(); as aviso) {
+    <div class="um-alert um-alert-success mt-4">{{ aviso }}</div>
+  }
+
+  @if (lectivoId() !== null) {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-um-ink">Unidades académicas y sedes con borradores</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            @if (cargando()) {
+              Cargando…
+            } @else {
+              {{ pares().length }} alcance(s) con borradores abiertos ·
+              {{ totalBorradores() }} borradores seleccionados
+            }
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            class="um-btn-secondary"
+            [disabled]="pares().length === 0"
+            (click)="alternarTodos()"
+          >
+            {{ todosSeleccionados() ? 'Quitar selección' : 'Seleccionar todos' }}
+          </button>
+          <button
+            *uiPermiso="'chequeras.proceso.ejecutar'"
+            type="button"
+            class="um-btn-primary"
+            [disabled]="!puedeIniciar()"
+            (click)="iniciar()"
+          >
+            @if (iniciando()) {
+              Iniciando…
+            } @else {
+              Emitir y enviar {{ seleccion().size }}
+              {{ seleccion().size === 1 ? 'alcance' : 'alcances' }}
+            }
+          </button>
+        </div>
+      </div>
+
+      @if (pares().length > 0) {
+        <div class="mt-4 overflow-x-auto">
+          <table class="um-table" aria-label="Unidades académicas y sedes con borradores">
+            <thead>
+              <tr>
+                <th scope="col" class="w-10">
+                  <input
+                    type="checkbox"
+                    class="h-4 w-4 rounded border-um-border text-um-primary"
+                    [checked]="todosSeleccionados()"
+                    (change)="alternarTodos()"
+                  />
+                </th>
+                <th scope="col">Unidad académica</th>
+                <th scope="col">Sede</th>
+                <th scope="col">Borradores abiertos</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (par of pares(); track par.facultadId + '-' + par.geograficaId) {
+                <tr>
+                  <td>
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 rounded border-um-border text-um-primary"
+                      [checked]="seleccionado(par)"
+                      (change)="alternar(par)"
+                    />
+                  </td>
+                  <td>{{ par.facultad ?? 'Facultad ' + par.facultadId }}</td>
+                  <td>{{ par.geografica ?? 'Sede ' + par.geograficaId }}</td>
+                  <td>{{ par.cantidad }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!cargando()) {
+        <div class="um-alert mt-4">
+          No hay borradores abiertos para este lectivo. Generá borradores desde Chequeras
+          incompletas o desde Generación masiva.
+        </div>
+      }
+    </div>
+  }
+
+  @if (detalles().length > 0) {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-um-ink">Procesos</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            {{ detalles().length }} proceso(s) · {{ activos() }} en curso
+          </p>
+        </div>
+        @if (activos() > 0) {
+          <span class="um-badge">Actualizando cada 2 segundos…</span>
+        }
+      </div>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="um-table" aria-label="Procesos de emisión y envío">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Unidad académica / sede</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Emisión</th>
+              <th scope="col">Débitos</th>
+              <th scope="col">Envío</th>
+              <th scope="col">Resultado</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (detalle of detalles(); track detalle.proceso.procesoId) {
+              <tr>
+                <td>{{ detalle.proceso.procesoId }}</td>
+                <td>
+                  {{ nombreFacultad(detalle.proceso.facultadId) }} —
+                  {{ nombreSede(detalle.proceso.geograficaId) }}
+                </td>
+                <td>
+                  <span class="um-badge">{{ etiqueta(detalle.proceso.estado) }}</span>
+                </td>
+                <td>
+                  {{ detalle.estadoEmision ?? '—' }}
+                  @if (detalle.proceso.jobEmisionId) {
+                    <span class="block text-xs text-um-muted">
+                      {{ detalle.proceso.emitidasOk }} ok ·
+                      {{ detalle.proceso.emitidasOmitidas }} omitidas ·
+                      {{ detalle.proceso.emitidasError }} error
+                    </span>
+                  }
+                </td>
+                <td>
+                  {{ detalle.estadoDebitos ?? '—' }}
+                  @if (detalle.proceso.jobDebitosId) {
+                    <span class="block text-xs text-um-muted">
+                      {{ detalle.proceso.debitosOk }} ok · {{ detalle.proceso.debitosError }} error
+                    </span>
+                  }
+                </td>
+                <td>
+                  {{ detalle.estadoMailing ?? '—' }}
+                  @if (detalle.proceso.jobMailingId) {
+                    <span class="block text-xs text-um-muted">
+                      {{ detalle.proceso.enviadasOk }} ok ·
+                      {{ detalle.proceso.enviadasOmitidas }} omitidas ·
+                      {{ detalle.proceso.enviadasError }} error
+                    </span>
+                  }
+                </td>
+                <td class="max-w-xs text-sm">
+                  {{ detalle.proceso.mensaje ?? '—' }}
+                </td>
+                <td class="whitespace-nowrap">
+                  @if (!terminado(detalle.proceso)) {
+                    <button
+                      *uiPermiso="'chequeras.proceso.ejecutar'"
+                      type="button"
+                      class="um-link-btn"
+                      (click)="cancelar(detalle.proceso)"
+                    >
+                      Cancelar
+                    </button>
+                  } @else if (detalle.proceso.estado !== 'COMPLETADO') {
+                    <button
+                      *uiPermiso="'chequeras.proceso.ejecutar'"
+                      type="button"
+                      class="um-link-btn"
+                      (click)="reanudar(detalle.proceso)"
+                    >
+                      Reanudar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</section>
