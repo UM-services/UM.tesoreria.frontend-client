@@ -34,13 +34,37 @@ import { PermisoAlgunoDirective } from '@tesoreria/ui-layout';
         </a>
 
         <a
+          *uiPermisoAlguno="permisosChequera"
+          routerLink="/chequera"
+          class="um-card block transition hover:bg-um-surface"
+        >
+          <h2 class="text-lg font-semibold text-um-ink">Chequera</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            Eliminación, reemplazo, emisión general y estado de chequeras.
+          </p>
+          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
+        </a>
+
+        <a
+          *uiPermisoAlguno="permisosPendientes"
+          routerLink="/pendientes"
+          class="um-card block transition hover:bg-um-surface"
+        >
+          <h2 class="text-lg font-semibold text-um-ink">Pendientes</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            Alumnos de grado y preuniversitarios que todavía no tienen chequera.
+          </p>
+          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
+        </a>
+
+        <a
           *uiPermisoAlguno="permisosConsultas"
           routerLink="/consultas"
           class="um-card block transition hover:bg-um-surface"
         >
           <h2 class="text-lg font-semibold text-um-ink">Consultas</h2>
           <p class="mt-1 text-sm text-um-muted">
-            Planillas de cuotas por facultad y sede para un lectivo.
+            Planillas de cuotas, registro de pagos y alumnos deudores.
           </p>
           <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
         </a>
@@ -63,8 +87,25 @@ export class DashboardComponent {
     'chequeras.cobranzas.pagoManual',
     'chequeras.cobranzas.baja',
   ];
+  readonly permisosChequera = [
+    'chequeras.eliminar',
+    'chequeras.modificar',
+    'chequeras.reemplazo.consultar',
+    'chequeras.reemplazo.ejecutar',
+    'chequeras.reemplazo.deshacer',
+    'chequeras.consultas.emitidas',
+    'chequeras.estado.consultar',
+    'chequeras.porPersona.consultar',
+    'chequeras.estadoSinPersona.consultar',
+  ];
+  readonly permisosPendientes = [
+    'chequeras.pendientes.grado',
+    'chequeras.pendientes.preuniversitario',
+  ];
   readonly permisosConsultas = [
     'chequeras.consultas.detalleCuotas',
     'chequeras.consultas.detalleCuotasBorrador',
+    'chequeras.consultas.registroPagos',
+    'chequeras.consultas.deudores',
   ];
 }

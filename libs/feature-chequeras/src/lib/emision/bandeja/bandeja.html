@@ -1,0 +1,289 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Chequeras / Emisión</p>
+    <h1 class="um-page-title">Control de envíos</h1>
+    <p class="um-page-desc">
+      Chequeras enviadas y pendientes de enviar por lectivo, unidad académica y sede. El detalle
+      distingue las pendientes de las fallidas y de las omitidas (sin correos o sin cuotas).
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-3">
+      <div>
+        <label class="um-label" for="bandejaLectivo">Lectivo</label>
+        <select
+          id="bandejaLectivo"
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="um-label" for="bandejaFacultad">Unidad académica</label>
+        <select
+          id="bandejaFacultad"
+          class="um-input mt-1"
+          [value]="facultadId() ?? ''"
+          (change)="cambiarFacultad($any($event.target).value)"
+        >
+          <option value="">Todas</option>
+          @for (facultad of facultades(); track facultad.facultadId) {
+            <option [value]="facultad.facultadId">{{ facultad.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="um-label" for="bandejaSede">Sede</label>
+        <select
+          id="bandejaSede"
+          class="um-input mt-1"
+          [value]="geograficaId() ?? ''"
+          (change)="cambiarSede($any($event.target).value)"
+        >
+          <option value="">Todas</option>
+          @for (sede of sedes(); track sede.geograficaId) {
+            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        class="um-btn-secondary"
+        [disabled]="lectivoId() === null || cargandoResumen()"
+        (click)="actualizar()"
+      >
+        @if (cargandoResumen()) {
+          Actualizando…
+        } @else {
+          Actualizar
+        }
+      </button>
+      <span class="text-sm text-um-muted">
+        Las chequeras enviadas antes del registro de envíos figuran como «Histórico» y sin fecha.
+      </span>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+
+  @if (lectivoId() === null) {
+    <div class="um-alert mt-6">Elegí un lectivo para consultar los envíos.</div>
+  } @else if (!cargandoResumen() && resumen().length === 0) {
+    <div class="um-alert mt-6">No hay chequeras del padrón para los filtros seleccionados.</div>
+  } @else {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-um-ink">Resumen por unidad académica y sede</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            {{ totales().total }} chequeras · {{ totales().enviadas }} enviadas ·
+            {{ totales().pendientes }} pendientes · {{ totales().sinCorreo }} sin correo válido ·
+            {{ totales().fallidas }} fallidas · {{ totales().omitidas }} omitidas
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="um-table" aria-label="Resumen de envíos por unidad académica y sede">
+          <thead>
+            <tr>
+              <th scope="col">Unidad académica</th>
+              <th scope="col">Sede</th>
+              <th scope="col" class="text-right">Total</th>
+              <th scope="col" class="text-right">Enviadas</th>
+              <th scope="col" class="text-right">Pendientes</th>
+              <th scope="col" class="text-right">Sin correo</th>
+              <th scope="col" class="text-right">Fallidas</th>
+              <th scope="col" class="text-right">Omitidas</th>
+              <th scope="col">Último envío</th>
+              <th scope="col">Proceso</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (fila of resumen(); track fila.facultadId + '-' + fila.geograficaId) {
+              <tr>
+                <td>{{ nombreFacultadDe(fila.facultadId) }}</td>
+                <td>{{ nombreSedeDe(fila.geograficaId) }}</td>
+                <td class="text-right">{{ fila.total }}</td>
+                <td class="text-right">{{ fila.enviadas }}</td>
+                <td class="text-right font-semibold" [class.text-amber-700]="fila.pendientes > 0">
+                  {{ fila.pendientes }}
+                </td>
+                <td class="text-right" [class.text-red-600]="fila.sinCorreo > 0">
+                  {{ fila.sinCorreo }}
+                </td>
+                <td class="text-right" [class.text-red-600]="fila.fallidas > 0">
+                  {{ fila.fallidas }}
+                </td>
+                <td class="text-right" [class.text-amber-700]="fila.omitidas > 0">
+                  {{ fila.omitidas }}
+                </td>
+                <td>
+                  @if (fila.ultimoEnvio) {
+                    {{ fila.ultimoEnvio | umFecha }}
+                  } @else {
+                    <span class="text-um-muted">Sin registro</span>
+                  }
+                </td>
+                <td>
+                  @if (fila.jobId) {
+                    <span class="um-badge">{{ fila.jobEstado ?? '—' }} #{{ fila.jobId }}</span>
+                  } @else {
+                    <span class="text-um-muted">—</span>
+                  }
+                </td>
+                <td class="text-right">
+                  <button type="button" class="um-link-btn" (click)="verDetalle(fila)">
+                    Ver detalle
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (detalleVisible()) {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-um-ink">
+            Detalle · {{ nombreFacultad() }} · {{ nombreSede() }}
+          </h2>
+          <p class="mt-1 text-sm text-um-muted">
+            {{ totalElements() }} chequeras · página {{ page() + 1 }} de {{ totalPages() || 1 }}
+          </p>
+        </div>
+        <button type="button" class="um-link-btn" (click)="cerrarDetalle()">Cerrar detalle</button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label class="um-label" for="bandejaEstado">Estado</label>
+          <select
+            id="bandejaEstado"
+            class="um-input mt-1"
+            [value]="estado()"
+            (change)="cambiarEstado($any($event.target).value)"
+          >
+            <option value="">Todos</option>
+            @for (opcion of estados; track opcion.valor) {
+              <option [value]="opcion.valor">{{ opcion.etiqueta }}</option>
+            }
+          </select>
+        </div>
+        <div class="min-w-64">
+          <label class="um-label" for="bandejaTexto">Apellido, nombre o documento</label>
+          <input
+            id="bandejaTexto"
+            class="um-input mt-1"
+            type="text"
+            [value]="texto()"
+            (input)="texto.set($any($event.target).value)"
+            (keydown.enter)="buscarTexto()"
+          />
+        </div>
+        <button type="button" class="um-btn-secondary" (click)="buscarTexto()">Buscar</button>
+        @if (textoAplicado()) {
+          <button type="button" class="um-link-btn" (click)="limpiarTexto()">Limpiar</button>
+        }
+      </div>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="um-table" aria-label="Detalle de chequeras por estado de envío">
+          <thead>
+            <tr>
+              <th scope="col">Documento</th>
+              <th scope="col">Apellido, Nombre</th>
+              <th scope="col">Tipo de chequera</th>
+              <th scope="col">Número</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Fecha de envío</th>
+              <th scope="col">Origen</th>
+              <th scope="col">Personal</th>
+              <th scope="col">Institucional</th>
+              <th scope="col">Error</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track item.chequeraId) {
+              <tr>
+                <td class="font-mono">{{ item.personaId }}.{{ item.documentoId }}</td>
+                <td>{{ item.personaNombre || '—' }}</td>
+                <td>{{ item.tipoChequera ?? '—' }}</td>
+                <td class="font-mono">{{ item.numero }}</td>
+                <td>
+                  <span class="um-badge">{{ estadoTexto(item.estado) }}</span>
+                  @if (item.motivo) {
+                    <span class="ml-1 text-xs text-um-muted">{{ motivoTexto(item.motivo) }}</span>
+                  }
+                </td>
+                <td>
+                  @if (item.fechaEnvio) {
+                    {{ item.fechaEnvio | umFecha }}
+                  } @else {
+                    <span class="text-um-muted">Sin registro</span>
+                  }
+                </td>
+                <td>{{ origenTexto(item.origen) }}</td>
+                <td [class.text-red-600]="!item.emailPersonalValido">
+                  {{ item.emailPersonal || '—' }}
+                </td>
+                <td [class.text-red-600]="!item.emailInstitucionalValido">
+                  {{ item.emailInstitucional || '—' }}
+                </td>
+                <td class="text-xs text-red-600">{{ item.ultimoError || '' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="10" class="text-center text-um-muted">
+                  No hay chequeras para el estado o el texto indicado.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <span class="text-sm text-um-muted">
+          Mostrando {{ items().length }} de {{ totalElements() }} chequeras
+        </span>
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            class="um-btn-secondary"
+            [disabled]="!puedeAnterior()"
+            (click)="paginaAnterior()"
+          >
+            Anterior
+          </button>
+          <span class="text-sm text-um-ink">{{ page() + 1 }} / {{ totalPages() || 1 }}</span>
+          <button
+            type="button"
+            class="um-btn-secondary"
+            [disabled]="!puedeSiguiente()"
+            (click)="paginaSiguiente()"
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/emision">Volver a Emisión</a>
+</section>
