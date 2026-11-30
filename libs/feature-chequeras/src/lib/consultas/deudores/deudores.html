@@ -1,0 +1,154 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Sede / Consultas / Alumnos deudores</p>
+    <h1 class="um-page-title">Alumnos deudores</h1>
+    <p class="um-page-desc">
+      Alumnos con cuotas vencidas de chequera. La deuda se calcula al día de hoy.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <label class="block">
+        <span class="um-label">Unidad académica</span>
+        <select
+          class="um-input mt-1"
+          [value]="facultadId() ?? ''"
+          (change)="cambiarFacultad($any($event.target).value)"
+        >
+          @for (facultad of facultades(); track facultad.facultadId) {
+            <option [value]="facultad.facultadId">{{ facultad.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Lectivo</span>
+        <select
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Sede</span>
+        <select
+          class="um-input mt-1"
+          [value]="geograficaId() ?? ''"
+          [disabled]="sedeBloqueada()"
+          (change)="cambiarSede($any($event.target).value)"
+        >
+          @for (sede of sedes(); track sede.geograficaId) {
+            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Tipo de chequera</span>
+        <select
+          class="um-input mt-1"
+          [value]="tipoChequeraId()"
+          (change)="cambiarTipo($any($event.target).value)"
+        >
+          <option [value]="0">Todos</option>
+          @for (tipo of tipos(); track tipo.tipoChequeraId) {
+            <option [value]="tipo.tipoChequeraId">{{ tipo.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Cuotas vencidas (mínimo)</span>
+        <input
+          type="number"
+          min="1"
+          max="12"
+          class="um-input mt-1"
+          [value]="cuotas()"
+          (change)="cambiarCuotas($any($event.target).value)"
+        />
+      </label>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button type="button" class="um-btn-primary" [disabled]="cargando()" (click)="buscar()">
+        Buscar
+      </button>
+      <button
+        type="button"
+        class="um-link-btn"
+        [disabled]="deudores().length === 0"
+        (click)="exportarCsv()"
+      >
+        Exportar CSV
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="mt-4 text-sm text-um-muted">Cargando deudores…</p>
+  }
+
+  @if (deudores().length > 0) {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold text-um-ink">Deudores</h2>
+        <span class="um-badge">{{ deudores().length }} alumno(s)</span>
+      </div>
+      <div class="mt-4 overflow-x-auto">
+        <table class="um-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Documento</th>
+              <th scope="col">Apellido, Nombre</th>
+              <th scope="col">Chequera</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Cuotas</th>
+              <th scope="col">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (
+              deudor of deudores();
+              track deudor.personaId + '.' + deudor.documentoId + '.' + deudor.chequeraSerieId;
+              let i = $index
+            ) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td class="font-mono">{{ deudor.personaId }}.{{ deudor.documentoId }}</td>
+                <td>{{ deudor.apellidoNombre }}</td>
+                <td class="font-mono">{{ chequeraLabel(deudor) }}</td>
+                <td>{{ tipoNombre(deudor.tipoChequeraId) }}</td>
+                <td>{{ deudor.cuotasDeuda }}</td>
+                <td class="text-right">{{ deudor.importeDeuda.toFixed(2) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="6" class="text-right font-semibold">Total</td>
+              <td class="text-right font-semibold">{{ total().toFixed(2) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  } @else if (buscado() && !cargando() && !error()) {
+    <div class="um-alert um-alert-warn mt-4">
+      No hay alumnos deudores para los filtros seleccionados.
+    </div>
+  }
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/consultas">Volver a Consultas</a>
+</section>

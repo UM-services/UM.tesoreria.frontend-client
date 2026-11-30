@@ -1,0 +1,122 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Sede / Consultas / Chequeras emitidas</p>
+    <h1 class="um-page-title">Chequeras emitidas</h1>
+    <p class="um-page-desc">
+      Planilla de chequeras emitidas por facultad, lectivo y tipo, con la deuda al día de hoy.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <label class="block">
+        <span class="um-label">Unidad académica</span>
+        <select
+          class="um-input mt-1"
+          [value]="facultadId() ?? ''"
+          (change)="cambiarFacultad($any($event.target).value)"
+        >
+          @for (facultad of facultades(); track facultad.facultadId) {
+            <option [value]="facultad.facultadId">{{ facultad.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Lectivo</span>
+        <select
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Sede</span>
+        <select
+          class="um-input mt-1"
+          [value]="geograficaId() ?? ''"
+          [disabled]="sedeBloqueada()"
+          (change)="cambiarSede($any($event.target).value)"
+        >
+          @for (sede of sedes(); track sede.geograficaId) {
+            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="um-label">Tipos de chequera</span>
+          <div class="flex gap-2">
+            <button type="button" class="um-link-btn" (click)="seleccionarTodos()">Todos</button>
+            <button type="button" class="um-link-btn" (click)="limpiarSeleccion()">Ninguno</button>
+          </div>
+        </div>
+        <select
+          multiple
+          size="7"
+          class="um-input mt-1"
+          (change)="cambiarSeleccion($event)"
+          aria-label="Tipos de chequera"
+        >
+          @for (tipo of tipos(); track tipo.tipoChequeraId) {
+            <option
+              [value]="tipo.tipoChequeraId"
+              [selected]="seleccionados().has(tipo.tipoChequeraId)"
+            >
+              {{ tipo.nombre }}
+            </option>
+          }
+        </select>
+        <p class="mt-1 text-xs text-um-muted">
+          {{ seleccionados().size }} tipo(s) seleccionado(s).
+        </p>
+      </div>
+
+      <div class="flex flex-col justify-between gap-4">
+        <label class="flex items-center gap-2 text-sm text-um-ink">
+          <input
+            type="checkbox"
+            [checked]="soloDeudores()"
+            (change)="soloDeudores.set($any($event.target).checked)"
+          />
+          Sólo alumnos con deuda
+        </label>
+        <div>
+          <button
+            type="button"
+            class="um-btn-primary"
+            [disabled]="descargando() || tipos().length === 0"
+            (click)="descargar()"
+          >
+            {{ descargando() ? 'Generando…' : 'Descargar planilla' }}
+          </button>
+          <p class="mt-2 text-xs text-um-muted">La planilla se descarga en formato Excel (XLSX).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="mt-4 text-sm text-um-muted">Cargando catálogos…</p>
+  }
+
+  @if (!cargando() && tipos().length === 0 && facultadId() !== null) {
+    <div class="um-alert um-alert-warn mt-4">
+      No hay tipos de chequera con emisiones para la sede y el lectivo seleccionados.
+    </div>
+  }
+
+  <a class="um-link-btn mt-6 inline-block" [routerLink]="volverA">{{ volverLabel }}</a>
+</section>

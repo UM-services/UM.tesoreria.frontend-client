@@ -14,6 +14,7 @@
             Contratados["Contratados App<br/>:4206"]
             Guarani["Guaraní App<br/>:4207"]
             ExternoConsulta["Externo Consulta App<br/>:4208"]
+            Sede["Sede App<br/>:4209"]
         end
 
         subgraph "Libraries"
@@ -29,7 +30,8 @@
             FeatureGuarani["@tesoreria/feature-guarani<br/>GUARANI_ROUTES<br/>Pendientes, Ubicaciones, Beneficios<br/>Datos Personales, SedePrincipalGuard"]
             FeatureExterno["@tesoreria/feature-externo-consulta<br/>ChequerasComponent<br/>ChequerasBusquedaStore<br/>ChequerasService"]
             FeatureContable["@tesoreria/feature-contable<br/>CUENTAS_BANCARIAS_ROUTES<br/>CuentasBancariasComponent<br/>BancariaService<br/>ASIENTO_INGRESO_ROUTES<br/>AsientoIngresoComponent<br/>AsientoIngresoService"]
-            FeatureChequeras["@tesoreria/feature-chequeras<br/>cobranzaRoutes, consultaRoutes, emisionRoutes<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ConsultasHome, DetalleCuotas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService"]
+            FeatureChequeras["@tesoreria/feature-chequeras<br/>cobranzaRoutes, chequeraRoutes,<br/>chequeraAdminRoutes, pendientesRoutes,<br/>consultaRoutes, emisionRoutes<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, EstadoSinPersona<br/>PendientesHome, PendientesGrado,<br/>PendientesPreuniversitario<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
+            FeatureSede["@tesoreria/feature-sede<br/>sedeRoutes<br/>SedeHome, Pendientes y Consultas"]
             FeaturePagos["@tesoreria/feature-pagos<br/>PAGOS_ROUTES<br/>ComprobantesComponent<br/>ComprobantesService"]
         end
     end
@@ -89,6 +91,15 @@
     ExternoConsulta -->|"loadComponent"| FeatureExterno
     FeatureExterno --> SharedAPI
     FeatureExterno --> UILayout
+
+    Sede --> SharedAPI
+    Sede --> UIAuth
+    Sede --> UILayout
+    Sede -->|"loadChildren"| FeatureSede
+    Sede -->|"loadChildren"| FeatureChequeras
+    Sede -->|"loadChildren"| FeaturePagos
+    FeatureSede --> SharedAPI
+    FeatureSede --> UILayout
 
     FeaturePedidoCompra --> UIRichText
 
@@ -285,6 +296,8 @@ asignación efectiva se hace en la pantalla de Usuarios.
     AppRoutes --> Dashboard["Dashboard Component<br/>accesos filtrados por permiso"]
     AppRoutes --> Personas["Personas Component<br/>@tesoreria/feature-personas"]
     AppRoutes --> Cobranzas["cobranzaRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
+    AppRoutes --> Chequera["chequeraAdminRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
+    AppRoutes --> Pendientes["pendientesRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
     AppRoutes --> Consultas["consultaRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
     AppRoutes --> Emision["emisionRoutes<br/>@tesoreria/feature-chequeras<br/>permisoGuard"]
 
@@ -295,13 +308,35 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Cobranzas --> PagoManual["PagoManual Component<br/>chequeras.cobranzas.pagoManual"]
     Cobranzas --> Baja["BajaChequera Component<br/>chequeras.cobranzas.baja"]
 
-    Consultas --> ConsultasHome["ConsultasHome Component<br/>chequeras.consultas.detalleCuotas*"]
+    Consultas --> ConsultasHome["ConsultasHome Component<br/>chequeras.consultas.*"]
     Consultas --> DetalleCuotas["DetalleCuotasFacultadSede Component<br/>origen chequeras/borradores<br/>chequeras.consultas.detalleCuotas*"]
+    Consultas --> RegistroPagos["RegistroPagos Component<br/>chequeras.consultas.registroPagos"]
+    Consultas --> Deudores["Deudores Component<br/>chequeras.consultas.deudores"]
+    Consultas --> MorosidadMensual["MorosidadMensual Component<br/>chequeras.consultas.morosidad"]
+    Consultas --> MorosidadGlobal["MorosidadGlobal Component<br/>chequeras.consultas.morosidad"]
+    Consultas --> GradoCarrera["GradoCarrera Component<br/>chequeras.consultas.porCarrera"]
+    Consultas --> BajasCarrera["BajasCarrera Component<br/>chequeras.consultas.bajasCarrera"]
+    Consultas --> GradoCurso["GradoCurso Component<br/>chequeras.consultas.porCurso"]
+    Consultas --> DeudoresPeriodo["DeudoresPeriodo Component<br/>chequeras.consultas.deudoresPeriodo"]
+    Consultas --> ChequerasEmitidas["ChequerasEmitidas Component<br/>chequeras.consultas.emitidas"]
+
+    Chequera --> ChequeraAdminHome["ChequeraAdminHome Component<br/>tarjetas por permiso"]
+    Chequera --> Eliminacion["EliminacionChequera Component<br/>chequeras.eliminar o chequeras.modificar"]
+    Chequera --> Reemplazo["ReemplazoChequera Component<br/>chequeras.reemplazo.*"]
+    Chequera --> ChequerasEmitidas
+    Chequera --> EstadoReuso["ChequerasComponent<br/>@tesoreria/feature-externo-consulta"]
+    Chequera --> PorPersona["ChequerasPorPersona Component<br/>chequeras.porPersona.consultar"]
+    Chequera --> SinPersona["EstadoSinPersona Component<br/>chequeras.estadoSinPersona.consultar"]
+
+    Pendientes --> PendientesHome["PendientesHome Component"]
+    Pendientes --> PendientesGrado["PendientesGrado Component<br/>chequeras.pendientes.grado"]
+    Pendientes --> PendientesPre["PendientesPreuniversitario Component<br/>chequeras.pendientes.preuniversitario"]
 
     Emision --> EmisionHome["EmisionHome Component<br/>chequeras.emision.individual"]
     Emision --> EmisionIndividual["EmisionIndividual Component<br/>wizard de 4 pasos<br/>chequeras.emision.individual"]
     Emision --> Borradores["BorradoresPendientes Component<br/>chequeras.emision.individual"]
     Emision --> Incompletas["IncompletasComponent<br/>chequeras.incompletas.consultar"]
+    Emision --> Bandeja["BandejaEnvio Component<br/>control de envíos<br/>chequeras.envio.consultar"]
     Emision --> Procesos["ProcesosComponent<br/>emitir y enviar por lote<br/>chequeras.proceso.consultar"]
 
     Importar --> CobranzaAPI["Fachada de cobranzas del core<br/>/cobranza/importacion"]
@@ -321,8 +356,65 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Incompletas --> EntregaAPI
     Procesos --> ProcesosAPI["core: /proceso/chequera<br/>procesos, pendientes, historial,<br/>cancelar y reanudar"]
     Procesos --> EmisionAPI
+    Bandeja --> BandejaAPI["core: /envio/chequera/bandeja<br/>resumen e items (POST)"]
+    RegistroPagos --> PagosReport["report: /chequeras/planilla/pagos"]
+    Deudores --> DeudoresAPI["core: /persona/deudores/detalle"]
+    MorosidadMensual --> ConsultasAPI["core: /consultas/morosidad y<br/>/consultas/chequeras y /consultas/deudores"]
+    MorosidadGlobal --> ConsultasAPI
+    GradoCarrera --> ConsultasAPI
+    BajasCarrera --> ConsultasAPI
+    GradoCurso --> ConsultasAPI
+    DeudoresPeriodo --> ConsultasAPI
+    ChequerasEmitidas --> EmitidasAPI["core: POST /sheet/generatedeuda"]
+    PendientesGrado --> PendientesAPI["core: /persona/pendientes"]
+    PendientesPre --> PendientesAPI
     EmisionIndividual --> BuscadorPersona
     EmisionIndividual --> InputFecha["InputFecha Component<br/>@tesoreria/ui-layout"]
+```
+
+## Estructura de Módulos - Sede
+
+```mermaid
+    flowchart TD
+    SedeApp["Sede App"] --> SedeAppRoutes["Rutas de la App"]
+    SedeAppRoutes --> LoginSede["Login Component<br/>@tesoreria/ui-auth"]
+    SedeAppRoutes --> NoAcceso["NoAccesoComponent<br/>@tesoreria/ui-layout"]
+    SedeAppRoutes --> SedeRoutes["sedeRoutes<br/>@tesoreria/feature-sede"]
+    SedeAppRoutes --> ChequeraSede["chequeraRoutes<br/>@tesoreria/feature-chequeras"]
+    SedeAppRoutes --> Facturas["FACTURAS_ROUTES<br/>@tesoreria/feature-pagos"]
+    SedeAppRoutes --> Costos["COSTOS_ROUTES<br/>@tesoreria/feature-pagos"]
+    SedeAppRoutes --> OrdenesPago["ORDENES_PAGO_ROUTES<br/>@tesoreria/feature-pagos"]
+    SedeAppRoutes --> Anulaciones["ANULACIONES_ROUTES<br/>@tesoreria/feature-pagos"]
+    SedeAppRoutes --> Personas["PersonasComponent<br/>@tesoreria/feature-personas"]
+    SedeAppRoutes --> Proveedores["ProveedoresComponent<br/>@tesoreria/feature-proveedores"]
+
+    SedeRoutes --> SedeHome["SedeHome Component<br/>tarjetas por permiso"]
+    SedeRoutes --> Pendientes["pendientesRoutes<br/>@tesoreria/feature-chequeras"]
+    SedeRoutes --> Consultas["consultasRoutes<br/>chequeras.consultas.*"]
+
+    Pendientes --> PendientesHome["PendientesHome Component"]
+    Pendientes --> PendientesGrado["PendientesGrado Component<br/>chequeras.pendientes.grado"]
+    Pendientes --> PendientesPre["PendientesPreuniversitario Component<br/>chequeras.pendientes.preuniversitario"]
+
+    Consultas --> ConsultasHome["ConsultasHome Component"]
+    Consultas --> ChequerasEmitidas["ChequerasEmitidas Component<br/>chequeras.consultas.emitidas"]
+    Consultas --> RegistroPagos["RegistroPagos Component<br/>chequeras.consultas.registroPagos"]
+    Consultas --> Deudores["Deudores Component<br/>chequeras.consultas.deudores"]
+    Consultas --> Morosidad["MorosidadMensual y MorosidadGlobal<br/>chequeras.consultas.morosidad"]
+    Consultas --> PorCarrera["GradoCarrera y BajasCarrera<br/>chequeras.consultas.porCarrera y bajasCarrera"]
+    Consultas --> PorCurso["GradoCurso Component<br/>chequeras.consultas.porCurso"]
+    Consultas --> DeudoresPeriodo["DeudoresPeriodo Component<br/>chequeras.consultas.deudoresPeriodo"]
+
+    PendientesGrado --> PendientesAPI["core: /persona/pendientes/grado y preuniversitario"]
+    PendientesPre --> PendientesAPI
+    ChequerasEmitidas --> EmitidasAPI["core: POST /sheet/generatedeuda"]
+    RegistroPagos --> PagosReport["report: /chequeras/planilla/pagos"]
+    Deudores --> DeudoresAPI["core: /persona/deudores/detalle"]
+    Morosidad --> ConsultasAPI["core: /consultas/morosidad,<br/>/consultas/chequeras y /consultas/deudores<br/>con descarga /xlsx"]
+    PorCarrera --> ConsultasAPI
+    PorCurso --> ConsultasAPI
+    DeudoresPeriodo --> ConsultasAPI
+    ChequeraSede --> ChequeraAPI["core: /chequeraSerie, /chequeraPago,<br/>/chequera/reemplazo, /chequera/eliminar<br/>y /chequera/desasignar; report del estado"]
 ```
 
 ## Estructura de Módulos - Pagos

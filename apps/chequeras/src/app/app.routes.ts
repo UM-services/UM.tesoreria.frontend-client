@@ -32,6 +32,18 @@ export const appRoutes: Route[] = [
     data: { eyebrow: 'Chequeras / Emisión' },
   },
   {
+    path: 'chequera',
+    loadChildren: () => import('@tesoreria/feature-chequeras').then((m) => m.chequeraAdminRoutes),
+    canActivate: [authGuard, usuarioInternoGuard],
+    data: { eyebrow: 'Chequeras / Chequera' },
+  },
+  {
+    path: 'pendientes',
+    loadChildren: () => import('@tesoreria/feature-chequeras').then((m) => m.pendientesRoutes),
+    canActivate: [authGuard, usuarioInternoGuard],
+    data: { eyebrow: 'Chequeras / Pendientes' },
+  },
+  {
     path: 'consultas',
     loadChildren: () => import('@tesoreria/feature-chequeras').then((m) => m.consultaRoutes),
     canActivate: [authGuard, usuarioInternoGuard],

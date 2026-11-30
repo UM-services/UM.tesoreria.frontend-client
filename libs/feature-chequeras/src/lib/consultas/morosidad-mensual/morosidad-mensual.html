@@ -1,0 +1,91 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Chequeras / Consultas / Morosidad mensual</p>
+    <h1 class="um-page-title">Morosidad mensual</h1>
+    <p class="um-page-desc">
+      Cuotas impagas de un período, con más de {{ plazo() }} días de mora.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <label class="block">
+        <span class="um-label">Unidad académica</span>
+        <select
+          class="um-input mt-1"
+          [value]="facultadId() ?? ''"
+          (change)="cambiarFacultad($any($event.target).value)"
+        >
+          @for (facultad of catalogos.facultades(); track facultad.facultadId) {
+            <option [value]="facultad.facultadId">{{ facultad.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Lectivo</span>
+        <select
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          @for (lectivo of catalogos.lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Año</span>
+        <input
+          type="number"
+          class="um-input mt-1"
+          [value]="anho()"
+          (change)="cambiarAnho($any($event.target).value)"
+        />
+      </label>
+
+      <label class="block">
+        <span class="um-label">Mes</span>
+        <select
+          class="um-input mt-1"
+          [value]="mes()"
+          (change)="cambiarMes($any($event.target).value)"
+        >
+          @for (item of meses; track item.id) {
+            <option [value]="item.id">{{ item.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Plazo (días)</span>
+        <input
+          type="number"
+          min="0"
+          class="um-input mt-1"
+          [value]="plazo()"
+          (change)="cambiarPlazo($any($event.target).value)"
+        />
+      </label>
+    </div>
+
+    <div class="mt-4">
+      <button type="button" class="um-btn-primary" [disabled]="cargando()" (click)="consultar()">
+        {{ cargando() ? 'Consultando…' : 'Consultar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+
+  <app-consulta-reporte-tabla
+    [reporte]="reporte()"
+    [descargando]="descargando()"
+    (descargar)="descargar()"
+  />
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/consultas">Volver a Consultas</a>
+</section>
