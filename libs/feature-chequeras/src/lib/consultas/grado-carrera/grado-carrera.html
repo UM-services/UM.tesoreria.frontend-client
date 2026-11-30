@@ -1,0 +1,58 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Chequeras / Consultas / Grado por carrera</p>
+    <h1 class="um-page-title">Chequeras de Grado por Carrera</h1>
+    <p class="um-page-desc">
+      Chequeras de grado de un lectivo y sede, con plan, carrera y curso.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2">
+      <label class="block">
+        <span class="um-label">Lectivo</span>
+        <select
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          @for (lectivo of catalogos.lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Sede</span>
+        <select
+          class="um-input mt-1"
+          [value]="geograficaId() ?? ''"
+          [disabled]="catalogos.sedeBloqueada()"
+          (change)="cambiarSede($any($event.target).value)"
+        >
+          @for (sede of catalogos.sedes(); track sede.geograficaId) {
+            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="mt-4">
+      <button type="button" class="um-btn-primary" [disabled]="cargando()" (click)="consultar()">
+        {{ cargando() ? 'Consultando…' : 'Consultar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+
+  <app-consulta-reporte-tabla
+    [reporte]="reporte()"
+    [descargando]="descargando()"
+    (descargar)="descargar()"
+  />
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/consultas">Volver a Consultas</a>
+</section>

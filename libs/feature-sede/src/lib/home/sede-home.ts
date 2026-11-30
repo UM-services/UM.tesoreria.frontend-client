@@ -34,6 +34,30 @@ import { PermisoAlgunoDirective } from '@tesoreria/ui-layout';
         </a>
 
         <a
+          *uiPermisoAlguno="permisosPendientes"
+          routerLink="/pendientes"
+          class="um-card block transition hover:bg-um-surface"
+        >
+          <h2 class="text-lg font-semibold text-um-ink">Pendientes</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            Alumnos de grado y preuniversitarios que todavía no tienen chequera.
+          </p>
+          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
+        </a>
+
+        <a
+          *uiPermisoAlguno="permisosConsultas"
+          routerLink="/consultas"
+          class="um-card block transition hover:bg-um-surface"
+        >
+          <h2 class="text-lg font-semibold text-um-ink">Consultas</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            Chequeras emitidas, registro de pagos y alumnos deudores.
+          </p>
+          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
+        </a>
+
+        <a
           *uiPermisoAlguno="permisosFacturas"
           routerLink="/facturas"
           class="um-card block transition hover:bg-um-surface"
@@ -69,6 +93,15 @@ export class SedeHomeComponent {
     'chequeras.reemplazo.consultar',
     'chequeras.reemplazo.ejecutar',
     'chequeras.reemplazo.deshacer',
+  ];
+  readonly permisosPendientes = [
+    'chequeras.pendientes.grado',
+    'chequeras.pendientes.preuniversitario',
+  ];
+  readonly permisosConsultas = [
+    'chequeras.consultas.emitidas',
+    'chequeras.consultas.registroPagos',
+    'chequeras.consultas.deudores',
   ];
   readonly permisosFacturas = [
     'pagos.factura.consultar',

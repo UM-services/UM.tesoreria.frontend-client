@@ -74,9 +74,66 @@ export class AppComponent {
           permiso: 'chequeras.envio.consultar',
         },
         {
+          label: 'Control de envíos',
+          path: '/emision/bandeja',
+          permiso: 'chequeras.envio.consultar',
+        },
+        {
           label: 'Emitir y enviar por lote',
           path: '/emision/procesos',
           permiso: 'chequeras.proceso.consultar',
+        },
+      ],
+    },
+    {
+      label: 'Chequera',
+      path: '/chequera',
+      children: [
+        {
+          label: 'Eliminación de chequera',
+          path: '/chequera/eliminacion',
+          permiso: 'chequeras.eliminar',
+        },
+        {
+          label: 'Reemplazo de chequera',
+          path: '/chequera/reemplazo',
+          permiso: 'chequeras.reemplazo.consultar',
+        },
+        {
+          label: 'Chequeras emitidas',
+          path: '/chequera/emitidas',
+          permiso: 'chequeras.consultas.emitidas',
+        },
+        {
+          label: 'Estado de chequera',
+          path: '/chequera/estado',
+          permiso: 'chequeras.estado.consultar',
+        },
+        {
+          label: 'Chequeras por persona',
+          path: '/chequera/por-persona',
+          permiso: 'chequeras.porPersona.consultar',
+        },
+        {
+          label: 'Estado sin persona',
+          path: '/chequera/sin-persona',
+          permiso: 'chequeras.estadoSinPersona.consultar',
+        },
+      ],
+    },
+    {
+      label: 'Pendientes',
+      path: '/pendientes',
+      children: [
+        {
+          label: 'Pendientes de Grado',
+          path: '/pendientes/grado',
+          permiso: 'chequeras.pendientes.grado',
+        },
+        {
+          label: 'Pendientes Preuniversitario',
+          path: '/pendientes/preuniversitario',
+          permiso: 'chequeras.pendientes.preuniversitario',
         },
       ],
     },
@@ -88,6 +145,46 @@ export class AppComponent {
           label: 'Detalle de cuotas por facultad y sede',
           path: '/consultas/detalle-cuotas',
           permiso: 'chequeras.consultas.detalleCuotas',
+        },
+        {
+          label: 'Registro de pagos',
+          path: '/consultas/registro-pagos',
+          permiso: 'chequeras.consultas.registroPagos',
+        },
+        {
+          label: 'Alumnos deudores',
+          path: '/consultas/deudores',
+          permiso: 'chequeras.consultas.deudores',
+        },
+        {
+          label: 'Morosidad mensual',
+          path: '/consultas/morosidad-mensual',
+          permiso: 'chequeras.consultas.morosidad',
+        },
+        {
+          label: 'Morosidad global',
+          path: '/consultas/morosidad-global',
+          permiso: 'chequeras.consultas.morosidad',
+        },
+        {
+          label: 'Chequeras de grado por carrera',
+          path: '/consultas/grado-carrera',
+          permiso: 'chequeras.consultas.porCarrera',
+        },
+        {
+          label: 'Bajas de chequeras de grado por carrera',
+          path: '/consultas/bajas-carrera',
+          permiso: 'chequeras.consultas.bajasCarrera',
+        },
+        {
+          label: 'Chequeras de grado por curso',
+          path: '/consultas/grado-curso',
+          permiso: 'chequeras.consultas.porCurso',
+        },
+        {
+          label: 'Deudores por período',
+          path: '/consultas/deudores-periodo',
+          permiso: 'chequeras.consultas.deudoresPeriodo',
         },
       ],
     },

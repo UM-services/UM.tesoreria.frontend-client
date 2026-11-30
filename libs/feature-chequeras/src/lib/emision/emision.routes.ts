@@ -47,6 +47,11 @@ export const emisionRoutes: Route[] = [
     loadComponent: () => import('./envio/envio').then((m) => m.EnvioChequerasComponent),
   },
   {
+    path: 'bandeja',
+    canActivate: [permisoGuard('chequeras.envio.consultar')],
+    loadComponent: () => import('./bandeja/bandeja').then((m) => m.BandejaEnvioComponent),
+  },
+  {
     path: 'procesos',
     canActivate: [permisoGuard('chequeras.proceso.consultar')],
     loadComponent: () => import('./procesos/procesos').then((m) => m.ProcesosComponent),

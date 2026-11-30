@@ -1,0 +1,77 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Chequeras / Consultas / Deudores por período</p>
+    <h1 class="um-page-title">Deudores por período</h1>
+    <p class="um-page-desc">
+      Alumnos con cuotas impagas de un mes y año, para una sede.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <label class="block">
+        <span class="um-label">Año</span>
+        <input
+          type="number"
+          class="um-input mt-1"
+          [value]="anho()"
+          (change)="cambiarAnho($any($event.target).value)"
+        />
+      </label>
+
+      <label class="block">
+        <span class="um-label">Mes</span>
+        <select
+          class="um-input mt-1"
+          [value]="mes()"
+          (change)="cambiarMes($any($event.target).value)"
+        >
+          @for (item of meses; track item.id) {
+            <option [value]="item.id">{{ item.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Sede</span>
+        <select
+          class="um-input mt-1"
+          [value]="geograficaId() ?? ''"
+          [disabled]="catalogos.sedeBloqueada()"
+          (change)="cambiarSede($any($event.target).value)"
+        >
+          @for (sede of catalogos.sedes(); track sede.geograficaId) {
+            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="flex items-end gap-2 pb-2 text-sm text-um-ink">
+        <input
+          type="checkbox"
+          [checked]="detalle()"
+          (change)="cambiarDetalle($any($event.target).checked)"
+        />
+        Detalle por cuota
+      </label>
+    </div>
+
+    <div class="mt-4">
+      <button type="button" class="um-btn-primary" [disabled]="cargando()" (click)="consultar()">
+        {{ cargando() ? 'Consultando…' : 'Consultar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+
+  <app-consulta-reporte-tabla
+    [reporte]="reporte()"
+    [descargando]="descargando()"
+    (descargar)="descargar()"
+  />
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/consultas">Volver a Consultas</a>
+</section>
