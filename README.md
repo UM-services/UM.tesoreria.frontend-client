@@ -23,7 +23,7 @@ Este es un monorepo que contiene múltiples aplicaciones y librerías compartida
 
 - **compras** - Gestión de compras y proveedores (puerto 4201)
 - **pagos** - Gestión de facturas, órdenes de pago, anulaciones y costos de proveedores (puerto 4202)
-- **chequeras** - Gestión de chequeras, cobranzas y consultas (puerto 4203)
+- **chequeras** - Gestión de chequeras, cobranzas, emisión, chequeras por persona/estado, pendientes y consultas (puerto 4203)
 - **administrador** - Gestión administrativa (puerto 4204)
 - **contable** - Módulo contable (puerto 4205)
 - **contratados** - Gestión de contratados (puerto 4206)
@@ -44,10 +44,10 @@ Este es un monorepo que contiene múltiples aplicaciones y librerías compartida
 - `@tesoreria/feature-permisos` - Seguridad del core: `/permisos`, `/roles`, `/catalogo` (inventario de sólo lectura y sincronización con `permisos.yaml`), `/simulador` y `/solicitudes` (app administrador)
 - `@tesoreria/feature-guarani` - Módulo Guaraní: rutas (`GUARANI_ROUTES`), pendientes, ubicaciones, beneficios, datos personales y su guard de sede principal, montado por la app guarani con `loadChildren`
 - `@tesoreria/feature-externo-consulta` - Módulo del portal externo: vista `/chequeras` (componente, store, service y utilidades), montada por la app externo-consulta con `loadComponent`
-- `@tesoreria/feature-sede` - Módulo Sede: dashboard `/` (`sedeRoutes`) con accesos a Chequera, Facturas y Personas filtrados por permiso; el grupo Chequera y las pantallas de Chequeras viven en `@tesoreria/feature-chequeras` (`chequeraRoutes`) y se montan desde la app `sede`
+- `@tesoreria/feature-sede` - Módulo Sede: dashboard `/` (`sedeRoutes`) con accesos a Chequera, Pendientes, Consultas, Facturas y Personas filtrados por permiso, y las rutas `/pendientes` (grado y preuniversitario) y `/consultas` (chequeras emitidas, registro de pagos, deudores, morosidad, chequeras por carrera/curso y deudores por período)
 - `@tesoreria/feature-contable` - Módulo contable: **Cuentas bancarias** (`CUENTAS_BANCARIAS_ROUTES`, montada por la app contable en `/cuentas-bancarias` con `loadChildren`), **Asiento de ingreso** (`ASIENTO_INGRESO_ROUTES`, `/asientos/ingreso`: consulta del asiento por fecha y tipo de pago, lista de registrados, cuentas faltantes, regeneración unitaria y masivo por rango de fechas con job del core y progreso por polling), **Asiento contable manual** (`ASIENTO_MANUAL_ROUTES`, `/asientos/manual`: alta, consulta por fecha y orden, importación XLS y baja), **Asiento de apertura** (`ASIENTO_APERTURA_ROUTES`, `/asientos/apertura`: cálculo desde un cierre de referencia, inversión Debe/Haber y generación) y **Asientos de cierre** (`ASIENTO_CIERRE_ROUTES`, `/asientos/cierre/resultado` y `/asientos/cierre/activo-pasivo`: cálculo y generación por variante)
 - `@tesoreria/feature-pagos` - Módulo Pagos, montado por la app pagos con `loadChildren`: **Comprobantes de proveedor** (`PAGOS_ROUTES`, `/comprobantes`: consulta de movimientos por proveedor y anulación con los permisos `pagos.comprobantes.consultar`, `pagos.comprobantes.anular` y `pagos.comprobantes.anular_op`), **Facturas de compras** (`FACTURAS_ROUTES`, `/facturas`: alta y consulta con artículos y asiento generado), **Órdenes de pago** (`ORDENES_PAGO_ROUTES`, `/ordenes-pago`: facturas pendientes, valores entregados y preview del asiento), **Órdenes de pago directas** (`ORDENES_PAGO_DIRECTAS_ROUTES`, `/ordenes-pago-directas`: beneficiario libre y gastos contra cuentas contables), **Traza contable** (`TRAZA_CONTABLE_ROUTES`, `/traza-contable`: análisis dry-run y reconstrucción idempotente), **Asignación de costos** (`COSTOS_ROUTES`, `/costos`: artículos de facturas imputados a una ubicación), **Valores de OP** (`VALORES_ROUTES`, `/valores`: consulta, alta, anulación y eliminación) y **Anulaciones** (`ANULACIONES_ROUTES`, `/anulaciones`: comprobantes y órdenes de pago con confirmación y motivos del core)
-- `@tesoreria/feature-chequeras` - Módulo Chequeras: rutas del subconjunto de la app Sede (`chequeraRoutes`, montadas en `/chequera`: emisión individual, pago manual, baja, estado, chequeras por persona, estado sin persona, eliminación/desasignación y reemplazo con deshacer), de **Cobranzas** (`cobranzaRoutes`, montadas por la app chequeras en `/cobranzas`: importación de rendiciones, historial de importaciones, generación de archivos, pago manual y baja de chequera), de **Consultas** (`consultaRoutes`, `/consultas`: planillas de cuotas por facultad y sede para un lectivo, de chequeras emitidas o de borradores abiertos) y de **Emisión** (`emisionRoutes`, `/emision`: wizard de emisión individual de chequeras con persistencia de los mails de contacto en el domicilio de la persona, **Borradores abiertos** de cualquier usuario filtrados por lectivo y por unidad académica con sede, paginados y con el creador, **Generación masiva** de borradores por facultad y sede con revisión e impresión previa y emisión en bloque desde el job del core, impresión de borradores como PDF, reparación de **Chequeras incompletas** en dos etapas —borradores y emisión— como job del core y **Envío por facultad y sede** con captura de correos, extensión de débitos, generación previa desde los borradores abiertos y mailing masivo como job, y **Emitir y enviar por lote** (`/emision/procesos`: proceso encadenado por unidad académica y sede que emite los borradores abiertos, extiende los débitos y envía las chequeras no enviadas, con seguimiento por polling del proceso y acciones de cancelar y reanudar))
+- `@tesoreria/feature-chequeras` - Módulo Chequeras: rutas del subconjunto de la app Sede (`chequeraRoutes`, montadas en `/chequera`: emisión individual, pago manual, baja, estado, chequeras por persona, estado sin persona, eliminación/desasignación y reemplazo con deshacer) y de la operación **Chequera** de la app chequeras (`chequeraAdminRoutes`, `/chequera`: eliminación, reemplazo, chequeras emitidas, estado, por persona y estado sin persona), de **Cobranzas** (`cobranzaRoutes`, montadas por la app chequeras en `/cobranzas`: importación de rendiciones, historial de importaciones, generación de archivos, pago manual y baja de chequera), de **Pendientes** (`pendientesRoutes`, `/pendientes`: alumnos de grado —filtrados por facultad, lectivo, sede y curso— y preuniversitarios sin chequera), de **Consultas** (`consultaRoutes`, `/consultas`: planillas de cuotas por facultad y sede para un lectivo, de chequeras emitidas o de borradores abiertos, registro de pagos, alumnos deudores, morosidad mensual y global, chequeras de grado por carrera y por curso, bajas por carrera y deudores por período, con descarga XLSX y exportación CSV de deudores) y de **Emisión** (`emisionRoutes`, `/emision`: wizard de emisión individual de chequeras con persistencia de los mails de contacto en el domicilio de la persona, **Borradores abiertos** de cualquier usuario filtrados por lectivo y por unidad académica con sede, paginados y con el creador, **Generación masiva** de borradores por facultad y sede con revisión e impresión previa y emisión en bloque desde el job del core, impresión de borradores como PDF, reparación de **Chequeras incompletas** en dos etapas —borradores y emisión— como job del core, **Envío por facultad y sede** con captura de correos, extensión de débitos, generación previa desde los borradores abiertos y mailing masivo como job, **Control de envíos** (`/emision/bandeja`: resumen por unidad académica y sede con enviadas, pendientes, sin correo, fallidas y omitidas, y detalle paginado por chequera) y **Emitir y enviar por lote** (`/emision/procesos`: proceso encadenado por unidad académica y sede que emite los borradores abiertos, extiende los débitos y envía las chequeras no enviadas, con seguimiento por polling del proceso y acciones de cancelar y reanudar))
 
 La aplicación `guarani` también permite asociar tipos de chequera a propuestas, consultar el número de chequera y consultar o capturar datos personales de alumnos buscándolos por apellido y nombre o por número de documento.
 
@@ -157,8 +157,8 @@ El filtro por las asignaciones (facultad, sede geográfica y clase de chequera) 
         FPERM["feature-permisos<br/>Permisos, roles, catálogo y simulador"]
         FGUAR["feature-guarani<br/>GUARANI_ROUTES y vistas"]
         FEXT["feature-externo-consulta<br/>Vista chequeras del portal externo"]
-        FCHQ["feature-chequeras<br/>cobranzaRoutes, consultaRoutes y emisionRoutes<br/>Chequera (sede): chequeraRoutes<br/>Cobranzas, Consultas, Emisión y Envío"]
-        FSEDE["feature-sede<br/>sedeRoutes<br/>Dashboard de la app Sede"]
+        FCHQ["feature-chequeras<br/>cobranzaRoutes, consultaRoutes, emisionRoutes,<br/>chequeraRoutes, chequeraAdminRoutes y pendientesRoutes<br/>Cobranzas, Consultas, Emisión/Envío,<br/>Chequera, Pendientes y Consultas de sede"]
+        FSEDE["feature-sede<br/>sedeRoutes<br/>Dashboard, Pendientes y Consultas de la app Sede"]
         FCONT["feature-contable<br/>CUENTAS_BANCARIAS_ROUTES, ASIENTO_INGRESO_ROUTES,<br/>ASIENTO_MANUAL_ROUTES, ASIENTO_APERTURA_ROUTES y ASIENTO_CIERRE_ROUTES<br/>Cuentas bancarias, Asiento de ingreso,<br/>Manual, Apertura y Cierres"]
         FPAY["feature-pagos<br/>PAGOS_ROUTES, FACTURAS_ROUTES, ORDENES_PAGO_ROUTES,<br/>ORDENES_PAGO_DIRECTAS_ROUTES, TRAZA_CONTABLE_ROUTES,<br/>COSTOS_ROUTES, VALORES_ROUTES y ANULACIONES_ROUTES<br/>Comprobantes, Facturas, Órdenes de pago, Traza,<br/>Costos, Valores y Anulaciones"]
     end
@@ -227,6 +227,7 @@ El filtro por las asignaciones (facultad, sede geográfica y clase de chequera) 
     SD --> FPAY
     FSEDE --> API
     FSEDE --> LAYOUT
+    FSEDE --> FCHQ
     FCHQ --> API
     FCHQ --> LAYOUT
     FCONT --> API
@@ -237,6 +238,9 @@ El filtro por las asignaciones (facultad, sede geográfica y clase de chequera) 
     LAYOUT --> AUTH
     API --> AUTH
 ```
+
+El detalle de los diagramas por módulo y los flujos de autenticación está en
+[`docs/architecture.md`](docs/architecture.md).
 
 ## Sistema de Diseño (J2)
 
@@ -307,7 +311,7 @@ Aplicaciones disponibles (todas vía `--build-arg APP=<nombre>`):
 
 Este proyecto sigue [Semantic Versioning](https://semver.org/).
 
-Versión actual: **0.60.0**
+Versión actual: **0.61.0**
 
 ## Licencia
 

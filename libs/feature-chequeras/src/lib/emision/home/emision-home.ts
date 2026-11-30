@@ -49,6 +49,13 @@ import { RouterModule } from '@angular/router';
             Capturá correos, extendé débitos y enviá las chequeras de un lectivo y una sede.
           </p>
         </a>
+        <a class="um-card block" routerLink="/emision/bandeja">
+          <h2 class="text-lg font-semibold text-um-ink">Control de envíos</h2>
+          <p class="mt-2 text-sm text-um-muted">
+            Mirá cuántas chequeras se enviaron y cuántas quedan pendientes por unidad académica y
+            sede, con el motivo de las fallidas y omitidas.
+          </p>
+        </a>
         <a class="um-card block" routerLink="/emision/procesos">
           <h2 class="text-lg font-semibold text-um-ink">Emitir y enviar por lote</h2>
           <p class="mt-2 text-sm text-um-muted">

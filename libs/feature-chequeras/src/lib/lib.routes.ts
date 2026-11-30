@@ -1,4 +1,15 @@
 export { chequeraRoutes } from './chequera/chequera.routes';
+export { chequeraAdminRoutes } from './chequera/chequera-admin.routes';
 export { cobranzaRoutes } from './cobranzas/cobranza.routes';
 export { consultaRoutes } from './consultas/consulta.routes';
 export { emisionRoutes } from './emision/emision.routes';
+export { pendientesRoutes } from './pendientes/pendientes.routes';
+export { ChequerasEmitidasComponent } from './consultas/chequeras-emitidas/chequeras-emitidas';
+export { RegistroPagosComponent } from './consultas/registro-pagos/registro-pagos';
+export { DeudoresComponent } from './consultas/deudores/deudores';
+export { MorosidadMensualComponent } from './consultas/morosidad-mensual/morosidad-mensual';
+export { MorosidadGlobalComponent } from './consultas/morosidad-global/morosidad-global';
+export { GradoCarreraComponent } from './consultas/grado-carrera/grado-carrera';
+export { BajasCarreraComponent } from './consultas/bajas-carrera/bajas-carrera';
+export { GradoCursoComponent } from './consultas/grado-curso/grado-curso';
+export { DeudoresPeriodoComponent } from './consultas/deudores-periodo/deudores-periodo';

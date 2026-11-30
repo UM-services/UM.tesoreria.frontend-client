@@ -1,0 +1,121 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Sede / Pendientes / Grado</p>
+    <h1 class="um-page-title">Pendientes de Grado</h1>
+    <p class="um-page-desc">Alumnos de grado sin chequera.</p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <label class="block">
+        <span class="um-label">Unidad académica</span>
+        <select
+          class="um-input mt-1"
+          [value]="facultadId() ?? ''"
+          (change)="cambiarFacultad($any($event.target).value)"
+        >
+          @for (facultad of facultades(); track facultad.facultadId) {
+            <option [value]="facultad.facultadId">{{ facultad.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Lectivo</span>
+        <select
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Sede</span>
+        <select
+          class="um-input mt-1"
+          [value]="geograficaId() ?? ''"
+          [disabled]="sedeBloqueada()"
+          (change)="cambiarSede($any($event.target).value)"
+        >
+          @for (sede of sedes(); track sede.geograficaId) {
+            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Curso</span>
+        <select
+          class="um-input mt-1"
+          [value]="curso()"
+          (change)="cambiarCurso($any($event.target).value)"
+        >
+          @for (item of cursos; track item) {
+            <option [value]="item">{{ item }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="mt-4 flex flex-wrap gap-3">
+      <button type="button" class="um-btn-primary" [disabled]="cargando()" (click)="buscar()">
+        Revisar
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="mt-4 text-sm text-um-muted">Cargando pendientes…</p>
+  }
+
+  @if (pendientes().length > 0) {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold text-um-ink">Alumnos sin chequera</h2>
+        <span class="um-badge">{{ pendientes().length }} alumno(s)</span>
+      </div>
+      <div class="mt-4 overflow-x-auto">
+        <table class="um-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Documento</th>
+              <th scope="col">Apellido, Nombre</th>
+              <th scope="col">Plan / Carrera</th>
+              <th scope="col">Curso</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (
+              pendiente of pendientes();
+              track pendiente.personaId + '.' + pendiente.documentoId;
+              let i = $index
+            ) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td class="font-mono">{{ pendiente.personaId }}.{{ pendiente.documentoId }}</td>
+                <td>{{ pendiente.apellidoNombre }}</td>
+                <td>{{ planCarrera(pendiente) }}</td>
+                <td>{{ pendiente.curso ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else if (buscado() && !cargando() && !error()) {
+    <div class="um-alert um-alert-warn mt-4">
+      No hay alumnos de grado sin chequera para los filtros seleccionados.
+    </div>
+  }
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/pendientes">Volver a Pendientes</a>
+</section>
