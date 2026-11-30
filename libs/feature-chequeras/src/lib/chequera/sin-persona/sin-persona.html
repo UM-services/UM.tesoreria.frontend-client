@@ -1,0 +1,140 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Sede / Chequera / Estado sin persona</p>
+    <h1 class="um-page-title">Estado de chequera sin persona</h1>
+    <p class="um-page-desc">Buscá una chequera por número y descargá su estado en PDF.</p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <label class="block">
+        <span class="um-label">Unidad académica</span>
+        <select
+          class="um-input mt-1"
+          [value]="facultadId() ?? ''"
+          (change)="cambiarFacultad($any($event.target).value)"
+        >
+          @for (facultad of facultades(); track facultad.facultadId) {
+            <option [value]="facultad.facultadId">{{ facultad.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Sede</span>
+        <select
+          class="um-input mt-1"
+          [value]="geograficaId() ?? ''"
+          (change)="cambiarSede($any($event.target).value)"
+        >
+          @for (sede of sedes(); track sede.geograficaId) {
+            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Tipo de chequera (opcional)</span>
+        <select
+          class="um-input mt-1"
+          [value]="tipoChequeraId() ?? ''"
+          (change)="cambiarTipo($any($event.target).value)"
+        >
+          <option value="">Todos</option>
+          @for (tipo of tipos(); track tipo.tipoChequeraId) {
+            <option [value]="tipo.tipoChequeraId">{{ tipo.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Lectivo (opcional)</span>
+        <select
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          <option value="">Todos</option>
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="um-label">Número de chequera</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          class="um-input mt-1"
+          [value]="numero()"
+          (input)="numero.set($any($event.target).value)"
+          (keydown.enter)="buscar()"
+        />
+      </label>
+    </div>
+
+    <div class="mt-4 flex flex-wrap gap-3">
+      <button type="button" class="um-btn-primary" [disabled]="cargando()" (click)="buscar()">
+        Buscar
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+  @if (aviso(); as aviso) {
+    <div class="um-alert um-alert-success mt-4">{{ aviso }}</div>
+  }
+
+  @if (series().length > 0) {
+    <div class="um-card mt-6">
+      <h2 class="text-lg font-semibold text-um-ink">Chequeras encontradas</h2>
+      <div class="mt-4 overflow-x-auto">
+        <table class="um-table">
+          <thead>
+            <tr>
+              <th scope="col">Chequera</th>
+              <th scope="col">Persona</th>
+              <th scope="col">Facultad</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Sede</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (serie of series(); track serie.chequeraId) {
+              <tr>
+                <td class="font-mono">
+                  {{ serie.facultadId }}/{{ serie.tipoChequeraId }}/{{ serie.chequeraSerieId }}
+                </td>
+                <td>
+                  {{ personaDe(serie) }}
+                  @if (esSinPersona(serie)) {
+                    <span class="um-badge ml-2">Sin persona</span>
+                  }
+                </td>
+                <td>{{ facultadDe(serie) }}</td>
+                <td>{{ tipoDe(serie) }}</td>
+                <td>{{ sedeDe(serie) }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="um-link-btn"
+                    [disabled]="descargando() === serie.chequeraId"
+                    (click)="descargar(serie)"
+                  >
+                    {{ descargando() === serie.chequeraId ? 'Generando…' : 'Estado (PDF)' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/chequera">Volver a Chequera</a>
+</section>

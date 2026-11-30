@@ -1,0 +1,194 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Sede / Chequera / Reemplazo</p>
+    <h1 class="um-page-title">Reemplazo de chequera</h1>
+    <p class="um-page-desc">
+      Mové una chequera a las tablas de reemplazo y dejá otra como sucesora. El reemplazo se puede
+      deshacer.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2">
+      <ui-buscador-persona
+        label="Apellido y nombre"
+        inputId="reemplazoChequeraPersona"
+        [(texto)]="texto"
+        (seleccionada)="elegirPersona($event)"
+      />
+      <label class="block">
+        <span class="um-label">Lectivo</span>
+        <select
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (persona(); as persona) {
+      <p class="mt-3 text-sm text-um-muted">
+        {{ persona.apellido }}, {{ persona.nombre }} · {{ persona.personaId }}.{{
+          persona.documentoId
+        }}
+      </p>
+    }
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+  @if (aviso(); as aviso) {
+    <div class="um-alert um-alert-success mt-4">{{ aviso }}</div>
+  }
+
+  @if (series().length > 0) {
+    <div class="mt-6 grid gap-6 xl:grid-cols-2">
+      <div class="um-card">
+        <h2 class="text-lg font-semibold text-um-ink">Chequera a reemplazar</h2>
+        <div class="mt-4 overflow-x-auto">
+          <table class="um-table">
+            <thead>
+              <tr>
+                <th scope="col">Chequera</th>
+                <th scope="col">Facultad</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Arancel</th>
+                <th scope="col">Sede</th>
+                <th scope="col"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (serie of series(); track serie.chequeraId) {
+                <tr [class.font-bold]="origen()?.chequeraId === serie.chequeraId">
+                  <td class="font-mono">
+                    {{ serie.facultadId }}/{{ serie.tipoChequeraId }}/{{ serie.chequeraSerieId }}
+                  </td>
+                  <td>{{ facultadDe(serie) }}</td>
+                  <td>{{ tipoDe(serie) }}</td>
+                  <td>{{ arancelDe(serie) }}</td>
+                  <td>{{ sedeDe(serie) }}</td>
+                  <td>
+                    <button type="button" class="um-link-btn" (click)="seleccionarOrigen(serie)">
+                      Seleccionar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="um-card">
+        <h2 class="text-lg font-semibold text-um-ink">Reemplazar con</h2>
+        @if (origen()) {
+          <p class="mt-1 text-sm text-um-muted">
+            Origen: {{ origen()!.facultadId }}/{{ origen()!.tipoChequeraId }}/{{
+              origen()!.chequeraSerieId
+            }}
+          </p>
+        }
+        <div class="mt-4 overflow-x-auto">
+          <table class="um-table">
+            <thead>
+              <tr>
+                <th scope="col">Chequera</th>
+                <th scope="col">Facultad</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Arancel</th>
+                <th scope="col">Sede</th>
+                <th scope="col"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (serie of destinos(); track serie.chequeraId) {
+                <tr [class.font-bold]="destino()?.chequeraId === serie.chequeraId">
+                  <td class="font-mono">
+                    {{ serie.facultadId }}/{{ serie.tipoChequeraId }}/{{ serie.chequeraSerieId }}
+                  </td>
+                  <td>{{ facultadDe(serie) }}</td>
+                  <td>{{ tipoDe(serie) }}</td>
+                  <td>{{ arancelDe(serie) }}</td>
+                  <td>{{ sedeDe(serie) }}</td>
+                  <td>
+                    <button type="button" class="um-link-btn" (click)="seleccionarDestino(serie)">
+                      Seleccionar
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="text-sm text-um-muted">
+                    La persona no tiene otra chequera en este lectivo.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        class="um-btn-primary"
+        [disabled]="!puedeReemplazar()"
+        (click)="reemplazar()"
+      >
+        Reemplazar
+      </button>
+      @if (cargando()) {
+        <span class="text-sm text-um-muted">Procesando…</span>
+      }
+    </div>
+  } @else if (persona() && !cargando() && !error()) {
+    <div class="um-alert um-alert-warn mt-4">
+      La persona no tiene chequeras en el lectivo seleccionado.
+    </div>
+  }
+
+  @if (reemplazadas().length > 0) {
+    <div class="um-card mt-6">
+      <h2 class="text-lg font-semibold text-um-ink">Reemplazos registrados</h2>
+      <div class="mt-4 overflow-x-auto">
+        <table class="um-table">
+          <thead>
+            <tr>
+              <th scope="col">Chequera</th>
+              <th scope="col">Facultad</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Sede</th>
+              <th scope="col">Fecha</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of reemplazadas(); track item.chequeraReemplazoId) {
+              <tr>
+                <td class="font-mono">
+                  {{ item.facultadId }}/{{ item.tipoChequeraId }}/{{ item.chequeraSerieId }}
+                </td>
+                <td>{{ nombreFacultad(item.facultadId) }}</td>
+                <td>{{ nombreTipo(item.tipoChequeraId) }}</td>
+                <td>{{ nombreSede(item.geograficaId) }}</td>
+                <td>{{ fecha(item) }}</td>
+                <td>
+                  <button type="button" class="um-link-btn" (click)="deshacer(item)">
+                    Deshacer
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/chequera">Volver a Chequera</a>
+</section>

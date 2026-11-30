@@ -1,0 +1,25 @@
+{
+  "name": "feature-sede",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/feature-sede/src",
+  "prefix": "app",
+  "projectType": "library",
+  "tags": [
+    "type:feature",
+    "scope:sede"
+  ],
+  "targets": {
+    "test": {
+      "executor": "@nx/vitest:test",
+      "outputs": [
+        "{options.reportsDirectory}"
+      ],
+      "options": {
+        "reportsDirectory": "coverage/libs/feature-sede"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    }
+  }
+}

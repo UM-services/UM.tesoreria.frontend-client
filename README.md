@@ -29,6 +29,7 @@ Este es un monorepo que contiene múltiples aplicaciones y librerías compartida
 - **contratados** - Gestión de contratados (puerto 4206)
 - **guarani** - Gestión de pendientes, ubicaciones, beneficios y datos personales de Guaraní (puerto 4207)
 - **externo-consulta** - Módulo de consulta para usuarios externos (puerto 4208): consulta del estado de chequeras de alumnos (por documento, apellido o número de chequera) en `/chequeras`
+- **sede** - Operación de sede (puerto 4209): dashboard y grupos Chequera (emisión individual, pago manual, baja, eliminación, reemplazo, estado, por persona y estado sin persona), Facturas (facturas de compras, costos, órdenes de pago y anulaciones), Personas y Proveedores
 
 ### Librerías
 
@@ -36,16 +37,17 @@ Este es un monorepo que contiene múltiples aplicaciones y librerías compartida
 - `@tesoreria/ui-auth` - Componentes de interfaz para autenticación
 - `@tesoreria/ui-layout` - Layout compartido: shell con sidebar J2 (`ui-shell`) y submenús colapsables, buscadores (buscador-cuenta-contable, buscador-proveedor, buscador-persona), el input de fecha `ui-input-fecha` (siempre `dd/mm/aaaa`, con calendario y valor ISO en el formulario), el render de solo lectura `ui-texto-enriquecido`, el aviso `ui-inactividad`, el modal `ui-solicitar-acceso`, el pipe `umFecha` (fechas `dd/MM/yyyy` con hora opcional), las directivas `*uiPermiso` y `*uiPermisoAlguno`, y la directiva `[uiStickyFooter]` (barra de acciones fija al pie con la clase `.um-sticky-footer`)
 - `@tesoreria/ui-rich-text` - Editor de texto enriquecido (WYSIWYG) compartido (`ui-editor-enriquecido`, Quill 2 vía `ngx-quill@31`); vive en su propia lib para mantener Quill en chunks lazy
-- `@tesoreria/feature-proveedores` - Módulo compartido de proveedores (reutilizado por compras, administrador y pagos)
+- `@tesoreria/feature-proveedores` - Módulo compartido de proveedores (reutilizado por compras, administrador, pagos y sede)
 - `@tesoreria/feature-gastos` - Módulo compartido de gastos (reutilizado por compras, administrador y pagos)
 - `@tesoreria/feature-pedido-compra` - Módulo de pedidos de compra (lista, alta, edición, bandeja de envío, revisión de compras, autorización de presupuesto, consulta y detalle) montado por la app compras en `/pedido`, de los procesos de presupuesto (lista, armado, detalle, bandeja «Presupuestos pedidos» y adjudicación) montados en `/cotizacion`, de la formalización de la Orden de Compra montada en `/formalizacion` y de la recepción y conformidad montada en `/recepcion`
 - `@tesoreria/feature-administrador` - Módulo administrativo: dependencias, usuarios, asignaciones de usuario, autorizantes de envío, autoridades de presupuesto y presupuestos mínimos por monto
 - `@tesoreria/feature-permisos` - Seguridad del core: `/permisos`, `/roles`, `/catalogo` (inventario de sólo lectura y sincronización con `permisos.yaml`), `/simulador` y `/solicitudes` (app administrador)
 - `@tesoreria/feature-guarani` - Módulo Guaraní: rutas (`GUARANI_ROUTES`), pendientes, ubicaciones, beneficios, datos personales y su guard de sede principal, montado por la app guarani con `loadChildren`
 - `@tesoreria/feature-externo-consulta` - Módulo del portal externo: vista `/chequeras` (componente, store, service y utilidades), montada por la app externo-consulta con `loadComponent`
+- `@tesoreria/feature-sede` - Módulo Sede: dashboard `/` (`sedeRoutes`) con accesos a Chequera, Facturas y Personas filtrados por permiso; el grupo Chequera y las pantallas de Chequeras viven en `@tesoreria/feature-chequeras` (`chequeraRoutes`) y se montan desde la app `sede`
 - `@tesoreria/feature-contable` - Módulo contable: **Cuentas bancarias** (`CUENTAS_BANCARIAS_ROUTES`, montada por la app contable en `/cuentas-bancarias` con `loadChildren`), **Asiento de ingreso** (`ASIENTO_INGRESO_ROUTES`, `/asientos/ingreso`: consulta del asiento por fecha y tipo de pago, lista de registrados, cuentas faltantes, regeneración unitaria y masivo por rango de fechas con job del core y progreso por polling), **Asiento contable manual** (`ASIENTO_MANUAL_ROUTES`, `/asientos/manual`: alta, consulta por fecha y orden, importación XLS y baja), **Asiento de apertura** (`ASIENTO_APERTURA_ROUTES`, `/asientos/apertura`: cálculo desde un cierre de referencia, inversión Debe/Haber y generación) y **Asientos de cierre** (`ASIENTO_CIERRE_ROUTES`, `/asientos/cierre/resultado` y `/asientos/cierre/activo-pasivo`: cálculo y generación por variante)
 - `@tesoreria/feature-pagos` - Módulo Pagos, montado por la app pagos con `loadChildren`: **Comprobantes de proveedor** (`PAGOS_ROUTES`, `/comprobantes`: consulta de movimientos por proveedor y anulación con los permisos `pagos.comprobantes.consultar`, `pagos.comprobantes.anular` y `pagos.comprobantes.anular_op`), **Facturas de compras** (`FACTURAS_ROUTES`, `/facturas`: alta y consulta con artículos y asiento generado), **Órdenes de pago** (`ORDENES_PAGO_ROUTES`, `/ordenes-pago`: facturas pendientes, valores entregados y preview del asiento), **Órdenes de pago directas** (`ORDENES_PAGO_DIRECTAS_ROUTES`, `/ordenes-pago-directas`: beneficiario libre y gastos contra cuentas contables), **Traza contable** (`TRAZA_CONTABLE_ROUTES`, `/traza-contable`: análisis dry-run y reconstrucción idempotente), **Asignación de costos** (`COSTOS_ROUTES`, `/costos`: artículos de facturas imputados a una ubicación), **Valores de OP** (`VALORES_ROUTES`, `/valores`: consulta, alta, anulación y eliminación) y **Anulaciones** (`ANULACIONES_ROUTES`, `/anulaciones`: comprobantes y órdenes de pago con confirmación y motivos del core)
-- `@tesoreria/feature-chequeras` - Módulo Chequeras: rutas de **Cobranzas** (`cobranzaRoutes`, montadas por la app chequeras en `/cobranzas`: importación de rendiciones, historial de importaciones, generación de archivos, pago manual y baja de chequera), de **Consultas** (`consultaRoutes`, `/consultas`: planillas de cuotas por facultad y sede para un lectivo, de chequeras emitidas o de borradores abiertos) y de **Emisión** (`emisionRoutes`, `/emision`: wizard de emisión individual de chequeras con persistencia de los mails de contacto en el domicilio de la persona, **Borradores abiertos** de cualquier usuario filtrados por lectivo y por unidad académica con sede, paginados y con el creador, **Generación masiva** de borradores por facultad y sede con revisión e impresión previa y emisión en bloque desde el job del core, impresión de borradores como PDF, reparación de **Chequeras incompletas** en dos etapas —borradores y emisión— como job del core y **Envío por facultad y sede** con captura de correos, extensión de débitos, generación previa desde los borradores abiertos y mailing masivo como job, y **Emitir y enviar por lote** (`/emision/procesos`: proceso encadenado por unidad académica y sede que emite los borradores abiertos, extiende los débitos y envía las chequeras no enviadas, con seguimiento por polling del proceso y acciones de cancelar y reanudar))
+- `@tesoreria/feature-chequeras` - Módulo Chequeras: rutas del subconjunto de la app Sede (`chequeraRoutes`, montadas en `/chequera`: emisión individual, pago manual, baja, estado, chequeras por persona, estado sin persona, eliminación/desasignación y reemplazo con deshacer), de **Cobranzas** (`cobranzaRoutes`, montadas por la app chequeras en `/cobranzas`: importación de rendiciones, historial de importaciones, generación de archivos, pago manual y baja de chequera), de **Consultas** (`consultaRoutes`, `/consultas`: planillas de cuotas por facultad y sede para un lectivo, de chequeras emitidas o de borradores abiertos) y de **Emisión** (`emisionRoutes`, `/emision`: wizard de emisión individual de chequeras con persistencia de los mails de contacto en el domicilio de la persona, **Borradores abiertos** de cualquier usuario filtrados por lectivo y por unidad académica con sede, paginados y con el creador, **Generación masiva** de borradores por facultad y sede con revisión e impresión previa y emisión en bloque desde el job del core, impresión de borradores como PDF, reparación de **Chequeras incompletas** en dos etapas —borradores y emisión— como job del core y **Envío por facultad y sede** con captura de correos, extensión de débitos, generación previa desde los borradores abiertos y mailing masivo como job, y **Emitir y enviar por lote** (`/emision/procesos`: proceso encadenado por unidad académica y sede que emite los borradores abiertos, extiende los débitos y envía las chequeras no enviadas, con seguimiento por polling del proceso y acciones de cancelar y reanudar))
 
 La aplicación `guarani` también permite asociar tipos de chequera a propuestas, consultar el número de chequera y consultar o capturar datos personales de alumnos buscándolos por apellido y nombre o por número de documento.
 
@@ -79,6 +81,7 @@ nx serve contable
 nx serve contratados
 nx serve guarani
 nx serve externo-consulta
+nx serve sede
 ```
 
 ### Construir
@@ -136,6 +139,7 @@ El filtro por las asignaciones (facultad, sede geográfica y clase de chequera) 
         CR["Contratados<br/>:4206"]
         G["Guaraní<br/>:4207"]
         EC["Externo Consulta<br/>:4208"]
+        SD["Sede<br/>:4209"]
     end
 
     subgraph Modules["Módulos de aplicación"]
@@ -153,7 +157,8 @@ El filtro por las asignaciones (facultad, sede geográfica y clase de chequera) 
         FPERM["feature-permisos<br/>Permisos, roles, catálogo y simulador"]
         FGUAR["feature-guarani<br/>GUARANI_ROUTES y vistas"]
         FEXT["feature-externo-consulta<br/>Vista chequeras del portal externo"]
-        FCHQ["feature-chequeras<br/>cobranzaRoutes, consultaRoutes y emisionRoutes<br/>Cobranzas, Consultas, Emisión y Envío"]
+        FCHQ["feature-chequeras<br/>cobranzaRoutes, consultaRoutes y emisionRoutes<br/>Chequera (sede): chequeraRoutes<br/>Cobranzas, Consultas, Emisión y Envío"]
+        FSEDE["feature-sede<br/>sedeRoutes<br/>Dashboard de la app Sede"]
         FCONT["feature-contable<br/>CUENTAS_BANCARIAS_ROUTES, ASIENTO_INGRESO_ROUTES,<br/>ASIENTO_MANUAL_ROUTES, ASIENTO_APERTURA_ROUTES y ASIENTO_CIERRE_ROUTES<br/>Cuentas bancarias, Asiento de ingreso,<br/>Manual, Apertura y Cierres"]
         FPAY["feature-pagos<br/>PAGOS_ROUTES, FACTURAS_ROUTES, ORDENES_PAGO_ROUTES,<br/>ORDENES_PAGO_DIRECTAS_ROUTES, TRAZA_CONTABLE_ROUTES,<br/>COSTOS_ROUTES, VALORES_ROUTES y ANULACIONES_ROUTES<br/>Comprobantes, Facturas, Órdenes de pago, Traza,<br/>Costos, Valores y Anulaciones"]
     end
@@ -213,6 +218,15 @@ El filtro por las asignaciones (facultad, sede geográfica y clase de chequera) 
     EC --> FEXT
     FEXT --> API
     FEXT --> LAYOUT
+
+    SD --> API
+    SD --> AUTH
+    SD --> LAYOUT
+    SD --> FSEDE
+    SD --> FCHQ
+    SD --> FPAY
+    FSEDE --> API
+    FSEDE --> LAYOUT
     FCHQ --> API
     FCHQ --> LAYOUT
     FCONT --> API
@@ -248,7 +262,7 @@ Todas las aplicaciones comparten el tema visual **J2** (dirección J2), definido
 
 ## Despliegue con Docker
 
-`docker/app.Dockerfile` es un **único Dockerfile multistage** para las ocho aplicaciones: una etapa `node:24-alpine` que corre `npm ci` y `npx nx build <app> --configuration=production`, y una etapa `nginx:alpine` que sirve ese resultado con SSL/TLS auto-firmado y proxy inverso de `/api/` hacia `tesoreria-gateway-service:8301`. La aplicación se selecciona con el build argument `APP`.
+`docker/app.Dockerfile` es un **único Dockerfile multistage** para las nueve aplicaciones: una etapa `node:24-alpine` que corre `npm ci` y `npx nx build <app> --configuration=production`, y una etapa `nginx:alpine` que sirve ese resultado con SSL/TLS auto-firmado y proxy inverso de `/api/` hacia `tesoreria-gateway-service:8301`. La aplicación se selecciona con el build argument `APP`.
 
 La imagen depende exclusivamente del código fuente: el `dist/apps/` del disco es irrelevante. El Dockerfile anterior era sólo runtime (`COPY dist/apps/<app>/browser`) y, si el `nx build` no se volvía a correr, la imagen reconstruida seguía sirviendo el bundle anterior sin ningún aviso.
 
@@ -287,12 +301,13 @@ Aplicaciones disponibles (todas vía `--build-arg APP=<nombre>`):
 - `contratados` - Gestión de contratados
 - `guarani` - Gestión de Guaraní
 - `externo-consulta` - Consulta externa
+- `sede` - Operación de sede
 
 ## Versionado
 
 Este proyecto sigue [Semantic Versioning](https://semver.org/).
 
-Versión actual: **0.59.0**
+Versión actual: **0.60.0**
 
 ## Licencia
 

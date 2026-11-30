@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.60.0] - 2026-11-30
+
+### Added
+
+- feat(sede): nueva aplicación `sede` (`apps/sede`, puerto 4209, scope `type:app`/`scope:sede`) con el shell compartido `<ui-shell moduleName="Sede">`, login de `@tesoreria/ui-auth`, la ruta pública `sin-acceso` y el wildcard a `/`. Todas las rutas privadas usan `authGuard` + `usuarioInternoGuard`, y las de pagos suman `permisoGuard`.
+- feat(sede): dashboard `/` (`libs/feature-sede`, `sedeRoutes`) con tarjetas a Chequera, Facturas y Personas; Chequera y Facturas usan `*uiPermisoAlguno` con sus claves y no se muestran si el usuario no tiene ninguna.
+- feat(sede): sidebar con el grupo colapsable **Chequera** (emisión individual, carga manual de pago, baja, eliminación, reemplazo, estado, por persona y estado sin persona), el grupo **Facturas** (facturas de compras, asignación de costos, órdenes de pago, anulación de comprobantes y proveedores) y **Personas**, cada ítem con su `permiso` y el grupo sin ítems visibles oculto.
+- feat(sede): monta en la app `sede` las pantallas ya migradas de `feature-pagos` (`/facturas` con `pagos.factura.consultar`, `/costos` con `pagos.costos.asignar`, `/ordenes-pago` con `pagos.orden_pago.consultar`, `/anulaciones` con `pagos.orden_pago.anular`), `PersonasComponent` (`/personas`) y `ProveedoresComponent` (`/proveedores`).
+- feat(chequeras): `chequeraRoutes` (`libs/feature-chequeras/src/lib/chequera/chequera.routes.ts`), exportado desde `lib.routes.ts` y montado por la app `sede` en `/chequera`: landing con tarjetas por permiso, emisión individual, carga manual de pago y baja reutilizan las pantallas existentes de Emisión y Cobranzas, y `estado` reutiliza `ChequerasComponent` de `feature-externo-consulta`. La ruta raíz del grupo usa `permisoAlgunoGuard` con las claves del grupo y la landing filtra cada tarjeta con `*uiPermisoAlguno`.
+- feat(chequeras): **Chequeras por persona** (`/chequera/por-persona`, permiso `chequeras.porPersona.consultar`): busca con el widget compartido `<ui-buscador-persona>` y lista las series de la persona (`GET /chequeraSerie/personaextended/{personaId}/{documentoId}`) con persona, unidad académica, tipo, sede y lectivo.
+- feat(chequeras): **Estado sin persona** (`/chequera/sin-persona`, permiso `chequeras.estadoSinPersona.consultar`): filtros de unidad académica, sede (por defecto la del usuario), tipo de chequera y lectivo en `<select>` con catálogos del core, búsqueda por número (`GET /chequeraSerie/bynumber/{facultadId}/{chequeraSerieId}`) y descarga del estado en PDF (`GET {report}/chequeras/estado/facultad/{facultadId}/tipoChequera/{tipoChequeraId}/chequeraSerie/{chequeraSerieId}/alternativa/{alternativaId}`).
+- feat(chequeras): **Eliminación de chequera** (`/chequera/eliminacion`, permiso `chequeras.eliminar` o `chequeras.modificar`): busca por unidad académica y número, carga los pagos de la serie (`GET /chequeraPago/chequera/{facultadId}/{tipoChequeraId}/{chequeraSerieId}`), **Eliminar** queda habilitado sólo sin pagos (`DELETE /chequera/eliminar/{facultadId}/{tipoChequeraId}/{chequeraSerieId}`) y **Desasignar** quita el titular (`POST /chequera/desasignar/...`), ambos con confirmación.
+- feat(chequeras): **Reemplazo de chequera** (`/chequera/reemplazo`, permisos `chequeras.reemplazo.consultar|ejecutar|deshacer`): elige persona con `<ui-buscador-persona>` y lectivo, marca la chequera de origen y la de destino entre las series de la persona, ejecuta `POST /chequera/reemplazo` y lista los reemplazos del lectivo (`GET /chequera/reemplazo/reemplazadas/{personaId}/{documentoId}/{lectivoId}`) con **Deshacer** (`POST /chequera/reemplazo/deshacer/{chequeraReemplazoId}`), con confirmación en ambas acciones.
+- feat(chequeras): `ChequeraSedeService` (`chequera/data-access/chequera-sede.service.ts`) resuelve catálogos (`/facultad/`, `/geografica/`, `/lectivo/reverse`, `/tipochequera/facultad/{facultadId}/geografica/{geograficaId}` y `/tipochequera/`) y las operaciones anteriores, derivando la base del core desde `API_URL` sin el sufijo `/auth` y la de `report` desde la raíz del gateway; los modelos de catálogo y reemplazo viven en `chequera/models/chequera-sede.models.ts`.
+- feat(sede): la app comparte el `docker/app.Dockerfile` multistage (`--build-arg APP=sede`) y trae `entrypoint.sh`/`nginx.conf` propios con el reemplazo de `BACKEND_URL_PLACEHOLDER`, `ENV_NAME_PLACEHOLDER` y `APP_VERSION_PLACEHOLDER`.
+
+### Changed
+
+- chore(workspace): `tsconfig.base.json` agrega el alias `@tesoreria/feature-sede`; `package.json` suma `sede --port 4209` a `serve:all`, y `AGENTS.md` documenta la app `sede`, la lib `feature-sede` y el nuevo subconjunto `chequeraRoutes` de Chequeras.
+- refactor(chequeras): el grupo `chequeraRoutes` vive en `feature-chequeras` para que la app `sede` lo monte con `loadChildren`, reutiliza los guards `permisoGuard`/`permisoAlgunoGuard` y los catálogos por `<select>` en lugar de entradas numéricas, y `/chequera/estado` comparte `ChequerasComponent` con `externo-consulta` sin duplicar su lógica de asignaciones.
+
+### Tests
+
+- test(sede): `app.spec.ts` y `sede-home.spec.ts` crean la app y el dashboard con `provideRouter`, `provideHttpClient` y el token `API_URL`. Las pantallas de Chequera de la app Sede no tienen spec propia todavía: la prueba de punta a punta contra el core es aparte.
+
+### Requisitos
+
+- Core con `/api/tesoreria/core/chequeraSerie/personaextended/{personaId}/{documentoId}`, `/chequeraSerie/bynumber/{facultadId}/{chequeraSerieId}`, `/chequeraPago/chequera/{facultadId}/{tipoChequeraId}/{chequeraSerieId}`, `/chequera/reemplazo`, `/chequera/reemplazo/reemplazadas/{personaId}/{documentoId}/{lectivoId}`, `/chequera/reemplazo/deshacer/{chequeraReemplazoId}`, `/chequera/eliminar/...` y `/chequera/desasignar/...`; `report` con `/report/chequeras/estado/facultad/{facultadId}/tipoChequera/{tipoChequeraId}/chequeraSerie/{chequeraSerieId}/alternativa/{alternativaId}`.
+- Permisos nuevos en `permisos.yaml`: `chequeras.estado.consultar`, `chequeras.porPersona.consultar`, `chequeras.estadoSinPersona.consultar`, `chequeras.reemplazo.consultar`, `chequeras.reemplazo.ejecutar`, `chequeras.reemplazo.deshacer`, `chequeras.eliminar` y `chequeras.modificar`.
+- El usuario que opera la app `sede` necesita `geograficaId` en la sesión para que los filtros de sede arranquen en su sede (si no, se usa la primera del catálogo).
+
 ## [0.59.0] - 2026-11-29
 
 ### Added
