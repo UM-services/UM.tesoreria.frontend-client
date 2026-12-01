@@ -39,12 +39,21 @@
 
   @if (paso() === 1) {
     <div class="um-card mt-6">
-      <ui-buscador-persona
-        label="Apellido y nombre"
-        inputId="emisionPersona"
-        [(texto)]="texto"
-        (seleccionada)="elegirPersona($event)"
-      />
+      <div class="grid gap-4 md:grid-cols-2">
+        <ui-persona-exacta
+          label="Documento"
+          inputId="emisionDocumento"
+          [persona]="persona()"
+          [disabled]="cargando()"
+          (seleccionada)="elegirPersona($event)"
+        />
+        <ui-buscador-persona
+          label="Apellido y nombre"
+          inputId="emisionPersona"
+          [(texto)]="texto"
+          (seleccionada)="elegirPersona($event)"
+        />
+      </div>
       <div class="mt-4 grid gap-4 md:grid-cols-3">
         <label class="block">
           <span class="um-label">Lectivo</span>

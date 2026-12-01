@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  normalizarPersonaExacta,
   normalizarPersonasBusqueda,
   ordenarSugerencias,
   terminosBusqueda,
@@ -80,5 +81,36 @@ describe('normalizarPersonasBusqueda', () => {
   it('una respuesta que no es lista produce cero filas', () => {
     expect(normalizarPersonasBusqueda(undefined)).toEqual([]);
     expect(normalizarPersonasBusqueda('oops')).toEqual([]);
+  });
+});
+
+describe('normalizarPersonaExacta', () => {
+  it('proyecta una PersonaResponse y descarta los campos sensibles', () => {
+    const persona = normalizarPersonaExacta({
+      uniqueId: 12,
+      personaId: 30123456,
+      documentoId: 1,
+      apellido: 'PEREZ',
+      nombre: 'Juan',
+      cuit: '20000000006',
+      cbu: '000000000000',
+      password: 'secreto',
+      search: 'perez juan',
+    });
+    expect(persona).toEqual({
+      uniqueId: 12,
+      personaId: '30123456',
+      documentoId: 1,
+      apellido: 'PEREZ',
+      nombre: 'Juan',
+    });
+  });
+
+  it('devuelve null cuando la respuesta no identifica a una persona', () => {
+    expect(normalizarPersonaExacta(undefined)).toBeNull();
+    expect(normalizarPersonaExacta('oops')).toBeNull();
+    expect(normalizarPersonaExacta([{ personaId: 1, documentoId: 1 }])).toBeNull();
+    expect(normalizarPersonaExacta({ personaId: '', documentoId: 1 })).toBeNull();
+    expect(normalizarPersonaExacta({ personaId: 1 })).toBeNull();
   });
 });

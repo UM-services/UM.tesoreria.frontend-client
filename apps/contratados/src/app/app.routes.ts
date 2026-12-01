@@ -1,7 +1,6 @@
 import { Route } from '@angular/router';
 import { authGuard, SIN_ACCESO_RUTA, usuarioInternoGuard } from '@tesoreria/shared-api';
 import { NoAccesoComponent } from '@tesoreria/ui-layout';
-import { BlankComponent } from './blank.component';
 
 export const appRoutes: Route[] = [
   {
@@ -20,9 +19,12 @@ export const appRoutes: Route[] = [
     data: { eyebrow: 'Contratados / Personas' },
   },
   {
+    // Módulo Contratos (menú homónimo de prjGestion): landing + pantallas con permiso.
     path: '',
-    component: BlankComponent,
+    loadChildren: () =>
+      import('@tesoreria/feature-contratados').then((m) => m.CONTRATADOS_ROUTES),
     canActivate: [authGuard, usuarioInternoGuard],
+    data: { eyebrow: 'Contratados' },
   },
   {
     path: '**',
