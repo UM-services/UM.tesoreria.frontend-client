@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.63.1] - 2026-12-01
+
+### Changed
+
+- chore(ci): `ci.yml`, `deploy-pipeline.yml` y `generate-docs.yml` pasan a `actions/setup-node@v5` con `node-version: '24'`, alineando la CI con la etapa `node:24-alpine` de `docker/app.Dockerfile` y con el mínimo que exige Angular CLI 22.
+- chore(workspace): `package.json` declara `engines.node` `>=24.15.0` y `package-lock.json` replica el requisito en `packages[""]`, así `npm ci` avisa a quien esté por debajo de ese mínimo.
+- docs: `README.md` actualiza el badge de Node.js a 24.15+, el requisito de Node y la versión actual; `AGENTS.md` documenta Node.js 24.15+ como mínimo del workspace. La nota de testing explica que la CI y el Dockerfile usan Node 24, donde el `localStorage` nativo no está activo, y que con Node 25 o superior hay que correr `NODE_OPTIONS=--no-webstorage`.
+
+### Requisitos
+
+- Node.js 24.15 o superior (mínimo de Angular CLI 22). El `node_modules` y los artefactos ya generados no cambian: es un requisito de la toolchain de desarrollo, la CI y la construcción de imágenes.
+
 ## [0.63.0] - 2026-12-01
 
 ### Added
