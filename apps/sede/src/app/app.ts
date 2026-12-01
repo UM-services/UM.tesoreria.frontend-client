@@ -149,9 +149,22 @@ export class AppComponent {
           path: '/anulaciones',
           permiso: 'pagos.orden_pago.anular',
         },
+        {
+          label: 'Consulta de Libro Mayor',
+          path: '/mayor',
+          permiso: 'contable.mayor.consultar',
+        },
         { label: 'Proveedores', path: '/proveedores' },
       ],
     },
-    { label: 'Personas', path: '/personas' },
+    {
+      label: 'Mantenimiento',
+      path: '/mantenimiento',
+      soloGrupo: true,
+      children: [
+        { label: 'Personas', path: '/personas' },
+        { label: 'Agregar usuario', path: '/usuarios', permiso: 'administrador.panel' },
+      ],
+    },
   ];
 }

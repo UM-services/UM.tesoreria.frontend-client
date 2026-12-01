@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { API_URL } from '@tesoreria/shared-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlanCuentasComponent } from './plan-cuentas';
-import { Cuenta, PlanCuentasService, Sede } from './plan-cuentas.service';
+import { Cuenta, PlanCuentasService, Sede } from '@tesoreria/shared-api';
 
 const BASE = 'http://localhost/api/cuenta';
 const SEDES_URL = 'http://localhost/api/geografica/';

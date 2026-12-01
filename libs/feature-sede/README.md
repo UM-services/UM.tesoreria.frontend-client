@@ -2,7 +2,9 @@
 
 Vistas del módulo **Sede**. Contiene el dashboard `/` y los grupos **Pendientes** y **Consultas**;
 las pantallas de Chequera y Facturas viven en `@tesoreria/feature-chequeras` y
-`@tesoreria/feature-pagos` y la app `sede` las monta por separado.
+`@tesoreria/feature-pagos` y la app `sede` las monta por separado, junto con **Libro Mayor**
+(`MAYOR_ROUTES` de `@tesoreria/feature-contable`, `/mayor`) y **Usuarios**
+(`UsuariosComponent` de `@tesoreria/feature-administrador`, `/usuarios`).
 
 - Rutas: `sedeRoutes` (`/`), montadas desde `apps/sede` con `loadChildren`.
 - `/` (`SedeHomeComponent`): tarjetas a Chequera, Pendientes, Consultas, Facturas y Personas,

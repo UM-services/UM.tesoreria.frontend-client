@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Cuenta, CuentaCambios, PlanCuentasService, Sede } from './plan-cuentas.service';
+import { Cuenta, CuentaCambios, PlanCuentasService, Sede } from '@tesoreria/shared-api';
 
 const FORMATO_CUENTA = /^\d{11}$/;
 /** Valor del filtro de sede para las cuentas sin sede asignada. */

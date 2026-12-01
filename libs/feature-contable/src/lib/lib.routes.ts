@@ -36,6 +36,14 @@ export const ASIENTO_APERTURA_ROUTES: Route[] = [
   },
 ];
 
+/** Mayor: movimientos y saldos por cuenta en un rango de fechas. */
+export const MAYOR_ROUTES: Route[] = [
+  {
+    path: '',
+    loadComponent: () => import('./mayor/mayor').then((m) => m.MayorComponent),
+  },
+];
+
 /** Asientos de cierre: resultado y activo-pasivo (la variante llega por `data.modo`). */
 export const ASIENTO_CIERRE_ROUTES: Route[] = [
   {

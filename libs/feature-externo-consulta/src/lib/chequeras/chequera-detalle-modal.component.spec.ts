@@ -1,17 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, signal } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEsAr from '@angular/common/locales/es-AR';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
+import { PermisosService } from '@tesoreria/shared-api';
 import { ChequeraDetalleModalComponent } from './chequera-detalle-modal.component';
 import {
   ChequeraEstado,
+  ChequeraSerie,
   CuotaEstado,
   DeudaChequera,
   EstadoChequera,
   MateriasEstado,
+  PersonaSuspendido,
   ProductoEstado,
 } from './chequeras.models';
 import { ChequerasService } from './chequeras.service';
@@ -24,6 +27,9 @@ const chequeraA = {
   facultadId: 1,
   tipoChequeraId: 2,
   chequeraSerieId: 100,
+  personaId: 30123456,
+  documentoId: 1,
+  geograficaId: 1,
   alternativaId: 1,
   tipoChequera: 'Grado',
   facultad: 'Ingeniería',
@@ -98,18 +104,48 @@ const texto = (fixture: ComponentFixture<unknown>) =>
 describe('ChequeraDetalleModalComponent', () => {
   let fixture: ComponentFixture<ChequeraDetalleModalComponent>;
   let servicio: Record<string, ReturnType<typeof vi.fn>>;
+  let puedeModificar: ReturnType<typeof signal<boolean>>;
+
+  const serie = (observaciones = 'Observación previa') =>
+    ({
+      chequeraId: 1,
+      facultadId: 1,
+      tipoChequeraId: 2,
+      chequeraSerieId: 100,
+      personaId: 30123456,
+      documentoId: 1,
+      lectivoId: 30,
+      geograficaId: 1,
+      alternativaId: 1,
+      observaciones,
+    }) as unknown as ChequeraSerie;
 
   beforeEach(() => {
+    puedeModificar = signal(true);
     servicio = {
       estado: vi.fn().mockReturnValue(of(estado())),
       deuda: vi.fn().mockReturnValue(of(deuda())),
       materiasInscriptas: vi.fn().mockReturnValue(of([])),
       descargarPdfEstado: vi.fn(),
+      serie: vi.fn().mockReturnValue(of(serie())),
+      suspension: vi.fn().mockReturnValue(of(null)),
+      guardarObservaciones: vi.fn().mockImplementation((_serie, observaciones) =>
+        of(serie(observaciones)),
+      ),
+      recalcularPagado: vi.fn().mockReturnValue(of({ cuotas: 2 })),
+      suspender: vi
+        .fn()
+        .mockReturnValue(of<PersonaSuspendido>({ personaSuspendidoId: 9 } as PersonaSuspendido)),
+      desuspender: vi.fn().mockReturnValue(of(void 0)),
     };
     TestBed.configureTestingModule({
       imports: [ChequeraDetalleModalComponent],
       providers: [
         { provide: ChequerasService, useValue: servicio },
+        {
+          provide: PermisosService,
+          useValue: { hasPermisoSignal: () => puedeModificar.asReadonly() },
+        },
         { provide: LOCALE_ID, useValue: 'es-AR' },
       ],
     });
@@ -634,6 +670,89 @@ describe('ChequeraDetalleModalComponent', () => {
       expect(servicio['estado']).toHaveBeenCalledTimes(1);
       expect(servicio['materiasInscriptas']).toHaveBeenCalledTimes(1);
       expect(servicio['materiasInscriptas']).toHaveBeenCalledWith(chequeraA);
+    });
+  });
+
+  describe('acciones del operador', () => {
+    const boton = (etiqueta: string) =>
+      Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+        .find((elemento) => elemento.textContent?.includes(etiqueta)) ?? null;
+
+    const abrirConAcciones = async () => {
+      fixture.componentRef.setInput('acciones', true);
+      await abrir();
+    };
+
+    it('no muestra el panel cuando la ruta no lo habilita', async () => {
+      // protects=el portal externo sigue viendo el detalle sin acciones;
+      // fails_when=el panel aparece por defecto en cualquier montaje del modal;
+      // no_claim=no prueba el gating por permiso (se prueba abajo).
+      await abrir();
+      expect(boton('Recalcular pagado')).toBeNull();
+      expect(servicio['serie']).not.toHaveBeenCalled();
+    });
+
+    it('oculta el panel si el usuario no tiene chequeras.modificar', async () => {
+      // protects=las acciones requieren el permiso de modificación;
+      // fails_when=un usuario sin permiso ve los botones de estado.
+      puedeModificar.set(false);
+      await abrirConAcciones();
+      expect(boton('Recalcular pagado')).toBeNull();
+    });
+
+    it('carga las observaciones y las guarda', async () => {
+      // protects=el PUT envía la serie completa con las observaciones nuevas;
+      // fails_when=se guarda sin serie cargada o no se refresca el valor original.
+      await abrirConAcciones();
+      const area = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+      expect(area.value).toBe('Observación previa');
+
+      area.value = 'Observación nueva';
+      area.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      boton('Guardar observaciones')?.click();
+      await fixture.whenStable();
+
+      expect(servicio['guardarObservaciones']).toHaveBeenCalledWith(serie(), 'Observación nueva');
+      expect(texto(fixture)).toContain('Observaciones guardadas.');
+    });
+
+    it('recalcula el pagado y recarga las cuotas', async () => {
+      // protects=el botón llama al endpoint nuevo y refresca el estado;
+      // fails_when=no confirma, no recarga o no informa la cantidad de cuotas.
+      const confirmar = vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+      await abrirConAcciones();
+      boton('Recalcular pagado')?.click();
+      await fixture.whenStable();
+
+      expect(confirmar).toHaveBeenCalled();
+      expect(servicio['recalcularPagado']).toHaveBeenCalledWith(chequeraA);
+      expect(texto(fixture)).toContain('Se recalcularon 2 cuotas.');
+      expect(servicio['estado']).toHaveBeenCalledTimes(2);
+    });
+
+    it('suspende y reactiva a la persona', async () => {
+      // protects=la suspensión se crea y se borra contra el core;
+      // fails_when=no envía la sede/facultad de la chequera o no permite deshacerla.
+      vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+      await abrirConAcciones();
+      expect(texto(fixture)).toContain('La persona no está suspendida.');
+
+      boton('Suspender chequera')?.click();
+      await fixture.whenStable();
+      expect(servicio['suspender']).toHaveBeenCalledWith({
+        personaId: 30123456,
+        documentoId: 1,
+        facultadId: 1,
+        geograficaId: 1,
+        notificado: 0,
+      });
+      expect(texto(fixture)).toContain('La persona está suspendida en la sede.');
+
+      boton('Reactivar chequera')?.click();
+      await fixture.whenStable();
+      expect(servicio['desuspender']).toHaveBeenCalledWith(9);
+      expect(texto(fixture)).toContain('La persona quedó reactivada.');
     });
   });
 });

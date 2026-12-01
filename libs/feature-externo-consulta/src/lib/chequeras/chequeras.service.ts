@@ -4,12 +4,13 @@
 // Esto es una guarda de experiencia de usuario, no un control de acceso: no exponer a usuarios
 // externos reales hasta que el backend vincule el `userId` a la sesión.
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { map, Observable } from 'rxjs';
+import { HttpClient, HttpParams, HttpErrorResponse } from '@angular/common/http';
+import { catchError, map, Observable, of, throwError } from 'rxjs';
 import { EXTERNO_API_BASE } from '@tesoreria/shared-api';
 import {
   ChequeraEstado,
   ChequeraPorNumero,
+  ChequeraSerie,
   ClaseChequeraAsignada,
   DeudaChequera,
   Documento,
@@ -18,7 +19,10 @@ import {
   Lectivo,
   MateriasEstado,
   Pagina,
+  PersonaSuspendido,
+  RecalcularPagadoResultado,
   SedeAsignada,
+  SolicitudSuspension,
 } from './chequeras.models';
 import { normalizarLista } from './chequeras.utils';
 
@@ -138,6 +142,58 @@ export class ChequerasService {
     return this.http.get(
       `${this.reportBaseUrl}/chequeras/estado/facultad/${facultadId}/tipoChequera/${tipoChequeraId}/chequeraSerie/${chequeraSerieId}/alternativa/${alternativaId}`,
       { responseType: 'blob' },
+    );
+  }
+
+  // --- Acciones del operador de sede (sólo se muestran desde la app Sede) ---
+
+  /** Serie completa: se necesita `chequeraId` y el objeto entero para el `PUT`. */
+  serie(chequera: ChequeraEstado): Observable<ChequeraSerie> {
+    const { facultadId, tipoChequeraId, chequeraSerieId } = chequera;
+    return this.http.get<ChequeraSerie>(
+      `${this.coreBaseUrl}/chequeraSerie/unique/${facultadId}/${tipoChequeraId}/${chequeraSerieId}`,
+    );
+  }
+
+  /** El core reemplaza todos los campos de la serie: se envía el objeto original. */
+  guardarObservaciones(serie: ChequeraSerie, observaciones: string): Observable<ChequeraSerie> {
+    return this.http.put<ChequeraSerie>(`${this.coreBaseUrl}/chequeraSerie/${serie.chequeraId}`, {
+      ...serie,
+      observaciones,
+    });
+  }
+
+  /** `null` cuando la persona no está suspendida (el core responde 400 si no existe). */
+  suspension(personaId: number, documentoId: number): Observable<PersonaSuspendido | null> {
+    return this.http
+      .get<PersonaSuspendido>(
+        `${this.coreBaseUrl}/personaSuspendido/unique/${personaId}/${documentoId}`,
+      )
+      .pipe(
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && (error.status === 400 || error.status === 404)
+            ? of(null)
+            : throwError(() => error),
+        ),
+      );
+  }
+
+  suspender(solicitud: SolicitudSuspension): Observable<PersonaSuspendido> {
+    return this.http.post<PersonaSuspendido>(`${this.coreBaseUrl}/personaSuspendido/`, solicitud);
+  }
+
+  desuspender(personaSuspendidoId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.coreBaseUrl}/personaSuspendido/${personaSuspendidoId}`,
+    );
+  }
+
+  /** Paridad con «Recalcular Pagado» del legacy: vuelve a marcar cada cuota con pagos. */
+  recalcularPagado(chequera: ChequeraEstado): Observable<RecalcularPagadoResultado> {
+    const { facultadId, tipoChequeraId, chequeraSerieId } = chequera;
+    return this.http.post<RecalcularPagadoResultado>(
+      `${this.coreBaseUrl}/chequera/estado/${facultadId}/${tipoChequeraId}/${chequeraSerieId}/recalcularPagado`,
+      {},
     );
   }
 }

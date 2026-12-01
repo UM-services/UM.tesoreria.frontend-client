@@ -18,7 +18,7 @@ jobs:
     uses: ./.github/workflows/deploy-pipeline.yml
     with:
       environment: staging
-      apps: '["administrador", "chequeras", "compras", "contable", "contratados", "guarani", "externo-consulta", "pagos"]'
+      apps: '["administrador", "chequeras", "compras", "contable", "contratados", "guarani", "externo-consulta", "pagos", "sede"]'
       deploy: true
       deployRunners: '["staging", "staging-new"]'
       deployScript: /data/docker/env-staging/deploy-tesoreria-frontend-staging.sh

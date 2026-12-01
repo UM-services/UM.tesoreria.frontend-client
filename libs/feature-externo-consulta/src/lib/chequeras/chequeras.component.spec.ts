@@ -5,8 +5,9 @@ import localeEsAr from '@angular/common/locales/es-AR';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute } from '@angular/router';
 import { NEVER, of } from 'rxjs';
-import { AuthService } from '@tesoreria/shared-api';
+import { AuthService, PermisosService } from '@tesoreria/shared-api';
 import { ChequerasComponent } from './chequeras.component';
 import { ChequeraEstado } from './chequeras.models';
 import { ChequerasService } from './chequeras.service';
@@ -82,6 +83,8 @@ describe('ChequerasComponent', () => {
         provideHttpClientTesting(),
         { provide: ChequerasService, useValue: servicio },
         { provide: AuthService, useValue: { currentUserSignal: signal({ userId: 7 }) } },
+        { provide: PermisosService, useValue: { hasPermisoSignal: () => signal(false) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
         { provide: LOCALE_ID, useValue: 'es-AR' },
       ],
     });
