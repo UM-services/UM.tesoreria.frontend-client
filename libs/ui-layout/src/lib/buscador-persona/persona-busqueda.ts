@@ -74,6 +74,25 @@ export function ordenarSugerencias<T extends { apellido: string; nombre: string 
 }
 
 /**
+ * Proyección (lista blanca) de una fila cruda de persona: sólo los campos que usa la UI y
+ * `null` cuando la fila no identifica a nadie.
+ */
+function proyectarPersona(fila: Record<string, unknown>): PersonaBusqueda | null {
+  const personaId = String(fila['personaId'] ?? '');
+  const documentoId = Number(fila['documentoId']);
+  if (personaId === '' || !Number.isFinite(documentoId)) {
+    return null;
+  }
+  return {
+    uniqueId: Number(fila['uniqueId'] ?? 0),
+    personaId,
+    documentoId,
+    apellido: String(fila['apellido'] ?? ''),
+    nombre: String(fila['nombre'] ?? ''),
+  };
+}
+
+/**
  * Convierte la respuesta de `persona/search` (lista de `PersonaKey` crudos) en filas del
  * buscador, conservando sólo los campos necesarios. Acepta números o strings y listas
  * envueltas como `{ content: [...] }`.
@@ -86,12 +105,17 @@ export function normalizarPersonasBusqueda(data: unknown): PersonaBusqueda[] {
       : [];
   return lista
     .filter((fila): fila is Record<string, unknown> => typeof fila === 'object' && fila !== null)
-    .map((fila) => ({
-      uniqueId: Number(fila['uniqueId'] ?? 0),
-      personaId: String(fila['personaId'] ?? ''),
-      documentoId: Number(fila['documentoId']),
-      apellido: String(fila['apellido'] ?? ''),
-      nombre: String(fila['nombre'] ?? ''),
-    }))
-    .filter((persona) => persona.personaId !== '' && Number.isFinite(persona.documentoId));
+    .map(proyectarPersona)
+    .filter((persona): persona is PersonaBusqueda => persona !== null);
+}
+
+/**
+ * Convierte la respuesta de `persona/bypersonaId/{documento}` (una `PersonaResponse` cruda)
+ * en la fila del buscador, o `null` si no identifica a nadie.
+ */
+export function normalizarPersonaExacta(data: unknown): PersonaBusqueda | null {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return null;
+  }
+  return proyectarPersona(data as Record<string, unknown>);
 }
