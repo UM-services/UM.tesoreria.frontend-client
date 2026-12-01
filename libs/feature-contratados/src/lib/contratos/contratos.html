@@ -1,0 +1,365 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Contratados / Contratos</p>
+    <h1 class="um-page-title">Contratos</h1>
+    <p class="um-page-desc">
+      Alta y edición de contratos de personal contratado, con los cursos asignados por período.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2">
+      <div>
+        <ui-buscador-persona
+          label="Persona"
+          inputId="contratosPersona"
+          placeholder="Buscar por apellido o nombre…"
+          [(texto)]="textoPersona"
+          (seleccionada)="elegirPersona($event)"
+        />
+      </div>
+      <div class="flex items-end">
+        @if (persona(); as persona) {
+          <p class="text-sm text-um-ink">
+            <span class="font-semibold">{{ persona.apellido }}, {{ persona.nombre }}</span>
+            <span class="ml-2 text-um-muted">
+              legajo {{ persona.personaId }} · documento {{ persona.documentoId }}
+            </span>
+          </p>
+        } @else {
+          <p class="text-sm text-um-muted">Buscá una persona para ver y editar sus contratos.</p>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+  @if (aviso(); as aviso) {
+    <div class="um-alert um-alert-success mt-4">{{ aviso }}</div>
+  }
+
+  @if (persona()) {
+    <div class="mt-6 grid gap-6 xl:grid-cols-2">
+      <div class="um-card">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-um-ink">
+            Contratos de la persona ({{ totalContratos() }})
+          </h2>
+          <button
+            *uiPermiso="'contratados.contrato.editar'"
+            type="button"
+            class="um-btn-secondary"
+            (click)="nuevo()"
+          >
+            Nuevo
+          </button>
+        </div>
+
+        @if (cargando()) {
+          <p class="mt-3 text-sm text-um-muted">Cargando…</p>
+        } @else if (contratos().length === 0) {
+          <p class="mt-3 text-sm text-um-muted">La persona no tiene contratos registrados.</p>
+        } @else {
+          <div class="mt-3 overflow-x-auto">
+            <table class="um-table" aria-label="Contratos de la persona">
+              <thead>
+                <tr>
+                  <th>Período</th>
+                  <th>Meses</th>
+                  <th>Sede</th>
+                  <th>Facultad</th>
+                  <th class="text-right">Monto</th>
+                  <th>Cargo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (contrato of contratos(); track contrato.contratoId) {
+                  <tr
+                    class="cursor-pointer"
+                    [class.bg-um-canvas]="seleccionado()?.contratoId === contrato.contratoId"
+                    (click)="seleccionar(contrato)"
+                  >
+                    <td>{{ contrato.desde | umFecha }} – {{ contrato.hasta | umFecha }}</td>
+                    <td>{{ contrato.meses }}</td>
+                    <td>{{ nombreSede(contrato.geograficaId) }}</td>
+                    <td>{{ nombreFacultad(contrato.facultadId) }}</td>
+                    <td class="text-right">{{ formatoMonto(contrato.montoFijo) }}</td>
+                    <td>{{ contrato.cargo }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <div class="um-card">
+        <h2 class="text-lg font-semibold text-um-ink">{{ tituloContrato() }}</h2>
+
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="um-label" for="contratoDesde">Desde</label>
+            <ui-input-fecha
+              inputId="contratoDesde"
+              [valor]="desde()"
+              (valorChange)="desde.set($event)"
+            />
+          </div>
+          <div>
+            <label class="um-label" for="contratoHasta">Hasta</label>
+            <ui-input-fecha
+              inputId="contratoHasta"
+              [valor]="hasta()"
+              (valorChange)="hasta.set($event)"
+            />
+          </div>
+          <div>
+            <label class="um-label" for="contratoFacultad">Unidad académica</label>
+            <select
+              id="contratoFacultad"
+              class="um-input mt-1"
+              [value]="facultadId() ?? ''"
+              (change)="facultadId.set(+$any($event.target).value)"
+            >
+              @for (facultad of facultades(); track facultad.facultadId) {
+                <option [value]="facultad.facultadId">{{ facultad.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="um-label" for="contratoSede">Sede</label>
+            <select
+              id="contratoSede"
+              class="um-input mt-1"
+              [value]="geograficaId() ?? ''"
+              (change)="geograficaId.set(+$any($event.target).value)"
+            >
+              @for (sede of sedes(); track sede.geograficaId) {
+                <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="um-label" for="contratoMeses">Meses</label>
+            <input
+              id="contratoMeses"
+              class="um-input mt-1"
+              type="text"
+              readonly
+              [value]="meses()"
+            />
+          </div>
+          <div>
+            <label class="um-label" for="contratoMonto">Monto fijo / canon mensual</label>
+            <input
+              id="contratoMonto"
+              class="um-input mt-1"
+              type="number"
+              min="0"
+              step="0.01"
+              [value]="montoFijo() ?? ''"
+              (input)="montoFijo.set(+$any($event.target).value)"
+            />
+          </div>
+          <div class="md:col-span-2">
+            <label class="um-label" for="contratoCargo">Descripción del cargo</label>
+            <input
+              id="contratoCargo"
+              class="um-input mt-1"
+              type="text"
+              maxlength="150"
+              [value]="cargo()"
+              (input)="cargo.set($any($event.target).value)"
+            />
+          </div>
+          <div class="md:col-span-2">
+            <label class="flex items-center gap-2 text-sm text-um-ink">
+              <input
+                type="checkbox"
+                class="h-4 w-4 rounded border-um-border text-um-primary"
+                [checked]="ajuste()"
+                (change)="ajuste.set($any($event.target).checked)"
+              />
+              con Cláusula
+            </label>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button
+            *uiPermiso="'contratados.contrato.editar'"
+            type="button"
+            class="um-btn-primary"
+            [disabled]="guardando()"
+            (click)="guardar()"
+          >
+            {{ guardando() ? 'Guardando…' : 'Guardar' }}
+          </button>
+          @if (seleccionado()) {
+            <button type="button" class="um-btn-secondary" (click)="imprimir()">Imprimir</button>
+            <button
+              *uiPermiso="'contratados.contrato.editar'"
+              type="button"
+              class="um-btn-secondary"
+              (click)="eliminar()"
+            >
+              Eliminar
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (seleccionado(); as contrato) {
+      <div class="um-card mt-6">
+        <h2 class="text-lg font-semibold text-um-ink">Cursos asignados ({{ asignados().length }})</h2>
+        <p class="mt-1 text-sm text-um-muted">
+          La asignación se replica en todos los períodos del contrato; la baja elimina el curso de
+          todos ellos.
+        </p>
+
+        @if (asignados().length > 0) {
+          <div class="mt-4 overflow-x-auto">
+            <table class="um-table" aria-label="Cursos asignados">
+              <thead>
+                <tr>
+                  <th>Curso</th>
+                  <th>Facultad</th>
+                  <th>Sede</th>
+                  <th class="text-right">Horas</th>
+                  <th>Cargo</th>
+                  <th>Ds</th>
+                  <th>An</th>
+                  <th>S1</th>
+                  <th>S2</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (asignado of asignados(); track asignado.cursoCargoContratadoId) {
+                  <tr>
+                    <td>{{ asignado.curso?.nombre }}</td>
+                    <td>{{ asignado.curso?.facultad?.nombre }}</td>
+                    <td>{{ asignado.curso?.geografica?.nombre }}</td>
+                    <td class="text-right">{{ formatoMonto(asignado.horasSemanales) }}</td>
+                    <td>{{ asignado.cargoTipo?.nombre }}</td>
+                    <td>{{ asignado.acreditado === 1 ? 'Sí' : '' }}</td>
+                    <td>{{ asignado.curso?.anual ? 'Sí' : '' }}</td>
+                    <td>{{ asignado.curso?.semestre1 ? 'Sí' : '' }}</td>
+                    <td>{{ asignado.curso?.semestre2 ? 'Sí' : '' }}</td>
+                    <td>
+                      <button
+                        *uiPermiso="'contratados.contrato.editar'"
+                        type="button"
+                        class="um-link-btn"
+                        (click)="quitarCurso(asignado)"
+                      >
+                        Eliminar
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="mt-3 text-sm text-um-muted">Sin cursos asignados.</p>
+        }
+
+        <div class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+          <div>
+            <label class="um-label" for="cursoFacultad">Facultad</label>
+            <select
+              id="cursoFacultad"
+              class="um-input mt-1"
+              [value]="facultadCursoId() ?? ''"
+              (change)="facultadCursoId.set(+$any($event.target).value)"
+            >
+              @for (facultad of facultades(); track facultad.facultadId) {
+                <option [value]="facultad.facultadId">{{ facultad.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="um-label" for="cursoSede">Sede</label>
+            <select
+              id="cursoSede"
+              class="um-input mt-1"
+              [value]="geograficaCursoId() ?? ''"
+              (change)="geograficaCursoId.set(+$any($event.target).value)"
+            >
+              @for (sede of sedes(); track sede.geograficaId) {
+                <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="um-label" for="cursoFiltro">Filtro</label>
+            <input
+              id="cursoFiltro"
+              class="um-input mt-1"
+              type="text"
+              [value]="filtroCurso()"
+              (input)="filtroCurso.set($any($event.target).value)"
+            />
+          </div>
+          <div class="xl:col-span-2">
+            <label class="um-label" for="cursoSelect">Curso</label>
+            <div class="mt-1 flex gap-2">
+              <select
+                id="cursoSelect"
+                class="um-input"
+                [value]="cursoId() ?? ''"
+                (change)="cursoId.set(+$any($event.target).value)"
+              >
+                @for (curso of cursos(); track curso.cursoId) {
+                  <option [value]="curso.cursoId">{{ curso.nombre }}</option>
+                }
+              </select>
+              <button type="button" class="um-btn-secondary" (click)="buscarCursos()">
+                Buscar
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="um-label" for="cursoCargo">Cargo</label>
+            <select
+              id="cursoCargo"
+              class="um-input mt-1"
+              [value]="cargoTipoId() ?? ''"
+              (change)="cargoTipoId.set(+$any($event.target).value)"
+            >
+              @for (cargo of cargos(); track cargo.cargoTipoId) {
+                <option [value]="cargo.cargoTipoId">{{ cargo.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="um-label" for="cursoHoras">Horas semanales</label>
+            <input
+              id="cursoHoras"
+              class="um-input mt-1"
+              type="number"
+              min="0"
+              step="0.5"
+              [value]="horas() ?? ''"
+              (input)="horas.set(+$any($event.target).value)"
+            />
+          </div>
+          <div class="flex items-end">
+            <button
+              *uiPermiso="'contratados.contrato.editar'"
+              type="button"
+              class="um-btn-primary w-full"
+              (click)="agregarCurso()"
+            >
+              Agregar curso
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</section>

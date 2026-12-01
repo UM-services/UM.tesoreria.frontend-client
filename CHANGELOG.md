@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.63.0] - 2026-12-01
+
+### Added
+
+- feat(contratados): nueva librería `@tesoreria/feature-contratados` (`CONTRATADOS_ROUTES`) montada por la app `contratados` con `loadChildren` en la raíz protegida; la app deja de usar el contenedor vacío. El landing muestra tarjetas sólo de las pantallas implementadas y cada ruta exige su permiso con `permisoGuard`.
+- feat(contratados): **Contratos** (`/contratos`, `contratados.contrato.consultar`): búsqueda de la persona con `<ui-buscador-persona>`, alta/edición/baja de contratos por el facade `contratotool` (el core calcula letras, totales, primer vencimiento y períodos), cálculo de meses inclusivos entre `desde` y `hasta`, asignación de cursos de haberes con cargo y horas semanales (alta y baja), descarga del contrato en PDF del reporte y acciones de edición detrás de `contratados.contrato.editar`.
+- feat(contratados): **Ajustes** (`/ajustes`, `contratados.ajuste.ejecutar`): fecha de referencia y porcentaje con vista previa de los contratos ajustables y aplicación masiva sobre el canon sin ajuste, sin tocar los períodos ya generados; descarga de la planilla de alta de beneficiarios («Generar Río») con `contratados.ajuste.exportar`.
+- feat(contratados): **Planilla mensual** (`/planilla`, `contratados.planilla.descargar`): selección de año y mes y descarga XLSX de contratados por período desde `GET /sheet/generateContratados/{anho}/{mes}`.
+- feat(contratados): **Carga de facturas** (`/facturas`, `contratados.factura.consultar`): persona, contrato, comprobante, fecha y selección de períodos del contrato con edición de su importe; el alta usa `POST /contratotool/addfactura`, y la edición (`contratados.factura.editar`) permite anular, eliminar y delegar el beneficiario (`/personaBeneficiario`).
+- feat(contratados): **Facturas pendientes** (`/facturas/pendientes`) y **Cargar excluidos** (`/excluidos`, `contratados.excluidos.editar`): la primera lista pendientes por facultad y sede desde el reporte y resuelve contrato y persona por factura; la segunda busca la persona, marca o quita la exclusión de sus facturas pendientes y enlaza el reporte de excluidos.
+- feat(contratados): **Generación Santander** (`/envios/santander`, `contratados.santander.generar`): fecha, número de envío, año y mes; primero previsualiza aceptados y rechazos con sus motivos y recién al generar descarga el archivo y marca las facturas. La anulación del envío queda detrás de `contratados.santander.anular`.
+- feat(contratados): **Contratos enviados** (`/envios`): envíos acreditados por rango de fechas, detalle en PDF del reporte y anulación del envío.
+- feat(ui-layout): nuevo widget compartido `<ui-persona-exacta>` (`PersonaExactaComponent`) para elegir una persona por número de documento exacto: consulta `GET /persona/bypersonaId/{documento}` en ENTER o blur, valida que el documento sea numérico, evita el doble GET de ENTER + blur, descarta respuestas fuera de orden, sincroniza el campo con la persona de la pantalla y proyecta la respuesta con `normalizarPersonaExacta` (sólo `uniqueId`, `personaId`, `documentoId`, `apellido` y `nombre`).
+- feat(chequeras): la emisión individual de chequeras suma el campo **Documento** con `<ui-persona-exacta>` al lado del buscador por apellido y nombre; ambos caminos convergen en `elegirPersona`, que ahora completa el texto del buscador con la persona elegida.
+- feat(shared-api): token de inyección `HABERES_API_URL` (por defecto `/api/haberes/core`) para los catálogos de cursos y cargos del módulo Contratados; la app `contratados` lo provee desde su `environment.haberesApiUrl`.
+
+### Changed
+
+- feat(contratados): el sidebar de la app suma **Contratos**, **Ajustes**, **Planilla** y los grupos desplegables **Facturación** (carga de facturas, pendientes y excluidos) y **Envíos** (generación Santander y contratos enviados), con un ítem por permiso; los grupos usan `soloGrupo` y no navegan.
+- refactor(ui-layout): `normalizarPersonasBusqueda` y `normalizarPersonaExacta` comparten la proyección de la fila cruda de persona, así el buscador y el campo de documento descartan los mismos campos sensibles.
+- docs: `README.md` y `docs/architecture.md` describen la librería, las pantallas, los permisos y el diagrama del módulo Contratados, además del widget `ui-persona-exacta` y el token `HABERES_API_URL`.
+
+### Tests
+
+- test(contratados): `contratos.spec.ts` cubre los meses inclusivos y la carga de facultades, sedes y cargos desde los catálogos; `facturas.spec.ts` verifica que los tipos de factura sean un `<select>` alimentado por el servicio; `contrato.service.spec.ts` prueba listado, guardado por el facade, preview del ajuste con fecha y porcentaje en el body y descarga de la planilla; `curso.service.spec.ts` prueba cursos sin filtro y por palabras, cargos, alta y baja de asignaciones contra haberes y core.
+- test(ui-layout): `persona-exacta.spec.ts` cubre el GET único con ENTER, la búsqueda al salir del campo, la ausencia de doble GET, los campos vacío y no numérico, el 400 de documento inexistente, el error genérico, el descarte de respuestas fuera de orden y la sincronización con el buscador. `persona-busqueda.spec.ts` agrega la proyección de `normalizarPersonaExacta` y sus casos nulos.
+- test(chequeras): `emision-individual.spec.ts` verifica que convivan el campo de documento y el buscador, y que elegir por documento cargue la persona y dispare el contexto con el lectivo.
+
+### Requisitos
+
+- Core de tesorería con `/contrato`, `/contrato/persona/{personaId}/{documentoId}`, `/contratotool/savecontrato|deletecontrato|reset/marca/temporal|savecurso|deleteCurso|addfactura|deletefactura|rio|ajuste|ajuste/preview|acreditacion/preview|acreditacion/generar|acreditacion/{fecha}/{envio}`, `/contratoperiodo/contrato/{contratoId}` y `/contratoperiodo/{contratoPeriodoId}`, `/contratofactura/contrato|pendientefacultad|pendientepersona|excluidopersona|envios`, `/contratofactura/{contratofacturaId}`, `/contratoexcluido/`, `/cursocargocontratado/cursos/contrato/{contratoId}/periodo/{anho}/{mes}/persona/{personaId}/{documentoId}`, `/personaBeneficiario` (`GET` por unique, `POST`, `PUT` y `DELETE`), `/persona/unique/{personaId}/{documentoId}`, `/persona/bypersonaId/{documento}`, `/facultad/`, `/geografica/` y `/comprobante/tipoTransaccion/3`.
+- `haberes-core` con `/curso/geograficasinfiltro/{facultadId}/{geograficaId}`, `POST /curso/geografica/{facultadId}/{geograficaId}` y `/cargotipo/`.
+- `report` con `/contratados/contrato/{contratoId}/{ajuste}`, `/contratados/envios/{acreditacion}/{envio}`, `/contratados/facturas/pendientes/{facultadId}/{geograficaId}` y `/contratados/excluidos`.
+- Permisos nuevos en `permisos.yaml`: `contratados.contrato.consultar`, `contratados.contrato.editar`, `contratados.ajuste.ejecutar`, `contratados.ajuste.exportar`, `contratados.planilla.descargar`, `contratados.factura.consultar`, `contratados.factura.editar`, `contratados.excluidos.editar`, `contratados.santander.generar` y `contratados.santander.anular`.
+
 ## [0.62.0] - 2026-12-01
 
 ### Added

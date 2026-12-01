@@ -1,0 +1,335 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Contratados / Facturación</p>
+    <h1 class="um-page-title">Carga de facturas</h1>
+    <p class="um-page-desc">
+      Elegí una persona y un contrato, seleccioná los meses que cubre la factura y cargala. La
+      factura toma el total de los meses seleccionados.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2">
+      <div>
+        <ui-buscador-persona
+          label="Persona"
+          inputId="facturasPersona"
+          placeholder="Buscar por apellido o nombre…"
+          [(texto)]="textoPersona"
+          (seleccionada)="elegirPersona($event)"
+        />
+      </div>
+      <div class="flex items-end">
+        @if (persona(); as persona) {
+          <p class="text-sm text-um-ink">
+            <span class="font-semibold">{{ persona.apellido }}, {{ persona.nombre }}</span>
+            <span class="ml-2 text-um-muted">legajo {{ persona.personaId }}</span>
+          </p>
+        } @else {
+          <p class="text-sm text-um-muted">Buscá la persona para cargar facturas.</p>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+  @if (aviso(); as aviso) {
+    <div class="um-alert um-alert-success mt-4">{{ aviso }}</div>
+  }
+
+  @if (persona()) {
+    <div class="um-card mt-6">
+      <h2 class="text-lg font-semibold text-um-ink">Contratos</h2>
+      @if (contratos().length === 0) {
+        <p class="mt-3 text-sm text-um-muted">La persona no tiene contratos.</p>
+      } @else {
+        <div class="mt-3 flex flex-wrap gap-2">
+          @for (item of contratos(); track item.contratoId) {
+            <button
+              type="button"
+              class="um-btn-secondary"
+              [class.bg-um-canvas]="contrato()?.contratoId === item.contratoId"
+              (click)="seleccionar(item)"
+            >
+              {{ item.desde | umFecha }} – {{ item.hasta | umFecha }} ·
+              {{ formato(item.montoFijo) }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (contrato()) {
+      <div class="mt-6 grid gap-6 xl:grid-cols-2">
+        <div class="um-card">
+          <h2 class="text-lg font-semibold text-um-ink">Meses del contrato</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            El importe se puede editar sólo si el período no tiene factura ni cheque.
+          </p>
+          @if (periodos().length === 0) {
+            <p class="mt-3 text-sm text-um-muted">Sin períodos generados.</p>
+          } @else {
+            <div class="mt-4 overflow-x-auto">
+              <table class="um-table" aria-label="Períodos del contrato">
+                <thead>
+                  <tr>
+                    <th></th>
+                    <th>#</th>
+                    <th>Período</th>
+                    <th class="text-right">Importe</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (fila of periodos(); track fila.periodo.contratoPeriodoId; let i = $index) {
+                    <tr>
+                      <td>
+                        <input
+                          type="checkbox"
+                          class="h-4 w-4 rounded border-um-border text-um-primary"
+                          [checked]="fila.seleccionado"
+                          [disabled]="!periodoLibre(fila)"
+                          (change)="alternar(fila)"
+                        />
+                      </td>
+                      <td>{{ i + 1 }}</td>
+                      <td>{{ fila.periodo.mes | number: '2.0-0' }}/{{ fila.periodo.anho }}</td>
+                      <td class="text-right">
+                        @if (periodoLibre(fila)) {
+                          <input
+                            class="um-input w-32 text-right"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            [value]="fila.periodo.importe"
+                            (blur)="editarImporte(fila, $event)"
+                          />
+                        } @else {
+                          {{ formato(fila.periodo.importe) }}
+                        }
+                      </td>
+                      <td>
+                        @if (periodoLibre(fila)) {
+                          <span class="um-badge">Pendiente</span>
+                        } @else {
+                          <span class="um-badge">Facturado</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-4 text-sm text-um-ink">
+              Total seleccionado:
+              <span class="font-semibold">{{ formato(totalSeleccionado()) }}</span>
+            </p>
+          }
+        </div>
+
+        <div class="um-card">
+          <h2 class="text-lg font-semibold text-um-ink">Nueva factura</h2>
+          <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <div class="md:col-span-2">
+              <label class="um-label" for="facturaComprobante">Tipo de factura</label>
+              <select
+                id="facturaComprobante"
+                class="um-input mt-1"
+                [value]="comprobanteId() ?? ''"
+                (change)="comprobanteId.set(+$any($event.target).value)"
+              >
+                @for (comprobante of comprobantes(); track comprobante.comprobanteId) {
+                  <option [value]="comprobante.comprobanteId">
+                    {{ comprobante.descripcion }}
+                  </option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="um-label" for="facturaPrefijo">Prefijo</label>
+              <input
+                id="facturaPrefijo"
+                class="um-input mt-1"
+                type="number"
+                min="0"
+                [value]="prefijo() ?? 0"
+                (input)="prefijo.set(+$any($event.target).value)"
+              />
+            </div>
+            <div>
+              <label class="um-label" for="facturaNumero">Número</label>
+              <input
+                id="facturaNumero"
+                class="um-input mt-1"
+                type="number"
+                min="0"
+                [value]="numero() ?? ''"
+                (input)="numero.set(+$any($event.target).value)"
+              />
+            </div>
+            <div>
+              <label class="um-label" for="facturaFecha">Fecha</label>
+              <ui-input-fecha
+                inputId="facturaFecha"
+                [valor]="fecha()"
+                (valorChange)="fecha.set($event)"
+              />
+            </div>
+            <div>
+              <label class="um-label" for="facturaImporte">Importe</label>
+              <input
+                id="facturaImporte"
+                class="um-input mt-1"
+                type="number"
+                step="0.01"
+                min="0"
+                [value]="importe() ?? totalSeleccionado()"
+                (input)="importe.set(+$any($event.target).value)"
+              />
+            </div>
+          </div>
+          <div class="mt-4">
+            <button
+              *uiPermiso="'contratados.factura.editar'"
+              type="button"
+              class="um-btn-primary"
+              [disabled]="trabajando()"
+              (click)="agregar()"
+            >
+              {{ trabajando() ? 'Guardando…' : 'Agregar factura' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="um-card mt-6">
+        <h2 class="text-lg font-semibold text-um-ink">Facturas del contrato</h2>
+        @if (facturas().length === 0) {
+          <p class="mt-3 text-sm text-um-muted">Sin facturas cargadas.</p>
+        } @else {
+          <div class="mt-4 overflow-x-auto">
+            <table class="um-table" aria-label="Facturas del contrato">
+              <thead>
+                <tr>
+                  <th>Comprobante</th>
+                  <th>Fecha</th>
+                  <th class="text-right">Importe</th>
+                  <th>Estado</th>
+                  <th>Acreditación</th>
+                  <th>Envío</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (factura of facturas(); track factura.contratofacturaId) {
+                  <tr>
+                    <td>{{ factura.prefijo }}-{{ factura.numerocomprobante }}</td>
+                    <td>{{ factura.fecha | umFecha }}</td>
+                    <td class="text-right">{{ formato(factura.importe) }}</td>
+                    <td>{{ factura.pendiente === 1 ? 'Pendiente' : 'Acreditada' }}</td>
+                    <td>{{ factura.acreditacion | umFecha }}</td>
+                    <td>{{ factura.envio }}</td>
+                    <td class="flex gap-3">
+                      @if (factura.pendiente === 0) {
+                        <button
+                          *uiPermiso="'contratados.factura.editar'"
+                          type="button"
+                          class="um-link-btn"
+                          (click)="anular(factura)"
+                        >
+                          Anular
+                        </button>
+                      } @else {
+                        <button
+                          *uiPermiso="'contratados.factura.editar'"
+                          type="button"
+                          class="um-link-btn"
+                          (click)="eliminar(factura)"
+                        >
+                          Eliminar
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <div class="um-card mt-6">
+        <h2 class="text-lg font-semibold text-um-ink">Delegación de beneficiario</h2>
+        <p class="mt-1 text-sm text-um-muted">
+          Si la persona cobra a través de un tercero, cargá sus datos: reemplazan documento, nombre,
+          CUIT y CBU en el archivo Santander.
+        </p>
+        <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+          <div>
+            <label class="um-label" for="benefDocumento">Documento</label>
+            <input
+              id="benefDocumento"
+              class="um-input mt-1"
+              type="number"
+              min="0"
+              [value]="benefDocumento() ?? ''"
+              (input)="benefDocumento.set(+$any($event.target).value)"
+            />
+          </div>
+          <div class="xl:col-span-2">
+            <label class="um-label" for="benefNombre">Apellido y nombre</label>
+            <input
+              id="benefNombre"
+              class="um-input mt-1"
+              type="text"
+              [value]="benefApellidoNombre()"
+              (input)="benefApellidoNombre.set($any($event.target).value)"
+            />
+          </div>
+          <div>
+            <label class="um-label" for="benefCuit">CUIT</label>
+            <input
+              id="benefCuit"
+              class="um-input mt-1"
+              type="text"
+              [value]="benefCuit()"
+              (input)="benefCuit.set($any($event.target).value)"
+            />
+          </div>
+          <div>
+            <label class="um-label" for="benefCbu">CBU</label>
+            <input
+              id="benefCbu"
+              class="um-input mt-1"
+              type="text"
+              [value]="benefCbu()"
+              (input)="benefCbu.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button
+            *uiPermiso="'contratados.factura.editar'"
+            type="button"
+            class="um-btn-primary"
+            (click)="delegar()"
+          >
+            Delegar
+          </button>
+          @if (beneficiario()) {
+            <button
+              *uiPermiso="'contratados.factura.editar'"
+              type="button"
+              class="um-btn-secondary"
+              (click)="eliminarDelegacion()"
+            >
+              Eliminar delegación
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+</section>

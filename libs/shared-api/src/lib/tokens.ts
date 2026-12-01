@@ -22,3 +22,13 @@ export const EXTERNO_ENABLE_DEBUG = new InjectionToken<boolean>('EXTERNO_ENABLE_
   factory: () => false,
 });
 
+
+/**
+ * Base de haberes-core para los catálogos de cursos y cargo tipo (módulo Contratados).
+ * El legacy los consultaba directo a haberes (`url_haberes`); el gateway rutea
+ * `/api/haberes/core/**`. Se provee desde el `app.config.ts` del host.
+ */
+export const HABERES_API_URL = new InjectionToken<string>('HABERES_API_URL', {
+  providedIn: 'root',
+  factory: () => '/api/haberes/core',
+});
