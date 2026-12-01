@@ -1,0 +1,26 @@
+@if (label()) {
+  <label [attr.for]="inputId()" class="um-label">{{ label() }}</label>
+}
+<div class="relative">
+  <input
+    [attr.id]="inputId()"
+    type="text"
+    inputmode="numeric"
+    autocomplete="off"
+    class="um-input font-mono tabular-nums"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [attr.aria-invalid]="error() ? 'true' : null"
+    [attr.aria-describedby]="error() ? errorId() : null"
+    [value]="documento()"
+    (input)="escribir($event)"
+    (keydown.enter)="buscar()"
+    (blur)="buscar()"
+  />
+  @if (buscando()) {
+    <span class="absolute right-3 top-3 text-xs text-um-muted">Buscando...</span>
+  }
+</div>
+@if (error(); as mensaje) {
+  <p [attr.id]="errorId()" class="mt-1 text-xs text-red-700" role="alert">{{ mensaje }}</p>
+}

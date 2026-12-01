@@ -12,6 +12,7 @@ import {
   BuscadorPersonaComponent,
   InputFechaComponent,
   PersonaBusqueda,
+  PersonaExactaComponent,
 } from '@tesoreria/ui-layout';
 import { AuthService } from '@tesoreria/shared-api';
 import { descargarBlob } from '../../cobranzas/shared/descarga-archivo';
@@ -45,7 +46,7 @@ import {
 @Component({
   selector: 'app-emision-individual',
   standalone: true,
-  imports: [RouterModule, BuscadorPersonaComponent, InputFechaComponent],
+  imports: [RouterModule, BuscadorPersonaComponent, PersonaExactaComponent, InputFechaComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './emision-individual.html',
 })
@@ -153,6 +154,9 @@ export class EmisionIndividualComponent implements OnInit {
   }
 
   elegirPersona(persona: PersonaBusqueda): void {
+    // Los dos caminos (buscador y documento exacto) convergen acá: el buscador muestra el
+    // nombre de la persona aunque se haya elegido por número.
+    this.texto.set([persona.apellido, persona.nombre].filter(Boolean).join(', '));
     this.persona.set(persona);
     this.contexto.set(null);
     this.borrador.set(null);

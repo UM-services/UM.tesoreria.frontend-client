@@ -165,6 +165,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     of([{ tipoChequeraId: 2, nombre: 'Cuota', claseChequeraId: 1, geograficaId: 1 }]),
   );
   const crear = vi.fn(() => of(borrador));
+  const contextoEmision = vi.fn(() => of(contexto));
   let fixture: ComponentFixture<EmisionIndividualComponent>;
   let component: EmisionIndividualComponent;
 
@@ -172,6 +173,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     facultadesDisenho.mockClear();
     tiposChequeraDisenho.mockClear();
     crear.mockClear();
+    contextoEmision.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [EmisionIndividualComponent],
@@ -184,7 +186,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
             ]),
           facultadesDisenho,
           tiposChequeraDisenho,
-          contexto: () => of(contexto),
+          contexto: contextoEmision,
           crear,
         } },
         { provide: EntregaService, useValue: {} },
@@ -440,5 +442,26 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     expect(estadoBaja?.textContent).toContain('Baja');
     expect(fixture.nativeElement.textContent).toContain('Baja por cambio de carrera');
     expect(fixture.nativeElement.querySelector('[data-testid="serie-11-accion"]')).toBeNull();
+  });
+
+  it('ofrece el campo de documento junto al buscador', () => {
+    expect(fixture.nativeElement.querySelector('ui-persona-exacta')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('ui-buscador-persona')).not.toBeNull();
+  });
+
+  it('al elegir la persona por documento la carga igual que el buscador', () => {
+    component.lectivoId.set(38);
+
+    component.elegirPersona({
+      uniqueId: 1,
+      personaId: '49024730',
+      documentoId: 1,
+      apellido: 'González',
+      nombre: 'Manuel',
+    });
+
+    expect(component.texto()).toBe('González, Manuel');
+    expect(component.persona()?.personaId).toBe('49024730');
+    expect(contextoEmision).toHaveBeenCalledWith(49024730, 1, 38);
   });
 });

@@ -18,9 +18,9 @@
         end
 
         subgraph "Libraries"
-            SharedAPI["@tesoreria/shared-api<br/>AuthService, guards e interceptores<br/>PermisosService, permisoGuard<br/>y permisoAlgunoGuard<br/>confirmarSalida (canDeactivate)<br/>AccesoDenegadoService<br/>SolicitudAccesoService<br/>Models, tokens API_URL y EXTERNO_*"]
+            SharedAPI["@tesoreria/shared-api<br/>AuthService, guards e interceptores<br/>PermisosService, permisoGuard<br/>y permisoAlgunoGuard<br/>confirmarSalida (canDeactivate)<br/>AccesoDenegadoService<br/>SolicitudAccesoService<br/>Models, tokens API_URL,<br/>HABERES_API_URL y EXTERNO_*"]
             UIAuth["@tesoreria/ui-auth<br/>LoginComponent<br/>CambioClaveModalComponent"]
-            UILayout["@tesoreria/ui-layout<br/>UiShellComponent y submenús<br/>Buscadores compartidos<br/>InputFechaComponent<br/>TextoEnriquecidoComponent<br/>InactividadComponent<br/>SolicitarAccesoModalComponent<br/>PermisoDirective y PermisoAlgunoDirective<br/>StickyFooterDirective (uiStickyFooter)"]
+            UILayout["@tesoreria/ui-layout<br/>UiShellComponent y submenús<br/>Buscadores compartidos<br/>PersonaExactaComponent<br/>InputFechaComponent<br/>TextoEnriquecidoComponent<br/>InactividadComponent<br/>SolicitarAccesoModalComponent<br/>PermisoDirective y PermisoAlgunoDirective<br/>StickyFooterDirective (uiStickyFooter)"]
             UIRichText["@tesoreria/ui-rich-text<br/>EditorEnriquecidoComponent"]
             FeatureProveedores["@tesoreria/feature-proveedores<br/>ProveedoresComponent"]
             FeatureGastos["@tesoreria/feature-gastos<br/>GastosComponent"]
@@ -31,6 +31,7 @@
             FeatureExterno["@tesoreria/feature-externo-consulta<br/>ChequerasComponent<br/>ChequerasBusquedaStore<br/>ChequerasService"]
             FeatureContable["@tesoreria/feature-contable<br/>CUENTAS_BANCARIAS_ROUTES<br/>CuentasBancariasComponent<br/>BancariaService<br/>ASIENTO_INGRESO_ROUTES<br/>AsientoIngresoComponent<br/>AsientoIngresoService<br/>MAYOR_ROUTES<br/>MayorComponent, MayorService"]
             FeatureChequeras["@tesoreria/feature-chequeras<br/>cobranzaRoutes, chequeraRoutes,<br/>chequeraAdminRoutes, pendientesRoutes,<br/>consultaRoutes, emisionRoutes<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, EstadoSinPersona<br/>PendientesHome, PendientesGrado,<br/>PendientesPreuniversitario<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
+            FeatureContratados["@tesoreria/feature-contratados<br/>CONTRATADOS_ROUTES<br/>Contratos, Ajustes, Planilla<br/>Facturación y Envíos Santander"]
             FeatureSede["@tesoreria/feature-sede<br/>sedeRoutes<br/>SedeHome, Pendientes y Consultas"]
             FeaturePagos["@tesoreria/feature-pagos<br/>PAGOS_ROUTES<br/>ComprobantesComponent<br/>ComprobantesService"]
         end
@@ -77,6 +78,9 @@
     Contratados --> SharedAPI
     Contratados --> UIAuth
     Contratados --> UILayout
+    Contratados -->|"loadChildren"| FeatureContratados
+    FeatureContratados --> SharedAPI
+    FeatureContratados --> UILayout
 
     Guarani --> SharedAPI
     Guarani --> UIAuth
@@ -372,6 +376,46 @@ asignación efectiva se hace en la pantalla de Usuarios.
     PendientesPre --> PendientesAPI
     EmisionIndividual --> BuscadorPersona
     EmisionIndividual --> InputFecha["InputFecha Component<br/>@tesoreria/ui-layout"]
+```
+
+## Estructura de Módulos - Contratados
+
+```mermaid
+    flowchart TD
+    ContratadosApp["Contratados App"] --> ContratadosRoutes["Rutas de la App"]
+    ContratadosRoutes --> LoginContratados["Login Component<br/>@tesoreria/ui-auth"]
+    ContratadosRoutes --> NoAccesoContratados["NoAccesoComponent<br/>@tesoreria/ui-layout"]
+    ContratadosRoutes --> Personas["PersonasComponent<br/>@tesoreria/feature-personas"]
+    ContratadosRoutes --> Modulo["CONTRATADOS_ROUTES<br/>@tesoreria/feature-contratados<br/>loadChildren"]
+    Modulo --> Landing["ContratadosLanding<br/>tarjetas por permiso"]
+    Modulo --> Contratos["ContratosComponent<br/>contratados.contrato.consultar"]
+    Modulo --> Ajustes["AjustesComponent<br/>contratados.ajuste.ejecutar"]
+    Modulo --> Planilla["PlanillaComponent<br/>contratados.planilla.descargar"]
+    Modulo --> Facturas["FacturasComponent<br/>contratados.factura.consultar"]
+    Modulo --> Pendientes["PendientesComponent<br/>contratados.factura.consultar"]
+    Modulo --> Excluidos["ExcluidosComponent<br/>contratados.excluidos.editar"]
+    Modulo --> Santander["SantanderComponent<br/>contratados.santander.generar"]
+    Modulo --> Envios["EnviosComponent<br/>contratados.factura.consultar"]
+
+    Contratos --> BuscadorPersona["BuscadorPersona Component<br/>@tesoreria/ui-layout"]
+    Contratos --> ContratoService["ContratoService<br/>core: /contrato, /contratotool,<br/>/contratoperiodo"]
+    Contratos --> CursoService["CursoService<br/>haberes: /curso y /cargotipo<br/>core: /cursocargocontratado"]
+    Ajustes --> ContratoService
+    Planilla --> ContratoService
+    Facturas --> FacturaService["FacturaService<br/>core: /contratofactura y /personaBeneficiario"]
+    Pendientes --> FacturaService
+    Excluidos --> FacturaService
+    Santander --> EnvioSantanderService["EnvioSantanderService<br/>core: /contratotool/acreditacion"]
+    Envios --> FacturaService
+
+    ContratoService --> CoreAPI["API Core"]
+    FacturaService --> CoreAPI
+    EnvioSantanderService --> CoreAPI
+    CursoService --> HaberesAPI["API haberes-core<br/>HABERES_API_URL"]
+    Contratos --> ReportAPI["Report<br/>/contratados/contrato"]
+    Pendientes --> ReportAPI
+    Excluidos --> ReportAPI
+    Envios --> ReportAPI
 ```
 
 ## Estructura de Módulos - Sede

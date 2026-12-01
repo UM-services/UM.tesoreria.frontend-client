@@ -26,7 +26,7 @@ Este es un monorepo que contiene múltiples aplicaciones y librerías compartida
 - **chequeras** - Gestión de chequeras, cobranzas, emisión, chequeras por persona/estado, pendientes y consultas (puerto 4203)
 - **administrador** - Gestión administrativa (puerto 4204)
 - **contable** - Módulo contable (puerto 4205)
-- **contratados** - Gestión de contratados (puerto 4206)
+- **contratados** - Gestión de contratados (puerto 4206): contratos y cursos asignados, ajustes de canon, planilla mensual, facturación (carga, pendientes y excluidos) y envíos de acreditación Santander
 - **guarani** - Gestión de pendientes, ubicaciones, beneficios y datos personales de Guaraní (puerto 4207)
 - **externo-consulta** - Módulo de consulta para usuarios externos (puerto 4208): consulta del estado de chequeras de alumnos (por documento, apellido o número de chequera) en `/chequeras`
 - **sede** - Operación de sede (puerto 4209): dashboard y grupos Chequera (emisión individual, pago manual, baja, eliminación, reemplazo, estado, por persona y estado sin persona), Facturas (facturas de compras, costos, órdenes de pago, libro mayor, anulaciones y proveedores) y Mantenimiento (personas y alta de usuarios)
@@ -35,7 +35,7 @@ Este es un monorepo que contiene múltiples aplicaciones y librerías compartida
 
 - `@tesoreria/shared-api` - Servicios API, autenticación, permisos y modelos compartidos (`PermisosService`, `permisoGuard`, `permisoAlgunoGuard`, `confirmarSalida` (guard `canDeactivate` para pantallas con cambios sin guardar), `AccesoDenegadoService`, `SolicitudAccesoService` y `INACTIVIDAD_CONFIG`)
 - `@tesoreria/ui-auth` - Componentes de interfaz para autenticación
-- `@tesoreria/ui-layout` - Layout compartido: shell con sidebar J2 (`ui-shell`) y submenús colapsables, buscadores (buscador-cuenta-contable, buscador-proveedor, buscador-persona), el input de fecha `ui-input-fecha` (siempre `dd/mm/aaaa`, con calendario y valor ISO en el formulario), el render de solo lectura `ui-texto-enriquecido`, el aviso `ui-inactividad`, el modal `ui-solicitar-acceso`, el pipe `umFecha` (fechas `dd/MM/yyyy` con hora opcional), las directivas `*uiPermiso` y `*uiPermisoAlguno`, y la directiva `[uiStickyFooter]` (barra de acciones fija al pie con la clase `.um-sticky-footer`)
+- `@tesoreria/ui-layout` - Layout compartido: shell con sidebar J2 (`ui-shell`) y submenús colapsables, buscadores (buscador-cuenta-contable, buscador-proveedor, buscador-persona) y el campo de documento exacto `ui-persona-exacta` (resuelve la persona por `personaId` con ENTER o blur), el input de fecha `ui-input-fecha` (siempre `dd/mm/aaaa`, con calendario y valor ISO en el formulario), el render de solo lectura `ui-texto-enriquecido`, el aviso `ui-inactividad`, el modal `ui-solicitar-acceso`, el pipe `umFecha` (fechas `dd/MM/yyyy` con hora opcional), las directivas `*uiPermiso` y `*uiPermisoAlguno`, y la directiva `[uiStickyFooter]` (barra de acciones fija al pie con la clase `.um-sticky-footer`)
 - `@tesoreria/ui-rich-text` - Editor de texto enriquecido (WYSIWYG) compartido (`ui-editor-enriquecido`, Quill 2 vía `ngx-quill@31`); vive en su propia lib para mantener Quill en chunks lazy
 - `@tesoreria/feature-proveedores` - Módulo compartido de proveedores (reutilizado por compras, administrador, pagos y sede)
 - `@tesoreria/feature-gastos` - Módulo compartido de gastos (reutilizado por compras, administrador y pagos)
@@ -44,6 +44,7 @@ Este es un monorepo que contiene múltiples aplicaciones y librerías compartida
 - `@tesoreria/feature-permisos` - Seguridad del core: `/permisos`, `/roles`, `/catalogo` (inventario de sólo lectura y sincronización con `permisos.yaml`), `/simulador` y `/solicitudes` (app administrador)
 - `@tesoreria/feature-guarani` - Módulo Guaraní: rutas (`GUARANI_ROUTES`), pendientes, ubicaciones, beneficios, datos personales y su guard de sede principal, montado por la app guarani con `loadChildren`
 - `@tesoreria/feature-externo-consulta` - Módulo del portal externo: vista `/chequeras` (componente, store, service y utilidades) con detalle de chequera, montada por la app externo-consulta con `loadComponent`; la app sede reutiliza la misma vista y habilita el panel de acciones del operador con `data.acciones`
+- `@tesoreria/feature-contratados` - Módulo Contratados, montado por la app contratados con `loadChildren`: **Contratos** (`/contratos`: alta, edición y baja de contratos con valores calculados por el core, períodos, cursos asignados y PDF del contrato), **Ajustes** (`/ajustes`: ajuste porcentual masivo del canon con vista previa y planilla de alta de beneficiarios), **Planilla** (`/planilla`: XLSX de contratados por período), **Facturación** (`/facturas`: carga de facturas por contrato con selección de períodos, anulación, eliminación y delegación de beneficiario; `/facturas/pendientes`: pendientes por facultad y sede; `/excluidos`: exclusión y desexclusión de facturas pendientes) y **Envíos** (`/envios/santander`: preview de aceptados y rechazos y archivo de acreditación; `/envios`: envíos acreditados por rango de fechas con detalle en PDF y anulación)
 - `@tesoreria/feature-sede` - Módulo Sede: dashboard `/` (`sedeRoutes`) con accesos a Chequera, Pendientes, Consultas, Facturas y Personas filtrados por permiso, y las rutas `/pendientes` (grado y preuniversitario) y `/consultas` (chequeras emitidas, registro de pagos, deudores, morosidad, chequeras por carrera/curso y deudores por período); el sidebar de la app agrupa **Mantenimiento** (Personas y Agregar usuario) y suma **Consulta de Libro Mayor** al grupo Facturas
 - `@tesoreria/feature-contable` - Módulo contable: **Cuentas bancarias** (`CUENTAS_BANCARIAS_ROUTES`, montada por la app contable en `/cuentas-bancarias` con `loadChildren`), **Asiento de ingreso** (`ASIENTO_INGRESO_ROUTES`, `/asientos/ingreso`: consulta del asiento por fecha y tipo de pago, lista de registrados, cuentas faltantes, regeneración unitaria y masivo por rango de fechas con job del core y progreso por polling), **Asiento contable manual** (`ASIENTO_MANUAL_ROUTES`, `/asientos/manual`: alta, consulta por fecha y orden, importación XLS y baja), **Asiento de apertura** (`ASIENTO_APERTURA_ROUTES`, `/asientos/apertura`: cálculo desde un cierre de referencia, inversión Debe/Haber y generación) y **Asientos de cierre** (`ASIENTO_CIERRE_ROUTES`, `/asientos/cierre/resultado` y `/asientos/cierre/activo-pasivo`: cálculo y generación por variante) e incluye **Mayor** (`MAYOR_ROUTES`, `/consultas/mayor` en la app contable y `/mayor` en la app sede: movimientos y saldos por cuenta en un rango de fechas)
 - `@tesoreria/feature-pagos` - Módulo Pagos, montado por la app pagos con `loadChildren`: **Comprobantes de proveedor** (`PAGOS_ROUTES`, `/comprobantes`: consulta de movimientos por proveedor y anulación con los permisos `pagos.comprobantes.consultar`, `pagos.comprobantes.anular` y `pagos.comprobantes.anular_op`), **Facturas de compras** (`FACTURAS_ROUTES`, `/facturas`: alta y consulta con artículos y asiento generado), **Órdenes de pago** (`ORDENES_PAGO_ROUTES`, `/ordenes-pago`: facturas pendientes, valores entregados y preview del asiento), **Órdenes de pago directas** (`ORDENES_PAGO_DIRECTAS_ROUTES`, `/ordenes-pago-directas`: beneficiario libre y gastos contra cuentas contables), **Traza contable** (`TRAZA_CONTABLE_ROUTES`, `/traza-contable`: análisis dry-run y reconstrucción idempotente), **Asignación de costos** (`COSTOS_ROUTES`, `/costos`: artículos de facturas imputados a una ubicación), **Valores de OP** (`VALORES_ROUTES`, `/valores`: consulta, alta, anulación y eliminación) y **Anulaciones** (`ANULACIONES_ROUTES`, `/anulaciones`: comprobantes y órdenes de pago con confirmación y motivos del core)
@@ -147,7 +148,7 @@ El filtro por las asignaciones (facultad, sede geográfica y clase de chequera) 
     end
 
     subgraph Libs["Librerías compartidas"]
-        API["shared-api<br/>AuthService, guards e interceptores<br/>PermisosService, permisoGuard<br/>y permisoAlgunoGuard<br/>Tokens API_URL y EXTERNO_*"]
+        API["shared-api<br/>AuthService, guards e interceptores<br/>PermisosService, permisoGuard<br/>y permisoAlgunoGuard<br/>Tokens API_URL, HABERES_API_URL<br/>y EXTERNO_*"]
         AUTH["ui-auth<br/>Login y modal de cambio de clave<br/>(forzado con clave provisoria)"]
         LAYOUT["ui-layout<br/>Shell J2, buscadores y *uiPermiso"]
         FPROV["feature-proveedores"]
@@ -158,6 +159,7 @@ El filtro por las asignaciones (facultad, sede geográfica y clase de chequera) 
         FGUAR["feature-guarani<br/>GUARANI_ROUTES y vistas"]
         FEXT["feature-externo-consulta<br/>Vista chequeras del portal externo"]
         FCHQ["feature-chequeras<br/>cobranzaRoutes, consultaRoutes, emisionRoutes,<br/>chequeraRoutes, chequeraAdminRoutes y pendientesRoutes<br/>Cobranzas, Consultas, Emisión/Envío,<br/>Chequera, Pendientes y Consultas de sede"]
+        FCONTRAT["feature-contratados<br/>CONTRATADOS_ROUTES<br/>Contratos, Ajustes, Planilla,<br/>Facturación y Envíos Santander"]
         FSEDE["feature-sede<br/>sedeRoutes<br/>Dashboard, Pendientes y Consultas de la app Sede"]
         FCONT["feature-contable<br/>CUENTAS_BANCARIAS_ROUTES, ASIENTO_INGRESO_ROUTES,<br/>ASIENTO_MANUAL_ROUTES, ASIENTO_APERTURA_ROUTES,<br/>ASIENTO_CIERRE_ROUTES y MAYOR_ROUTES<br/>Cuentas bancarias, Asiento de ingreso, Manual,<br/>Apertura, Cierres y Mayor"]
         FPAY["feature-pagos<br/>PAGOS_ROUTES, FACTURAS_ROUTES, ORDENES_PAGO_ROUTES,<br/>ORDENES_PAGO_DIRECTAS_ROUTES, TRAZA_CONTABLE_ROUTES,<br/>COSTOS_ROUTES, VALORES_ROUTES y ANULACIONES_ROUTES<br/>Comprobantes, Facturas, Órdenes de pago, Traza,<br/>Costos, Valores y Anulaciones"]
@@ -204,6 +206,9 @@ El filtro por las asignaciones (facultad, sede geográfica y clase de chequera) 
     CR --> API
     CR --> AUTH
     CR --> LAYOUT
+    CR --> FCONTRAT
+    FCONTRAT --> API
+    FCONTRAT --> LAYOUT
 
     G --> API
     G --> AUTH
@@ -313,7 +318,7 @@ Aplicaciones disponibles (todas vía `--build-arg APP=<nombre>`):
 
 Este proyecto sigue [Semantic Versioning](https://semver.org/).
 
-Versión actual: **0.62.0**
+Versión actual: **0.63.0**
 
 ## Licencia
 
