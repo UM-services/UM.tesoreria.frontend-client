@@ -53,6 +53,8 @@ chequeras con borradores pendientes, envío, control de envíos y entrega poster
   `/cobranzas/baja`.
 - Pantallas Chequera: `/chequera` (home), `/chequera/eliminacion`, `/chequera/reemplazo`,
   `/chequera/emitidas`, `/chequera/estado`, `/chequera/por-persona` y `/chequera/sin-persona`.
+  `/chequera/estado` monta `ChequerasComponent` con `data.acciones` y habilita el panel de
+  observaciones, recalcular pagado y suspender/reactivar para usuarios con `chequeras.modificar`.
 - Pantallas Pendientes: `/pendientes` (home), `/pendientes/grado` y
   `/pendientes/preuniversitario`.
 - Pantallas Consultas: `/consultas` (home), `/consultas/detalle-cuotas`,

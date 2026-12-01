@@ -14,7 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { mensajeDeError } from '@tesoreria/shared-api';
 import { InputFechaComponent, StickyFooterDirective } from '@tesoreria/ui-layout';
 import { Ejercicio, EjerciciosService } from '../../ejercicios/ejercicios.service';
-import { fecha as formatearFecha, importe as formatearImporte, soloDia } from '../formato';
+import { fecha as formatearFecha, importe as formatearImporte, soloDia } from '@tesoreria/shared-api';
 import {
   LibroDiarioAsiento,
   LibroDiarioRequest,
@@ -149,7 +149,7 @@ export class LibroDiarioComponent implements OnInit {
       : '',
   );
 
-  /** Formato compartido de las consultas contables (`../formato`). */
+  /** Formato compartido de las consultas contables (`shared-api`). */
   readonly importe = formatearImporte;
   readonly fecha = formatearFecha;
 

@@ -64,7 +64,7 @@ import { PermisoAlgunoDirective } from '@tesoreria/ui-layout';
         >
           <h2 class="text-lg font-semibold text-um-ink">Facturas</h2>
           <p class="mt-1 text-sm text-um-muted">
-            Facturas de compras, costos, órdenes de pago, anulaciones y proveedores.
+            Facturas de compras, costos, órdenes de pago, libro mayor, anulaciones y proveedores.
           </p>
           <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
         </a>
@@ -108,5 +108,6 @@ export class SedeHomeComponent {
     'pagos.costos.asignar',
     'pagos.orden_pago.consultar',
     'pagos.orden_pago.anular',
+    'contable.mayor.consultar',
   ];
 }

@@ -1,8 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Cuenta, PlanCuentasService } from '../../plan-cuentas/plan-cuentas.service';
-import { fecha as formatearFecha, importe as formatearImporte } from '../formato';
+import { Cuenta, PlanCuentasService, fecha as formatearFecha, importe as formatearImporte } from '@tesoreria/shared-api';
 import { MayorRequest, MayorResponse, MayorService } from './mayor.service';
 
 export type ModoMayor = 'una' | 'rango' | 'varias';
@@ -202,7 +201,7 @@ export class MayorComponent implements OnInit {
     });
   }
 
-  /** Formato compartido de las consultas contables (`../formato`). */
+  /** Formato compartido de las consultas contables (`shared-api`). */
   readonly importe = formatearImporte;
   readonly fecha = formatearFecha;
 }

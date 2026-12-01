@@ -27,7 +27,7 @@ export const appRoutes: Route[] = [
   {
     // Mayor: movimientos y saldos por cuenta en un rango de fechas (los calcula el core).
     path: 'consultas/mayor',
-    loadComponent: () => import('./consultas/mayor/mayor').then(m => m.MayorComponent),
+    loadChildren: () => import('@tesoreria/feature-contable').then(m => m.MAYOR_ROUTES),
     canActivate: [authGuard, usuarioInternoGuard],
   },
     {
