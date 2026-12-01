@@ -7,7 +7,7 @@
 ![RxJS](https://img.shields.io/badge/RxJS-7.8-B7178C?logo=reactivex&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-4.0.8-6E9F18?logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-E2E-2EAD33?logo=playwright&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-24.15%2B-339933?logo=nodedotjs&logoColor=white)
 ![npm](https://img.shields.io/badge/npm-11.6.2-CB3837?logo=npm&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Multistage-2496ED?logo=docker&logoColor=white)
 ![Nginx](https://img.shields.io/badge/Nginx-alpine-009639?logo=nginx&logoColor=white)
@@ -54,7 +54,7 @@ La aplicación `guarani` también permite asociar tipos de chequera a propuestas
 
 ## Requisitos
 
-- Node.js >= 20
+- Node.js >= 24.15
 - npm 11.6.2
 
 ## Instalación
@@ -97,7 +97,7 @@ nx build
 nx test
 ```
 
-Con Node 25 o superior, el `localStorage` nativo de Node tapa al de jsdom y fallan los tests que construyen `AuthService`. Para correrlos localmente como en la CI (Node 20):
+La CI y el Dockerfile usan Node 24, donde el `localStorage` nativo no está activo. Con Node 25 o superior, el `localStorage` nativo de Node tapa al de jsdom y fallan los tests que construyen `AuthService`; en ese caso corré:
 
 ```bash
 NODE_OPTIONS=--no-webstorage nx test externo-consulta
@@ -318,7 +318,7 @@ Aplicaciones disponibles (todas vía `--build-arg APP=<nombre>`):
 
 Este proyecto sigue [Semantic Versioning](https://semver.org/).
 
-Versión actual: **0.63.0**
+Versión actual: **0.63.1**
 
 ## Licencia
 
