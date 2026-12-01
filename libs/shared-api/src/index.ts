@@ -7,6 +7,8 @@ export * from './lib/confirmar-salida.guard';
 export * from './lib/module-access.guard';
 export * from './lib/permisos.service';
 export * from './lib/ejercicios.service';
+export * from './lib/plan-cuentas.service';
+export { fecha, importe, soloDia } from './lib/formato-consulta';
 export * from './lib/acceso-denegado.service';
 export * from './lib/solicitud-acceso.service';
 export * from './lib/inactividad.config';

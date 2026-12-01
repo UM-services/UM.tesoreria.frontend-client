@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { API_URL } from '@tesoreria/shared-api';
+import { API_URL } from './tokens';
 
 /** Cuenta del plan, tal como la devuelve el core. Los grados los calcula el core. */
 export interface Cuenta {

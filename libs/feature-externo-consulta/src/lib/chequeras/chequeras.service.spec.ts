@@ -127,4 +127,77 @@ describe('ChequerasService', () => {
     expect(req.request.responseType).toBe('blob');
     req.flush(new Blob(['%PDF']));
   });
+
+  it('serie pide la chequera completa por unique', () => {
+    // protects=la serie con chequeraId/observaciones sale del endpoint unique;
+    // fails_when=usa bynumber o no codifica facultad/tipo/serie.
+    let resultado: unknown;
+    service.serie(chequera).subscribe((valor) => (resultado = valor));
+    const req = http.expectOne((r) => r.url.endsWith('/core/chequeraSerie/unique/1/2/300'));
+    expect(req.request.method).toBe('GET');
+    req.flush({ chequeraId: 55, observaciones: 'nota' });
+    expect(resultado).toEqual({ chequeraId: 55, observaciones: 'nota' });
+  });
+
+  it('guardarObservaciones hace PUT de la serie completa con la observación nueva', () => {
+    // protects=el core reemplaza todos los campos, así que se reenvía el objeto original;
+    // fails_when=manda sólo las observaciones (perdería el resto) o usa otra ruta.
+    const serie = {
+      chequeraId: 55,
+      facultadId: 1,
+      tipoChequeraId: 2,
+      chequeraSerieId: 300,
+      observaciones: 'vieja',
+    };
+    service.guardarObservaciones(serie, 'nueva').subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/core/chequeraSerie/55'));
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ ...serie, observaciones: 'nueva' });
+    req.flush({ ...serie, observaciones: 'nueva' });
+  });
+
+  it('suspension devuelve null cuando el core responde 400 (persona no suspendida)', () => {
+    // protects=la ausencia de suspensión es un estado normal, no un error;
+    // fails_when=propaga el 400 y rompe el panel de acciones.
+    let resultado: unknown = 'sin respuesta';
+    service.suspension(30123456, 1).subscribe((valor) => (resultado = valor));
+    const req = http.expectOne((r) => r.url.endsWith('/core/personaSuspendido/unique/30123456/1'));
+    req.flush({ message: 'No existe' }, { status: 400, statusText: 'Bad Request' });
+    expect(resultado).toBeNull();
+  });
+
+  it('suspender y desuspender usan POST y DELETE del core', () => {
+    // protects=la suspensión se crea con la sede de la chequera y se borra por id;
+    // fails_when=usa otra ruta o no envía la facultad/sede.
+    const solicitud = {
+      personaId: 30123456,
+      documentoId: 1,
+      facultadId: 1,
+      geograficaId: 2,
+      notificado: 0,
+    };
+    service.suspender(solicitud).subscribe();
+    const alta = http.expectOne((r) => r.url.endsWith('/core/personaSuspendido/'));
+    expect(alta.request.method).toBe('POST');
+    expect(alta.request.body).toEqual(solicitud);
+    alta.flush({ personaSuspendidoId: 9 });
+
+    service.desuspender(9).subscribe();
+    const baja = http.expectOne((r) => r.url.endsWith('/core/personaSuspendido/9'));
+    expect(baja.request.method).toBe('DELETE');
+    baja.flush(null);
+  });
+
+  it('recalcularPagado hace POST al endpoint de estado', () => {
+    // protects=usa el endpoint nuevo de recalcular y no el legacy de pagos;
+    // fails_when=no incluye facultad/tipo/serie en la ruta.
+    let resultado: unknown;
+    service.recalcularPagado(chequera).subscribe((valor) => (resultado = valor));
+    const req = http.expectOne((r) =>
+      r.url.endsWith('/core/chequera/estado/1/2/300/recalcularPagado'),
+    );
+    expect(req.request.method).toBe('POST');
+    req.flush({ cuotas: 3 });
+    expect(resultado).toEqual({ cuotas: 3 });
+  });
 });

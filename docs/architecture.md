@@ -29,7 +29,7 @@
             FeaturePermisos["@tesoreria/feature-permisos<br/>PermisosComponent, RolesComponent<br/>CatalogoComponent (sólo lectura + sync)<br/>SolicitudesAccesoComponent<br/>SimuladorComponent"]
             FeatureGuarani["@tesoreria/feature-guarani<br/>GUARANI_ROUTES<br/>Pendientes, Ubicaciones, Beneficios<br/>Datos Personales, SedePrincipalGuard"]
             FeatureExterno["@tesoreria/feature-externo-consulta<br/>ChequerasComponent<br/>ChequerasBusquedaStore<br/>ChequerasService"]
-            FeatureContable["@tesoreria/feature-contable<br/>CUENTAS_BANCARIAS_ROUTES<br/>CuentasBancariasComponent<br/>BancariaService<br/>ASIENTO_INGRESO_ROUTES<br/>AsientoIngresoComponent<br/>AsientoIngresoService"]
+            FeatureContable["@tesoreria/feature-contable<br/>CUENTAS_BANCARIAS_ROUTES<br/>CuentasBancariasComponent<br/>BancariaService<br/>ASIENTO_INGRESO_ROUTES<br/>AsientoIngresoComponent<br/>AsientoIngresoService<br/>MAYOR_ROUTES<br/>MayorComponent, MayorService"]
             FeatureChequeras["@tesoreria/feature-chequeras<br/>cobranzaRoutes, chequeraRoutes,<br/>chequeraAdminRoutes, pendientesRoutes,<br/>consultaRoutes, emisionRoutes<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, EstadoSinPersona<br/>PendientesHome, PendientesGrado,<br/>PendientesPreuniversitario<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
             FeatureSede["@tesoreria/feature-sede<br/>sedeRoutes<br/>SedeHome, Pendientes y Consultas"]
             FeaturePagos["@tesoreria/feature-pagos<br/>PAGOS_ROUTES<br/>ComprobantesComponent<br/>ComprobantesService"]
@@ -98,6 +98,8 @@
     Sede -->|"loadChildren"| FeatureSede
     Sede -->|"loadChildren"| FeatureChequeras
     Sede -->|"loadChildren"| FeaturePagos
+    Sede -->|"loadChildren"| FeatureContable
+    Sede -->|"loadComponent"| FeatureAdministrador
     FeatureSede --> SharedAPI
     FeatureSede --> UILayout
 
@@ -324,7 +326,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Chequera --> Eliminacion["EliminacionChequera Component<br/>chequeras.eliminar o chequeras.modificar"]
     Chequera --> Reemplazo["ReemplazoChequera Component<br/>chequeras.reemplazo.*"]
     Chequera --> ChequerasEmitidas
-    Chequera --> EstadoReuso["ChequerasComponent<br/>@tesoreria/feature-externo-consulta"]
+    Chequera --> EstadoReuso["ChequerasComponent<br/>@tesoreria/feature-externo-consulta<br/>panel de acciones con data.acciones<br/>y chequeras.modificar"]
     Chequera --> PorPersona["ChequerasPorPersona Component<br/>chequeras.porPersona.consultar"]
     Chequera --> SinPersona["EstadoSinPersona Component<br/>chequeras.estadoSinPersona.consultar"]
 
@@ -385,6 +387,8 @@ asignación efectiva se hace en la pantalla de Usuarios.
     SedeAppRoutes --> Costos["COSTOS_ROUTES<br/>@tesoreria/feature-pagos"]
     SedeAppRoutes --> OrdenesPago["ORDENES_PAGO_ROUTES<br/>@tesoreria/feature-pagos"]
     SedeAppRoutes --> Anulaciones["ANULACIONES_ROUTES<br/>@tesoreria/feature-pagos"]
+    SedeAppRoutes --> Mayor["MAYOR_ROUTES<br/>@tesoreria/feature-contable<br/>contable.mayor.consultar"]
+    SedeAppRoutes --> Usuarios["UsuariosComponent<br/>@tesoreria/feature-administrador<br/>administradorGuard"]
     SedeAppRoutes --> Personas["PersonasComponent<br/>@tesoreria/feature-personas"]
     SedeAppRoutes --> Proveedores["ProveedoresComponent<br/>@tesoreria/feature-proveedores"]
 
@@ -414,7 +418,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     PorCarrera --> ConsultasAPI
     PorCurso --> ConsultasAPI
     DeudoresPeriodo --> ConsultasAPI
-    ChequeraSede --> ChequeraAPI["core: /chequeraSerie, /chequeraPago,<br/>/chequera/reemplazo, /chequera/eliminar<br/>y /chequera/desasignar; report del estado"]
+    ChequeraSede --> ChequeraAPI["core: /chequeraSerie, /chequeraPago,<br/>/chequera/reemplazo, /chequera/eliminar,<br/>/chequera/desasignar, /personaSuspendido<br/>y /chequera/estado/.../recalcularPagado;<br/>report del estado"]
 ```
 
 ## Estructura de Módulos - Pagos

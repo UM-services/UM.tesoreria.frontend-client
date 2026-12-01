@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.62.0] - 2026-12-01
+
+### Added
+
+- feat(sede): `/mayor` monta `MAYOR_ROUTES` de `@tesoreria/feature-contable` con `permisoGuard('contable.mayor.consultar')`, y `/usuarios` monta `UsuariosComponent` de `@tesoreria/feature-administrador` con `administradorGuard`.
+- feat(sede): el sidebar suma **Consulta de Libro Mayor** al grupo Facturas y reemplaza el ítem suelto Personas por el grupo colapsable **Mantenimiento** (Personas y Agregar usuario, este último con `permiso: 'administrador.panel'`); la tarjeta Facturas del dashboard y su permiso `permisoAlguno` incorporan `contable.mayor.consultar`.
+- feat(chequeras): el detalle de chequera (`ChequeraDetalleModalComponent`) gana un panel de acciones del operador con **observaciones** (carga la serie completa y guarda el `PUT` con las observaciones nuevas), **Recalcular pagado** y **Suspender/Reactivar chequera**, cada acción con confirmación, mensaje de resultado y refresco del estado. El panel sólo aparece cuando la ruta pasa `data: { acciones: true }` (lo hacen `chequeraRoutes` de la app `sede` y `chequeraAdminRoutes` de la app `chequeras`, ambas en `/chequera/estado`) y el usuario tiene el permiso `chequeras.modificar`; el portal externo monta la misma pantalla sin el panel.
+- feat(externo-consulta): `ChequerasService` agrega `serie` (`GET /chequeraSerie/unique/{facultadId}/{tipoChequeraId}/{chequeraSerieId}`), `guardarObservaciones` (`PUT /chequeraSerie/{chequeraId}` con la serie completa), `suspension` (`GET /personaSuspendido/unique/{personaId}/{documentoId}`, devuelve `null` ante 400/404), `suspender` (`POST /personaSuspendido/`), `desuspender` (`DELETE /personaSuspendido/{id}`) y `recalcularPagado` (`POST /chequera/estado/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/recalcularPagado`). Los modelos nuevos son `ChequeraSerie`, `PersonaSuspendido`, `SolicitudSuspension` y `RecalcularPagadoResultado`.
+- feat(contable): la consulta **Mayor** se muda desde `apps/contable` a `@tesoreria/feature-contable` como `MAYOR_ROUTES` y la app `contable` la monta en `/consultas/mayor` con `loadChildren`.
+
+### Changed
+
+- refactor(shared-api): `PlanCuentasService` y los formateadores de las consultas contables (`fecha`, `importe`, `soloDia`) pasan de `apps/contable` a `@tesoreria/shared-api`, con sus pruebas; los usan Mayor, Sumas y saldos, Libro Diario y Plan de Cuentas.
+- chore(ci): `deploy-develop.yml`, `deploy-staging.yml` y `docker-publish.yml` agregan la app `sede` a la matriz de imágenes construidas y desplegadas.
+- docs: `README.md`, `libs/feature-contable/README.md`, `libs/feature-chequeras/README.md`, `libs/feature-sede/README.md` y `docs/architecture.md` describen el Mayor compartido, las rutas nuevas de Sede y el panel de acciones del detalle de chequera.
+
+### Tests
+
+- test(externo-consulta): `chequera-detalle-modal.component.spec.ts` cubre que el panel no aparece sin `acciones`, que se oculta sin `chequeras.modificar`, y el guardado de observaciones, el recálculo del pagado y la suspensión/reactivación con los servicios mockeados. `chequeras.service.spec.ts` verifica la serie por `unique`, el `PUT` con la serie completa, la suspensión ausente como `null` y los endpoints de suspender, desuspender y recalcular pagado.
+- test(contable): `mayor.spec.ts` y `plan-cuentas.spec.ts` siguen la mudanza a `feature-contable`/`shared-api`; el formato mantiene su prueba en `shared-api/src/lib/formato-consulta.spec.ts`.
+
+### Requisitos
+
+- Core con `GET /chequeraSerie/unique/{facultadId}/{tipoChequeraId}/{chequeraSerieId}`, `PUT /chequeraSerie/{chequeraId}`, `GET /personaSuspendido/unique/{personaId}/{documentoId}`, `POST /personaSuspendido/`, `DELETE /personaSuspendido/{personaSuspendidoId}` y `POST /chequera/estado/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/recalcularPagado`.
+- Permisos nuevos en `permisos.yaml`: `contable.mayor.consultar` y `administrador.panel`. El panel de acciones del detalle reutiliza `chequeras.modificar`, ya existente.
+
 ## [0.61.0] - 2026-11-30
 
 ### Added

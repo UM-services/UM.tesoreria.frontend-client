@@ -1,5 +1,6 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { BuscadorPersonaComponent } from '@tesoreria/ui-layout';
 import { ChequeraDetalleModalComponent } from './chequera-detalle-modal.component';
 import { ChequerasBusquedaStore } from './chequeras-busqueda.store';
@@ -16,6 +17,9 @@ import { numeroChequera, tieneDeuda } from './chequeras.utils';
 })
 export class ChequerasComponent implements OnInit {
   protected readonly store = inject(ChequerasBusquedaStore);
+  private readonly route = inject(ActivatedRoute);
+  /** La ruta de Sede habilita las acciones del operador; el portal externo no. */
+  readonly acciones = this.route.snapshot.data['acciones'] === true;
   readonly seleccionada = signal<ChequeraEstado | null>(null);
   readonly chequeraEnDetalle = computed<ChequeraEstado | null>(() => {
     const visibles = this.store.chequerasVisibles();

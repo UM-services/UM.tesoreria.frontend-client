@@ -49,6 +49,41 @@ export interface ChequeraPorNumero {
   lectivoId: number;
 }
 
+/**
+ * Serie completa que devuelve `chequeraSerie/unique/...`. El `PUT` del core
+ * reemplaza todos los campos, así que se guarda el objeto tal cual llegó y sólo
+ * se cambian las observaciones.
+ */
+export interface ChequeraSerie extends ChequeraPorNumero {
+  chequeraId: number;
+  geograficaId: number | null;
+  alternativaId: number;
+  observaciones: string | null;
+  [campo: string]: unknown;
+}
+
+/** Fila de `personaSuspendido/unique/...`: la persona no puede operar en la sede. */
+export interface PersonaSuspendido {
+  personaSuspendidoId: number;
+  personaId: number;
+  documentoId: number;
+  facultadId: number;
+  geograficaId: number | null;
+  notificado?: number | null;
+}
+
+export interface SolicitudSuspension {
+  personaId: number;
+  documentoId: number;
+  facultadId: number;
+  geograficaId: number | null;
+  notificado: number;
+}
+
+export interface RecalcularPagadoResultado {
+  cuotas: number;
+}
+
 export type EstadoDeuda = 'CON_DEUDA_VENCIDA' | 'SIN_DEUDA_VENCIDA';
 
 /** Fila de `chequeraSerie/usuario/{userId}/lectivo/{lectivoId}/asignaciones`. */
