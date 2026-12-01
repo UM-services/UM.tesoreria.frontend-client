@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fecha, importe, soloDia } from './formato';
+import { fecha, importe, soloDia } from './formato-consulta';
 
 describe('formato de las consultas contables', () => {
   // protects=el formato de importes que muestran Mayor, Sumas y saldos y Libro Diario; fails_when=cambia el separador, los decimales o el manejo de null; no_claim=no prueba el estilo de la celda

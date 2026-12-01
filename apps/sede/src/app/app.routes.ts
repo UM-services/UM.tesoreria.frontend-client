@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import {
+  administradorGuard,
   authGuard,
   permisoGuard,
   SIN_ACCESO_RUTA,
@@ -54,10 +55,24 @@ export const appRoutes: Route[] = [
     data: { eyebrow: 'Sede / Anulación de comprobantes' },
   },
   {
+    path: 'mayor',
+    loadChildren: () => import('@tesoreria/feature-contable').then((m) => m.MAYOR_ROUTES),
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('contable.mayor.consultar')],
+    data: { eyebrow: 'Sede / Libro Mayor' },
+  },
+  {
     path: 'personas',
     loadComponent: () => import('@tesoreria/feature-personas').then((m) => m.PersonasComponent),
     canActivate: [authGuard, usuarioInternoGuard],
     data: { eyebrow: 'Sede / Personas' },
+  },
+  {
+    // Alta y configuración de usuarios: sólo administradores (Q4).
+    path: 'usuarios',
+    loadComponent: () =>
+      import('@tesoreria/feature-administrador').then((m) => m.UsuariosComponent),
+    canActivate: [authGuard, usuarioInternoGuard, administradorGuard],
+    data: { eyebrow: 'Sede / Usuarios' },
   },
   {
     path: 'proveedores',

@@ -16,7 +16,7 @@ jobs:
     uses: ./.github/workflows/deploy-pipeline.yml
     with:
       environment: production
-      apps: '["administrador", "chequeras", "compras", "contable", "contratados", "guarani", "externo-consulta", "pagos"]'
+      apps: '["administrador", "chequeras", "compras", "contable", "contratados", "guarani", "externo-consulta", "pagos", "sede"]'
       deploy: false
       publishLatest: true
     permissions:

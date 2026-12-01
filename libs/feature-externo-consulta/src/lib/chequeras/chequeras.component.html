@@ -371,7 +371,11 @@
             <div
               class="min-w-0 border-t border-um-border pt-6 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0"
             >
-              <app-chequera-detalle-modal [chequera]="chequeraEnDetalle()" [inline]="true" />
+              <app-chequera-detalle-modal
+                [chequera]="chequeraEnDetalle()"
+                [inline]="true"
+                [acciones]="acciones"
+              />
             </div>
           </div>
         }

@@ -26,13 +26,17 @@ import {
 } from 'rxjs';
 import {
   ChequeraEstado,
+  ChequeraSerie,
   CuotaEstado,
   DeudaChequera,
   EstadoCuota,
   MateriasEstado,
+  PersonaSuspendido,
   ProductoEstado,
+  SolicitudSuspension,
 } from './chequeras.models';
 import { ChequerasService } from './chequeras.service';
+import { PermisosService } from '@tesoreria/shared-api';
 import {
   descargarBlob,
   esDeudaCentinela,
@@ -156,6 +160,74 @@ type Carga<T> =
               }
             </div>
           </div>
+
+          @if (acciones() && puedeModificar()) {
+            <section
+              [class]="
+                inline()
+                  ? 'space-y-4 border-b border-um-border py-5'
+                  : 'space-y-4 border-b border-um-border p-6'
+              "
+              aria-label="Acciones de la chequera"
+            >
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                <label class="flex-1">
+                  <span class="um-label">Observaciones de la chequera</span>
+                  <textarea
+                    class="um-input"
+                    rows="2"
+                    [value]="observaciones()"
+                    (input)="cambiarObservaciones($event)"
+                    [disabled]="guardandoObservaciones()"
+                  ></textarea>
+                </label>
+                <button
+                  type="button"
+                  class="um-btn-primary"
+                  (click)="guardarObservaciones()"
+                  [disabled]="guardandoObservaciones() || !observacionesModificadas()"
+                >
+                  {{ guardandoObservaciones() ? 'Guardando...' : 'Guardar observaciones' }}
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="um-btn-secondary"
+                  (click)="recalcularPagado()"
+                  [disabled]="recalculando()"
+                >
+                  {{ recalculando() ? 'Recalculando...' : 'Recalcular pagado' }}
+                </button>
+                <button
+                  type="button"
+                  class="um-btn-secondary"
+                  (click)="alternarSuspension()"
+                  [disabled]="suspendiendo() || suspendida() === null"
+                >
+                  {{ suspendida() ? 'Reactivar chequera' : 'Suspender chequera' }}
+                </button>
+                <span class="text-xs text-um-muted">
+                  {{
+                    suspendida()
+                      ? 'La persona está suspendida en la sede.'
+                      : 'La persona no está suspendida.'
+                  }}
+                </span>
+              </div>
+              @if (mensajeAccion(); as mensaje) {
+                <p
+                  [class]="
+                    'um-alert ' +
+                    (mensaje.tipo === 'error' ? 'um-alert-error' : 'um-alert-success')
+                  "
+                  role="status"
+                >
+                  {{ mensaje.texto }}
+                </p>
+              }
+            </section>
+          }
 
           <div [class]="inline() ? 'space-y-6' : 'space-y-6 p-6'">
             <!-- Deuda -->
@@ -546,10 +618,15 @@ type Carga<T> =
 export class ChequeraDetalleModalComponent {
   private readonly service = inject(ChequerasService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly permisos = inject(PermisosService);
 
   readonly chequera = input<ChequeraEstado | null>(null);
   readonly inline = input(false);
+  /** Habilita el panel de acciones del operador (sólo lo activa la app Sede). */
+  readonly acciones = input(false);
   readonly closed = output<void>();
+
+  readonly puedeModificar = this.permisos.hasPermisoSignal('chequeras.modificar');
 
   private readonly dialogo = viewChild<ElementRef<HTMLElement>>('dialogo');
   private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
@@ -561,6 +638,19 @@ export class ChequeraDetalleModalComponent {
   readonly cargaMaterias = signal<Carga<MateriasEstado[]>>({ tipo: 'cargando' });
   readonly pdfPendiente = signal<ReadonlySet<string>>(new Set());
   readonly pdfErrores = signal<Record<string, string>>({});
+
+  readonly observaciones = signal('');
+  private readonly observacionesOriginal = signal('');
+  private readonly serieActual = signal<ChequeraSerie | null>(null);
+  readonly guardandoObservaciones = signal(false);
+  readonly observacionesModificadas = computed(
+    () => this.observaciones().trim() !== this.observacionesOriginal().trim(),
+  );
+  readonly suspendida = signal<boolean | null>(null);
+  private readonly suspensionId = signal<number | null>(null);
+  readonly suspendiendo = signal(false);
+  readonly recalculando = signal(false);
+  readonly mensajeAccion = signal<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
   readonly productos = computed(() => {
     const carga = this.cuotas();
@@ -620,6 +710,25 @@ export class ChequeraDetalleModalComponent {
         this.pdfErrores.set({});
         queueMicrotask(() => this.titulo()?.nativeElement.focus());
       }
+    });
+
+    // Acciones del operador: sólo se piden cuando la app Sede las habilita.
+    effect(() => {
+      const chequera = this.chequera();
+      if (!this.acciones() || !chequera) {
+        return;
+      }
+      this.cargarAcciones(chequera)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(({ serie, suspension }) => {
+          this.serieActual.set(serie);
+          const observaciones = serie?.observaciones ?? '';
+          this.observaciones.set(observaciones);
+          this.observacionesOriginal.set(observaciones);
+          this.suspensionId.set(suspension?.personaSuspendidoId ?? null);
+          this.suspendida.set(suspension !== null);
+          this.mensajeAccion.set(null);
+        });
     });
   }
 
@@ -695,6 +804,176 @@ export class ChequeraDetalleModalComponent {
       () => this.service.descargarPdfEstado(chequera),
       nombreArchivoEstadoPdf(chequera),
     );
+  }
+
+  cambiarObservaciones(evento: Event): void {
+    this.observaciones.set((evento.target as HTMLTextAreaElement).value);
+  }
+
+  guardarObservaciones(): void {
+    const serie = this.serieActual();
+    if (!serie || this.guardandoObservaciones()) {
+      return;
+    }
+    this.guardandoObservaciones.set(true);
+    this.mensajeAccion.set(null);
+    this.service
+      .guardarObservaciones(serie, this.observaciones())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (actualizada) => {
+          this.guardandoObservaciones.set(false);
+          this.serieActual.set(actualizada);
+          const observaciones = actualizada.observaciones ?? '';
+          this.observaciones.set(observaciones);
+          this.observacionesOriginal.set(observaciones);
+          this.mensajeAccion.set({ tipo: 'ok', texto: 'Observaciones guardadas.' });
+        },
+        error: (error: unknown) => {
+          this.guardandoObservaciones.set(false);
+          this.mensajeAccion.set({
+            tipo: 'error',
+            texto: mensajeError(error, 'guardar las observaciones'),
+          });
+        },
+      });
+  }
+
+  recalcularPagado(): void {
+    const chequera = this.chequera();
+    if (!chequera || this.recalculando()) {
+      return;
+    }
+    const confirmado = globalThis.confirm(
+      `¿Recalcular el estado pagado de la chequera ${chequera.facultadId}/${chequera.tipoChequeraId}/${chequera.chequeraSerieId}?`,
+    );
+    if (!confirmado) {
+      return;
+    }
+    this.recalculando.set(true);
+    this.mensajeAccion.set(null);
+    this.service
+      .recalcularPagado(chequera)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ cuotas }) => {
+          this.recalculando.set(false);
+          this.mensajeAccion.set({
+            tipo: 'ok',
+            texto:
+              cuotas === 1 ? 'Se recalculó 1 cuota.' : `Se recalcularon ${cuotas} cuotas.`,
+          });
+          this.reintentar();
+        },
+        error: (error: unknown) => {
+          this.recalculando.set(false);
+          this.mensajeAccion.set({
+            tipo: 'error',
+            texto: mensajeError(error, 'recalcular el pagado'),
+          });
+        },
+      });
+  }
+
+  alternarSuspension(): void {
+    const chequera = this.chequera();
+    if (!chequera || this.suspendiendo() || this.suspendida() === null) {
+      return;
+    }
+    if (this.suspendida()) {
+      this.reactivar(chequera);
+    } else {
+      this.suspender(chequera);
+    }
+  }
+
+  private suspender(chequera: ChequeraEstado): void {
+    const confirmado = globalThis.confirm(
+      '¿Suspender a la persona en la sede? No podrá operar hasta que se la reactive.',
+    );
+    if (!confirmado) {
+      return;
+    }
+    const solicitud: SolicitudSuspension = {
+      personaId: chequera.personaId,
+      documentoId: chequera.documentoId,
+      facultadId: chequera.facultadId,
+      geograficaId: chequera.geograficaId,
+      notificado: 0,
+    };
+    this.suspendiendo.set(true);
+    this.mensajeAccion.set(null);
+    this.service
+      .suspender(solicitud)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (suspension) => {
+          this.suspendiendo.set(false);
+          this.suspensionId.set(suspension.personaSuspendidoId);
+          this.suspendida.set(true);
+          this.mensajeAccion.set({ tipo: 'ok', texto: 'La persona quedó suspendida.' });
+        },
+        error: (error: unknown) => {
+          this.suspendiendo.set(false);
+          this.mensajeAccion.set({
+            tipo: 'error',
+            texto: mensajeError(error, 'suspender a la persona'),
+          });
+        },
+      });
+  }
+
+  private reactivar(chequera: ChequeraEstado): void {
+    const personaSuspendidoId = this.suspensionId();
+    if (personaSuspendidoId === null) {
+      return;
+    }
+    const confirmado = globalThis.confirm(
+      `¿Reactivar a la persona en la sede (${chequera.titular ?? 'titular de la chequera'})?`,
+    );
+    if (!confirmado) {
+      return;
+    }
+    this.suspendiendo.set(true);
+    this.mensajeAccion.set(null);
+    this.service
+      .desuspender(personaSuspendidoId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.suspendiendo.set(false);
+          this.suspensionId.set(null);
+          this.suspendida.set(false);
+          this.mensajeAccion.set({ tipo: 'ok', texto: 'La persona quedó reactivada.' });
+        },
+        error: (error: unknown) => {
+          this.suspendiendo.set(false);
+          this.mensajeAccion.set({
+            tipo: 'error',
+            texto: mensajeError(error, 'reactivar a la persona'),
+          });
+        },
+      });
+  }
+
+  private cargarAcciones(chequera: ChequeraEstado): Observable<{
+    serie: ChequeraSerie | null;
+    suspension: PersonaSuspendido | null;
+  }> {
+    return combineLatest([
+      this.service.serie(chequera).pipe(
+        catchError(() => {
+          this.mensajeAccion.set({
+            tipo: 'error',
+            texto: 'No se pudieron cargar las observaciones de la chequera.',
+          });
+          return of<ChequeraSerie | null>(null);
+        }),
+      ),
+      this.service
+        .suspension(chequera.personaId, chequera.documentoId)
+        .pipe(catchError(() => of<PersonaSuspendido | null>(null))),
+    ]).pipe(map(([serie, suspension]) => ({ serie, suspension })));
   }
 
   private descargar(clave: string, pedido: () => Observable<Blob>, nombre: string): void {

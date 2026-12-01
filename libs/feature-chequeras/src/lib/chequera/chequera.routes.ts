@@ -48,7 +48,10 @@ export const chequeraRoutes: Route[] = [
   {
     // Estado de chequera: se reutiliza la pantalla ya implementada en externo-consulta.
     // Respeta sus restricciones: si el usuario no tiene asignaciones, no puede ver el estado.
+    // `data.acciones` habilita el panel de operador de sede (observaciones, suspensión,
+    // recalcular pagado); el portal externo monta la misma pantalla sin ese flag.
     path: 'estado',
+    data: { acciones: true },
     canActivate: [permisoGuard('chequeras.estado.consultar')],
     loadComponent: () =>
       import('@tesoreria/feature-externo-consulta').then((m) => m.ChequerasComponent),

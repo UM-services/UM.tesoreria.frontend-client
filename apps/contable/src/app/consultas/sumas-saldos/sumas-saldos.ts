@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { InputFechaComponent } from '@tesoreria/ui-layout';
 import { Ejercicio, EjerciciosService } from '../../ejercicios/ejercicios.service';
-import { fecha as formatearFecha, importe as formatearImporte, soloDia } from '../formato';
+import { fecha as formatearFecha, importe as formatearImporte, soloDia } from '@tesoreria/shared-api';
 import {
   SumasSaldosFila,
   SumasSaldosRequest,
@@ -186,7 +186,7 @@ export class SumasSaldosComponent implements OnInit {
     return (evento.target as HTMLInputElement).value;
   }
 
-  /** Formato compartido de las consultas contables (`../formato`). */
+  /** Formato compartido de las consultas contables (`shared-api`). */
   readonly importe = formatearImporte;
   readonly fecha = formatearFecha;
 }
