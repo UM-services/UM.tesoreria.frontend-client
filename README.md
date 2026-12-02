@@ -23,7 +23,7 @@ Este es un monorepo que contiene múltiples aplicaciones y librerías compartida
 
 - **compras** - Gestión de compras y proveedores (puerto 4201)
 - **pagos** - Gestión de facturas, órdenes de pago, anulaciones y costos de proveedores (puerto 4202)
-- **chequeras** - Gestión de chequeras, cobranzas, emisión, chequeras por persona/estado, pendientes y consultas (puerto 4203)
+- **chequeras** - Gestión de chequeras, cobranzas, emisión, chequeras por persona/estado, pendientes y consultas (puerto 4203); el dashboard y el menú lateral se derivan de `apps/chequeras/src/app/navigation.ts`
 - **administrador** - Gestión administrativa (puerto 4204)
 - **contable** - Módulo contable (puerto 4205)
 - **contratados** - Gestión de contratados (puerto 4206): contratos y cursos asignados, ajustes de canon, planilla mensual, facturación (carga, pendientes y excluidos) y envíos de acreditación Santander
@@ -318,7 +318,7 @@ Aplicaciones disponibles (todas vía `--build-arg APP=<nombre>`):
 
 Este proyecto sigue [Semantic Versioning](https://semver.org/).
 
-Versión actual: **0.65.0**
+Versión actual: **0.66.0**
 
 ## Licencia
 

@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.66.0] - 2026-12-02
+
+### Added
+
+- feat(chequeras): el **dashboard** de la app chequeras suma la tarjeta **Emisión** y deriva todas sus tarjetas, junto con el menú lateral, de `navigation.ts`; cada tarjeta se muestra si el usuario tiene permiso de al menos uno de los hijos del grupo. **Personas** queda como ítem suelto sin permiso.
+- feat(chequeras): la landing de **Emisión** (`/emision`) muestra una tarjeta por pantalla filtrada con `*uiPermisoAlguno` e incluye **Auditoría de envíos**, que antes no aparecía.
+
+### Changed
+
+- fix(chequeras): `emisionRoutes` protege la landing con `permisoAlgunoGuard` sobre los permisos de sus pantallas (`emision.individual`, `generacion.borradores`, `incompletas.consultar`, `envio.consultar`, `auditoria.consultar` y `proceso.consultar`); antes `permisoGuard('chequeras.emision.individual')` dejaba afuera a los operadores de generación, envío, auditoría o procesos aunque el menú les mostrara los ítems.
+- refactor(chequeras): `apps/chequeras/src/app/navigation.ts` centraliza `NAV_GROUPS`, `NAV_ITEMS_SUELTOS`, `permisosDeGrupo` y `construirMenu`, y `AppComponent` y `DashboardComponent` dejan de duplicar el menú y las listas de permisos. Los permisos de la tarjeta **Chequera** (`chequeras.modificar`, `chequeras.reemplazo.ejecutar` y `chequeras.reemplazo.deshacer`) y de **Consultas** (`chequeras.consultas.detalleCuotasBorrador`) se declaran como `permisosLanding` para conservar el acceso que daba el dashboard anterior.
+
+### Tests
+
+- test(chequeras): `dashboard.component.spec.ts` verifica que las tarjetas se derivan de `NAV_GROUPS`, que Emisión aparece con un permiso propio de sus pantallas, que Consultas acepta los permisos de morosidad, carrera, curso y deudores por período, que un grupo sin permisos de sus hijos se oculta y que el menú lateral coincide con el dashboard.
+
+### Requisitos
+
+- Sin cambios de backend ni de permisos: se reutilizan las claves existentes en `permisos.yaml`.
+
 ## [0.65.0] - 2026-12-02
 
 ### Added
