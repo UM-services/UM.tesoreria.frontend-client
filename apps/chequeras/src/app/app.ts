@@ -79,6 +79,11 @@ export class AppComponent {
           permiso: 'chequeras.envio.consultar',
         },
         {
+          label: 'Auditoría de envíos',
+          path: '/emision/auditoria',
+          permiso: 'chequeras.auditoria.consultar',
+        },
+        {
           label: 'Emitir y enviar por lote',
           path: '/emision/procesos',
           permiso: 'chequeras.proceso.consultar',

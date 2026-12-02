@@ -13,9 +13,11 @@ las pantallas de Chequera y Facturas viven en `@tesoreria/feature-chequeras` y
   preuniversitario), detrás de `permisoAlgunoGuard` con `chequeras.pendientes.grado` y
   `chequeras.pendientes.preuniversitario`.
 - `/consultas` (`consultasRoutes`): chequeras emitidas, registro de pagos, alumnos deudores,
-  morosidad mensual y global, chequeras de grado por carrera y por curso, bajas por carrera y
-  deudores por período. Cada ruta reutiliza el componente de `@tesoreria/feature-chequeras` y
-  exige su permiso `chequeras.consultas.*`.
+  morosidad mensual y global, chequeras de grado por carrera y por curso, bajas por carrera,
+  deudores por período y auditoría de envíos. Cada ruta reutiliza el componente de
+  `@tesoreria/feature-chequeras` y exige su permiso `chequeras.consultas.*`, salvo la
+  auditoría, que usa `chequeras.auditoria.consultar` y entra en el `permisoAlgunoGuard` de la
+  raíz de consultas.
 
 ## Running unit tests
 

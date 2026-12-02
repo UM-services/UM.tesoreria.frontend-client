@@ -24,6 +24,7 @@ export const sedeRoutes: Route[] = [
         'chequeras.consultas.emitidas',
         'chequeras.consultas.registroPagos',
         'chequeras.consultas.deudores',
+        'chequeras.auditoria.consultar',
       ]),
     ],
     loadChildren: () => import('./consultas/consultas.routes').then((m) => m.consultasRoutes),

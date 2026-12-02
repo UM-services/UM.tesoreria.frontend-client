@@ -75,6 +75,12 @@ export const consultasRoutes: Route[] = [
       import('@tesoreria/feature-chequeras').then((m) => m.DeudoresPeriodoComponent),
   },
   {
+    path: 'auditoria',
+    canActivate: [permisoGuard('chequeras.auditoria.consultar')],
+    loadComponent: () =>
+      import('@tesoreria/feature-chequeras').then((m) => m.AuditoriaEnvioComponent),
+  },
+  {
     path: '**',
     redirectTo: '',
   },
