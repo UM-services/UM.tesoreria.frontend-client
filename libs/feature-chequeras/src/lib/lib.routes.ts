@@ -6,6 +6,7 @@ export { emisionRoutes } from './emision/emision.routes';
 export { pendientesRoutes } from './pendientes/pendientes.routes';
 export { ChequerasEmitidasComponent } from './consultas/chequeras-emitidas/chequeras-emitidas';
 export { RegistroPagosComponent } from './consultas/registro-pagos/registro-pagos';
+export { AuditoriaEnvioComponent } from './emision/auditoria/auditoria';
 export { DeudoresComponent } from './consultas/deudores/deudores';
 export { MorosidadMensualComponent } from './consultas/morosidad-mensual/morosidad-mensual';
 export { MorosidadGlobalComponent } from './consultas/morosidad-global/morosidad-global';

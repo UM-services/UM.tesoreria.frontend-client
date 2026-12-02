@@ -456,6 +456,13 @@ export class EmisionIndividualComponent implements OnInit {
     if (!resultado) {
       return;
     }
+    // Ya se pidió el envío en esta pantalla: reenviar es deliberado (evita el doble clic).
+    if (
+      this.emailEnviado() &&
+      !window.confirm('Ya se pidió el envío de esta chequera. ¿Querés reenviarla igual?')
+    ) {
+      return;
+    }
     this.cargando.set(true);
     this.emailEnviado.set(null);
     this.entrega
@@ -463,7 +470,7 @@ export class EmisionIndividualComponent implements OnInit {
       .subscribe({
         next: () => {
           this.cargando.set(false);
-          this.emailEnviado.set('Correo enviado');
+          this.emailEnviado.set('Solicitud de envío en proceso. Si el correo no llega, podés reenviar.');
         },
         error: (error) => this.fallar(error),
       });

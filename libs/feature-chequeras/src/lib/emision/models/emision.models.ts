@@ -324,3 +324,13 @@ export interface ResultadoEmision {
   auditoriaId: string;
   avisos: AvisoEmision[];
 }
+
+/** Estado del ledger de envío después de pedir un (re)envío de la chequera. */
+export interface EnvioSolicitudResultado {
+  solicitudId: string;
+  chequeraId: number;
+  estado: string;
+  intentos: number;
+  ultimoError: string | null;
+  enviadoAt: string | null;
+}

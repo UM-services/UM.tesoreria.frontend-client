@@ -122,6 +122,11 @@ export class AppComponent {
           path: '/consultas/deudores-periodo',
           permiso: 'chequeras.consultas.deudoresPeriodo',
         },
+        {
+          label: 'Auditoría de envíos',
+          path: '/consultas/auditoria',
+          permiso: 'chequeras.auditoria.consultar',
+        },
       ],
     },
     {
