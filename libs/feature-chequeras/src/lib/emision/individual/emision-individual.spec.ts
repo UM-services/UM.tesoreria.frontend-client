@@ -6,7 +6,7 @@ import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmisionService } from '../data-access/emision.service';
 import { EntregaService } from '../data-access/entrega.service';
-import { BorradorChequera, BorradorCuota, ContextoEmision } from '../models/emision.models';
+import { BorradorChequera, BorradorCuota, ContextoEmision, ResultadoEmision } from '../models/emision.models';
 import { EmisionIndividualComponent } from './emision-individual';
 
 const contexto: ContextoEmision = {
@@ -166,6 +166,16 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
   );
   const crear = vi.fn(() => of(borrador));
   const contextoEmision = vi.fn(() => of(contexto));
+  const enviarCorreo = vi.fn(() =>
+    of({
+      solicitudId: '00000000-0000-0000-0000-000000000001',
+      chequeraId: 331541,
+      estado: 'PENDIENTE',
+      intentos: 0,
+      ultimoError: null,
+      enviadoAt: null,
+    }),
+  );
   let fixture: ComponentFixture<EmisionIndividualComponent>;
   let component: EmisionIndividualComponent;
 
@@ -174,6 +184,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     tiposChequeraDisenho.mockClear();
     crear.mockClear();
     contextoEmision.mockClear();
+    enviarCorreo.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [EmisionIndividualComponent],
@@ -189,7 +200,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
           contexto: contextoEmision,
           crear,
         } },
-        { provide: EntregaService, useValue: {} },
+        { provide: EntregaService, useValue: { enviarCorreo } },
         {
           provide: AuthService,
           useValue: { currentUserSignal: signal({ userId: 1, geograficaId: 1, sede: 'Sede Central' }) },
@@ -463,5 +474,55 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     expect(component.texto()).toBe('González, Manuel');
     expect(component.persona()?.personaId).toBe('49024730');
     expect(contextoEmision).toHaveBeenCalledWith(49024730, 1, 38);
+  });
+
+  describe('envío del correo', () => {
+    const resultado: ResultadoEmision = {
+      chequeraId: 331541,
+      facultadId: 15,
+      tipoChequeraId: 400,
+      chequeraSerieId: 1567,
+      alternativaId: 1,
+      numeroNuevo: true,
+      estabaPagada: false,
+      borradorEstado: 'EMITIDA',
+      auditoriaId: 'aud-1',
+      avisos: [],
+    };
+
+    it('manda el primer envío sin preguntar', () => {
+      const confirmar = vi.spyOn(window, 'confirm');
+      component.resultado.set(resultado);
+
+      component.enviarCorreo();
+
+      expect(confirmar).not.toHaveBeenCalled();
+      expect(enviarCorreo).toHaveBeenCalledTimes(1);
+      expect(enviarCorreo.mock.calls[0][0]).toEqual(resultado);
+      confirmar.mockRestore();
+    });
+
+    it('pide confirmación antes de reenviar y no manda si se cancela', () => {
+      const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      component.resultado.set(resultado);
+      component.emailEnviado.set('Solicitud de envío en proceso.');
+
+      component.enviarCorreo();
+
+      expect(confirmar).toHaveBeenCalledTimes(1);
+      expect(enviarCorreo).not.toHaveBeenCalled();
+      confirmar.mockRestore();
+    });
+
+    it('reenvía cuando el operador confirma', () => {
+      const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      component.resultado.set(resultado);
+      component.emailEnviado.set('Solicitud de envío en proceso.');
+
+      component.enviarCorreo();
+
+      expect(enviarCorreo).toHaveBeenCalledTimes(1);
+      confirmar.mockRestore();
+    });
   });
 });
