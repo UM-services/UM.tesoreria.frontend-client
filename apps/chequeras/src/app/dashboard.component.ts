@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { PermisoAlgunoDirective } from '@tesoreria/ui-layout';
+import { NAV_GROUPS, NAV_ITEMS_SUELTOS, permisosDeGrupo } from './navigation';
 
 /**
- * Dashboard del módulo Chequeras. Sólo expone accesos a secciones implementadas y
- * los filtra por permiso: no debe haber tarjetas de módulos inexistentes ni
- * placeholders que no naveguen.
+ * Dashboard del módulo Chequeras. Las tarjetas se derivan de `navigation.ts`, la
+ * misma fuente que alimenta el menú lateral, para que ambos no puedan desfasarse.
+ * Sólo hay accesos a secciones implementadas y filtrados por permiso.
  */
 @Component({
   selector: 'app-dashboard',
@@ -21,91 +22,36 @@ import { PermisoAlgunoDirective } from '@tesoreria/ui-layout';
       </header>
 
       <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <a
-          *uiPermisoAlguno="permisosCobranzas"
-          routerLink="/cobranzas"
-          class="um-card block transition hover:bg-um-surface"
-        >
-          <h2 class="text-lg font-semibold text-um-ink">Cobranzas</h2>
-          <p class="mt-1 text-sm text-um-muted">
-            Importación de rendiciones, generación de archivos, pago manual, bajas y consultas.
-          </p>
-          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
-        </a>
+        @for (acceso of accesos; track acceso.path) {
+          <a
+            *uiPermisoAlguno="acceso.permisos"
+            [routerLink]="acceso.path"
+            class="um-card block transition hover:bg-um-surface"
+          >
+            <h2 class="text-lg font-semibold text-um-ink">{{ acceso.label }}</h2>
+            <p class="mt-1 text-sm text-um-muted">{{ acceso.descripcion }}</p>
+            <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
+          </a>
+        }
 
-        <a
-          *uiPermisoAlguno="permisosChequera"
-          routerLink="/chequera"
-          class="um-card block transition hover:bg-um-surface"
-        >
-          <h2 class="text-lg font-semibold text-um-ink">Chequera</h2>
-          <p class="mt-1 text-sm text-um-muted">
-            Eliminación, reemplazo, emisión general y estado de chequeras.
-          </p>
-          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
-        </a>
-
-        <a
-          *uiPermisoAlguno="permisosPendientes"
-          routerLink="/pendientes"
-          class="um-card block transition hover:bg-um-surface"
-        >
-          <h2 class="text-lg font-semibold text-um-ink">Pendientes</h2>
-          <p class="mt-1 text-sm text-um-muted">
-            Alumnos de grado y preuniversitarios que todavía no tienen chequera.
-          </p>
-          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
-        </a>
-
-        <a
-          *uiPermisoAlguno="permisosConsultas"
-          routerLink="/consultas"
-          class="um-card block transition hover:bg-um-surface"
-        >
-          <h2 class="text-lg font-semibold text-um-ink">Consultas</h2>
-          <p class="mt-1 text-sm text-um-muted">
-            Planillas de cuotas, registro de pagos y alumnos deudores.
-          </p>
-          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
-        </a>
-
-        <a routerLink="/personas" class="um-card block transition hover:bg-um-surface">
-          <h2 class="text-lg font-semibold text-um-ink">Personas</h2>
-          <p class="mt-1 text-sm text-um-muted">
-            Consulta y administración de las personas del sistema.
-          </p>
-          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
-        </a>
+        @for (item of itemsSueltos; track item.path) {
+          <a [routerLink]="item.path" class="um-card block transition hover:bg-um-surface">
+            <h2 class="text-lg font-semibold text-um-ink">{{ item.label }}</h2>
+            <p class="mt-1 text-sm text-um-muted">{{ item.descripcion }}</p>
+            <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
+          </a>
+        }
       </div>
     </section>
   `,
 })
 export class DashboardComponent {
-  readonly permisosCobranzas = [
-    'chequeras.cobranzas.importar',
-    'chequeras.cobranzas.generar',
-    'chequeras.cobranzas.pagoManual',
-    'chequeras.cobranzas.baja',
-  ];
-  readonly permisosChequera = [
-    'chequeras.eliminar',
-    'chequeras.modificar',
-    'chequeras.reemplazo.consultar',
-    'chequeras.reemplazo.ejecutar',
-    'chequeras.reemplazo.deshacer',
-    'chequeras.consultas.emitidas',
-    'chequeras.estado.consultar',
-    'chequeras.porPersona.consultar',
-    'chequeras.estadoSinPersona.consultar',
-  ];
-  readonly permisosPendientes = [
-    'chequeras.pendientes.grado',
-    'chequeras.pendientes.preuniversitario',
-  ];
-  readonly permisosConsultas = [
-    'chequeras.consultas.detalleCuotas',
-    'chequeras.consultas.detalleCuotasBorrador',
-    'chequeras.consultas.registroPagos',
-    'chequeras.consultas.deudores',
-  ];
+  readonly accesos = NAV_GROUPS.map((grupo) => ({
+    label: grupo.label,
+    path: grupo.path,
+    descripcion: grupo.descripcion,
+    permisos: permisosDeGrupo(grupo),
+  }));
+
+  readonly itemsSueltos = NAV_ITEMS_SUELTOS;
 }
