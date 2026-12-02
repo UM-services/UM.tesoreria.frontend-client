@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.64.0] - 2026-12-02
+
+### Added
+
+- feat(chequeras): **Auditoría de envíos** (`/emision/auditoria` en la app chequeras y `/consultas/auditoria` en sede, permiso `chequeras.auditoria.consultar`): búsqueda por documento con lectivo opcional y, por chequera, estado del envío, destinatarios, último envío y línea de tiempo con los eventos del ledger de envío, los jobs masivos, las confirmaciones del sender y la copia de lo impreso; cada evento abre el detalle con las cuotas enviadas. Consume `POST /envio/chequera/auditoria` y `POST /envio/chequera/auditoria/reenviar`; la sede efectiva la acota el core según el usuario.
+- feat(chequeras): la auditoría permite **reenviar** una chequera desde la línea de tiempo, con confirmación previa que muestra los destinatarios; la acción sólo se muestra con `chequeras.envio.ejecutar`.
+- feat(chequeras): el reenvío de la emisión individual y de la auditoría pasa por el core (`POST /envio/chequera/reenvio`) en lugar de llamar directo al sender: el core reactiva la solicitud antes de publicar, así una chequera que ya figura enviada se puede reenviar. La descarga del PDF sigue saliendo de `tesoreria-sender`.
+- feat(sede): el grupo Consultas suma el ítem **Auditoría de envíos** (`/consultas/auditoria`, permiso `chequeras.auditoria.consultar`) y la clave entra en el `permisoAlgunoGuard` de la raíz de consultas.
+
+### Changed
+
+- feat(chequeras): la emisión individual pide confirmación antes de reenviar una chequera cuyo envío ya se solicitó en la pantalla (evita el doble clic), el botón pasa a «Reenviar por correo» y el aviso de resultado pasa a «Solicitud de envío en proceso», coherente con el circuito asincrónico del core.
+
+### Tests
+
+- test(chequeras): `entrega.service.spec.ts` verifica que el correo se pide al core y que el PDF se descarga del sender; `emision-individual.spec.ts` cubre el primer envío sin confirmación y el reenvío con confirmación aceptada o cancelada.
+
+### Requisitos
+
+- Core con `POST /api/tesoreria/core/envio/chequera/auditoria`, `POST /api/tesoreria/core/envio/chequera/auditoria/reenviar` y `POST /api/tesoreria/core/envio/chequera/reenvio`.
+- Permiso nuevo `chequeras.auditoria.consultar` en `permisos.yaml`; el reenvío reutiliza `chequeras.envio.ejecutar`.
+
 ## [0.63.1] - 2026-12-01
 
 ### Changed

@@ -743,7 +743,7 @@
       }
 
       @if (emailEnviado(); as enviado) {
-        <div class="um-alert um-alert-success mt-4">{{ enviado }}</div>
+        <div class="um-alert mt-4">{{ enviado }}</div>
       }
 
       <div class="mt-6 flex flex-wrap gap-3">
@@ -751,7 +751,7 @@
           Descargar PDF
         </button>
         <button type="button" class="um-btn-primary" [disabled]="cargando()" (click)="enviarCorreo()">
-          Enviar por correo
+          {{ emailEnviado() ? 'Reenviar por correo' : 'Enviar por correo' }}
         </button>
         <button type="button" class="um-link-btn" (click)="reiniciar()">Nueva emisión</button>
       </div>

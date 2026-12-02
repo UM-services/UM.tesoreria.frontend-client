@@ -1,0 +1,152 @@
+/**
+ * Auditoría de envíos por documento.
+ *
+ * Combina el ledger de envío (solicitud), los jobs masivos, las confirmaciones del sender y la
+ * copia de lo impreso (`chequera_c_impresion` / `chequera_d_impresion`). Los eventos son
+ * `ENVIO`, `IMPRESION` o `CONTROL` (marcas agrupadas por día).
+ */
+
+export type AuditoriaEventoTipo = 'ENVIO' | 'IMPRESION' | 'CONTROL';
+
+export interface AuditoriaCuota {
+  productoId: number | null;
+  alternativaId: number | null;
+  cuotaId: number | null;
+  titulo: string | null;
+  mes: number | null;
+  anio: number | null;
+  cuotas: number | null;
+  total: number | null;
+  vencimiento1: string | null;
+  importe1: number | null;
+  vencimiento2: string | null;
+  importe2: number | null;
+  vencimiento3: string | null;
+  importe3: number | null;
+}
+
+export interface AuditoriaEvento {
+  tipo: AuditoriaEventoTipo;
+  subtipo: string | null;
+  fecha: string | null;
+  fechaHasta: string | null;
+  estado: string | null;
+  origen: string | null;
+  jobId: number | null;
+  operador: string | null;
+  intentos: number | null;
+  mensaje: string | null;
+  cantidad: number | null;
+  referenciaId: number | null;
+  cuotas: AuditoriaCuota[];
+}
+
+export interface AuditoriaEnvio {
+  chequeraId: number;
+  facultadId: number;
+  tipoChequeraId: number;
+  chequeraSerieId: number;
+  lectivoId: number;
+  geograficaId: number | null;
+  tipoChequera: string | null;
+  personaNombre: string | null;
+  enviado: boolean;
+  estado: string;
+  ultimoEnvio: string | null;
+  destinatarios: string[];
+  eventos: AuditoriaEvento[];
+}
+
+export interface AuditoriaEnvioFiltro {
+  personaId: string;
+  documentoId?: number;
+  lectivoId?: number;
+}
+
+export interface ReenvioChequeraResponse {
+  solicitudId: string;
+  chequeraId: number;
+  estado: string;
+  intentos: number;
+  enviadoAt: string | null;
+}
+
+export function numeroChequera(envio: AuditoriaEnvio): string {
+  return `${envio.facultadId}/${envio.tipoChequeraId}/${envio.chequeraSerieId}`;
+}
+
+export function etiquetaEvento(tipo: AuditoriaEventoTipo): string {
+  switch (tipo) {
+    case 'ENVIO':
+      return 'Envío';
+    case 'IMPRESION':
+      return 'Impresión';
+    case 'CONTROL':
+      return 'Confirmación';
+  }
+}
+
+/**
+ * Detalle de la transición del ledger. Las tareas históricas del masivo no lo traen y muestran
+ * el rótulo genérico "Envío".
+ */
+export function etiquetaSubtipo(subtipo: string | null): string | null {
+  switch (subtipo) {
+    case 'SOLICITUD':
+      return 'Solicitud';
+    case 'REENVIO':
+      return 'Reenvío';
+    case 'ENVIADO':
+      return 'Enviado';
+    case 'FALLIDO':
+      return 'Fallido';
+    case 'OMITIDO':
+      return 'Omitido';
+    default:
+      return null;
+  }
+}
+
+export function etiquetaEstado(estado: string | null): string {
+  switch (estado) {
+    case 'ENVIADA':
+      return 'Enviada';
+    case 'PENDIENTE':
+      return 'Pendiente';
+    case 'EN_PROCESO':
+      return 'En proceso';
+    case 'FALLIDA':
+    case 'FALLIDO':
+      return 'Fallida';
+    case 'ERROR_SMTP':
+      return 'Error SMTP';
+    case 'OMITIDA':
+    case 'SIN_CORREOS':
+    case 'SIN_CUOTAS':
+    case 'RETENIDA':
+      return 'Omitida';
+    case 'ENVIADO':
+      return 'Enviada';
+    case 'ENCOLADA':
+      return 'Encolada';
+    default:
+      return estado ?? '—';
+  }
+}
+
+export function esEstadoConProblema(estado: string | null): boolean {
+  return estado === 'FALLIDA' || estado === 'FALLIDO' || estado === 'ERROR_SMTP';
+}
+
+export function etiquetaOrigen(origen: string | null): string {
+  switch (origen) {
+    case 'JOB':
+      return 'Masivo';
+    case 'SHIM':
+      return 'Individual (legacy)';
+    case 'MANUAL':
+      return 'Manual';
+    default:
+      return origen ?? '—';
+  }
+}
