@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.65.0] - 2026-12-02
+
+### Added
+
+- feat(chequeras): la **Auditoría de envíos** suma el campo de **documento exacto** con `<ui-persona-exacta>` junto al buscador por apellido y nombre (`<ui-buscador-persona>`); los dos caminos convergen en `elegirPersona` y la consulta envía `documentoId` sólo mientras el documento en pantalla siga siendo el de la persona elegida. El documento tipeado a mano se valida como numérico antes de buscar.
+- feat(chequeras): cada chequera de la auditoría muestra **facultad**, **tipo de chequera** y **lectivo por nombre** (`facultadNombre`, `lectivoNombre`), con reserva al identificador cuando el core no devuelve el nombre, en lugar del `lectivoId` y el tipo crudos.
+- feat(chequeras): el **reenvío** desde la auditoría sigue el estado de la solicitud por polling cada 5 s, con tope de 2 minutos. Al llegar a un estado terminal (enviado, fallido u omitido por sin correos, sin cuotas o retenida) muestra el resultado por chequera; si se agota el tope avisa que sigue en proceso. Los avisos distinguen éxito, advertencia y error, el de éxito se oculta a los 6 s y el polling se cancela al cambiar el documento, el lectivo o la búsqueda.
+- feat(ui-layout): `ui-persona-exacta` expone `documento` como `model` (`[(documento)]`), así la pantalla conoce lo tipeado antes de que el `blur` resuelva la persona; el widget sigue siendo el dueño de la búsqueda exacta.
+
+### Changed
+
+- refactor(chequeras): `AuditoriaEnvio` incorpora `facultadNombre`, `lectivoNombre` y `solicitudEstado`; `estadoVisible` prioriza la solicitud en curso sobre el flag histórico `serie.enviado`, y `esEstadoTerminalSolicitud` centraliza el cierre del polling.
+
+### Tests
+
+- test(chequeras): `auditoria.spec.ts` cubre los widgets de documento y apellido/nombre, el lectivo del catálogo, la búsqueda por persona y por documento tipeado, la visualización de facultad, tipo y lectivo, el polling con éxito, fallo y tope de tiempo, y la cancelación al iniciar otra búsqueda.
+- test(ui-layout): `persona-exacta.spec.ts` cubre la emisión de `documentoChange` mientras se tipea y la recepción de un documento desde la pantalla sin disparar el `GET`.
+
+### Requisitos
+
+- Core con la auditoría de envíos devolviendo `facultadNombre`, `lectivoNombre` y `solicitudEstado`; se reutilizan `POST /api/tesoreria/core/envio/chequera/auditoria` y `/auditoria/reenviar` de 0.64.0.
+
 ## [0.64.0] - 2026-12-02
 
 ### Added

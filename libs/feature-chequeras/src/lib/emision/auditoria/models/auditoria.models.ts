@@ -44,17 +44,26 @@ export interface AuditoriaEvento {
 export interface AuditoriaEnvio {
   chequeraId: number;
   facultadId: number;
+  facultadNombre: string | null;
   tipoChequeraId: number;
   chequeraSerieId: number;
   lectivoId: number;
+  lectivoNombre: string | null;
   geograficaId: number | null;
   tipoChequera: string | null;
   personaNombre: string | null;
   enviado: boolean;
   estado: string;
+  solicitudEstado: string | null;
   ultimoEnvio: string | null;
   destinatarios: string[];
   eventos: AuditoriaEvento[];
+}
+
+/** Aviso por chequera: el texto y la severidad con la que se pinta. */
+export interface AvisoChequera {
+  texto: string;
+  tipo: 'ok' | 'warn' | 'error';
 }
 
 export interface AuditoriaEnvioFiltro {
@@ -73,6 +82,44 @@ export interface ReenvioChequeraResponse {
 
 export function numeroChequera(envio: AuditoriaEnvio): string {
   return `${envio.facultadId}/${envio.tipoChequeraId}/${envio.chequeraSerieId}`;
+}
+
+export function nombreFacultad(envio: AuditoriaEnvio): string {
+  return envio.facultadNombre ?? `Facultad ${envio.facultadId}`;
+}
+
+export function nombreTipoChequera(envio: AuditoriaEnvio): string {
+  return envio.tipoChequera ?? `Tipo ${envio.tipoChequeraId}`;
+}
+
+export function nombreLectivo(envio: AuditoriaEnvio): string {
+  return envio.lectivoNombre ?? `Lectivo ${envio.lectivoId}`;
+}
+
+/**
+ * Estado que se muestra en el badge: mientras un reenvío está en curso la solicitud manda,
+ * porque `estado` prioriza el flag histórico `serie.enviado` y seguiría diciendo «Enviada».
+ */
+export function estadoVisible(envio: AuditoriaEnvio): string {
+  if (envio.solicitudEstado === 'PENDIENTE') {
+    return 'PENDIENTE';
+  }
+  if (envio.solicitudEstado === 'ENVIANDO') {
+    return 'EN_PROCESO';
+  }
+  return envio.estado;
+}
+
+/** Estados de la solicitud que cierran el polling de un reenvío. */
+export function esEstadoTerminalSolicitud(estado: string | null): boolean {
+  return (
+    estado === 'ENVIADO' ||
+    estado === 'FALLIDO' ||
+    estado === 'OMITIDA' ||
+    estado === 'SIN_CORREOS' ||
+    estado === 'SIN_CUOTAS' ||
+    estado === 'RETENIDA'
+  );
 }
 
 export function etiquetaEvento(tipo: AuditoriaEventoTipo): string {

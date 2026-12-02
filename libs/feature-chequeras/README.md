@@ -70,11 +70,13 @@ posterior).
 - Pantallas Emisión: `/emision` (home), `/emision/individual[/:borradorId]`,
   `/emision/borradores` y `/emision/auditoria`.
 - **Auditoría de envíos:** `/emision/auditoria` (y `/consultas/auditoria` en la app Sede)
-  busca por documento con lectivo opcional y muestra, por chequera, estado, destinatarios,
-  último envío y la línea de tiempo con los eventos del ledger, los jobs masivos, las
-  confirmaciones del sender y la copia impresa, con el detalle de cuotas por evento. El
-  reenvío se confirma mostrando los destinatarios y sólo aparece con
-  `chequeras.envio.ejecutar`; la sede efectiva la acota el core.
+  busca por documento exacto (`<ui-persona-exacta>`) o por apellido y nombre
+  (`<ui-buscador-persona`) con lectivo opcional y muestra, por chequera, facultad, tipo de
+  chequera, lectivo, estado, destinatarios, último envío y la línea de tiempo con los eventos
+  del ledger, los jobs masivos, las confirmaciones del sender y la copia impresa, con el
+  detalle de cuotas por evento. El reenvío se confirma mostrando los destinatarios y sólo
+  aparece con `chequeras.envio.ejecutar`; su estado se sigue por polling hasta el resultado
+  (enviado, fallido u omitido) y se avisa por chequera. La sede efectiva la acota el core.
 - **Control de envíos:** `/emision/bandeja` muestra, por unidad académica y sede, cuántas
   chequeras se enviaron y cuántas quedan pendientes (con fallidas y omitidas por motivo) y el
   detalle paginado por chequera. Consume
