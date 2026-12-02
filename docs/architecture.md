@@ -299,13 +299,13 @@ asignación efectiva se hace en la pantalla de Usuarios.
     flowchart TD
     ChequerasApp["Chequeras App"] --> AppRoutes["Rutas de la App"]
     AppRoutes --> Login["Login Component<br/>@tesoreria/ui-auth"]
-    AppRoutes --> Dashboard["Dashboard Component<br/>accesos filtrados por permiso"]
+    AppRoutes --> Dashboard["Dashboard Component<br/>tarjetas y menú desde navigation.ts<br/>accesos filtrados por permiso"]
     AppRoutes --> Personas["Personas Component<br/>@tesoreria/feature-personas"]
     AppRoutes --> Cobranzas["cobranzaRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
     AppRoutes --> Chequera["chequeraAdminRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
     AppRoutes --> Pendientes["pendientesRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
     AppRoutes --> Consultas["consultaRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
-    AppRoutes --> Emision["emisionRoutes<br/>@tesoreria/feature-chequeras<br/>permisoGuard"]
+    AppRoutes --> Emision["emisionRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
 
     Cobranzas --> CobranzasHome["CobranzasHome Component<br/>chequeras.cobranzas.*"]
     Cobranzas --> Importar["ImportarLista e ImportarProceso<br/>chequeras.cobranzas.importar"]
@@ -338,7 +338,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Pendientes --> PendientesGrado["PendientesGrado Component<br/>chequeras.pendientes.grado"]
     Pendientes --> PendientesPre["PendientesPreuniversitario Component<br/>chequeras.pendientes.preuniversitario"]
 
-    Emision --> EmisionHome["EmisionHome Component<br/>chequeras.emision.individual"]
+    Emision --> EmisionHome["EmisionHome Component<br/>tarjetas por permiso<br/>chequeras.emision.individual,<br/>generacion.borradores,<br/>incompletas.consultar, envio.consultar,<br/>auditoria.consultar y proceso.consultar"]
     Emision --> EmisionIndividual["EmisionIndividual Component<br/>wizard de 4 pasos<br/>chequeras.emision.individual"]
     Emision --> Borradores["BorradoresPendientes Component<br/>chequeras.emision.individual"]
     Emision --> Incompletas["IncompletasComponent<br/>chequeras.incompletas.consultar"]
