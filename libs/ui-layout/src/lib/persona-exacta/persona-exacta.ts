@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  model,
   output,
   signal,
 } from '@angular/core';
@@ -43,7 +44,12 @@ export class PersonaExactaComponent {
   /** Persona encontrada por documento. */
   readonly seleccionada = output<PersonaBusqueda>();
 
-  readonly documento = signal('');
+  /**
+   * Documento en doble vía: permite que la pantalla conozca lo tipeado antes de que el
+   * `blur` resuelva la persona (p. ej. para el botón «Buscar»). El widget sigue siendo el
+   * dueño de la búsqueda exacta.
+   */
+  readonly documento = model('');
   readonly buscando = signal(false);
   readonly error = signal<string | null>(null);
 

@@ -199,6 +199,12 @@ export class EmisionIndividualComponent implements OnInit {
     // El legacy precarga el combo con el arancel de la chequera al seleccionar la fila
     // (frmImpChequera:1040): sin esto el paso 2 arranca sin arancel y la emisión falla.
     this.arancelTipoId.set(serie.arancelTipoId ?? null);
+    // La beca también es un atributo de la serie y el legacy la precarga al seleccionar la
+    // chequera (frmImpChequera:1023). Sin esto el borrador nace con beca 0 y las cuotas
+    // pendientes se muestran a precio completo.
+    this.becaPorcentaje.set(Number((serie.becaPorcentaje ?? 0) * 100));
+    this.becaResolucion.set(serie.becaResolucion ?? '');
+    this.becaFecha.set(fechaCorta(serie.becaFecha) || hoy());
     this.crearBorrador(serie.facultadId, serie.tipoChequeraId, serie.chequeraSerieId);
   }
 
@@ -456,6 +462,13 @@ export class EmisionIndividualComponent implements OnInit {
     if (!resultado) {
       return;
     }
+    // Ya se pidió el envío en esta pantalla: reenviar es deliberado (evita el doble clic).
+    if (
+      this.emailEnviado() &&
+      !window.confirm('Ya se pidió el envío de esta chequera. ¿Querés reenviarla igual?')
+    ) {
+      return;
+    }
     this.cargando.set(true);
     this.emailEnviado.set(null);
     this.entrega
@@ -463,7 +476,7 @@ export class EmisionIndividualComponent implements OnInit {
       .subscribe({
         next: () => {
           this.cargando.set(false);
-          this.emailEnviado.set('Correo enviado');
+          this.emailEnviado.set('Solicitud de envío en proceso. Si el correo no llega, podés reenviar.');
         },
         error: (error) => this.fallar(error),
       });

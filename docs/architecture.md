@@ -299,13 +299,13 @@ asignación efectiva se hace en la pantalla de Usuarios.
     flowchart TD
     ChequerasApp["Chequeras App"] --> AppRoutes["Rutas de la App"]
     AppRoutes --> Login["Login Component<br/>@tesoreria/ui-auth"]
-    AppRoutes --> Dashboard["Dashboard Component<br/>accesos filtrados por permiso"]
+    AppRoutes --> Dashboard["Dashboard Component<br/>tarjetas y menú desde navigation.ts<br/>accesos filtrados por permiso"]
     AppRoutes --> Personas["Personas Component<br/>@tesoreria/feature-personas"]
     AppRoutes --> Cobranzas["cobranzaRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
     AppRoutes --> Chequera["chequeraAdminRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
     AppRoutes --> Pendientes["pendientesRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
     AppRoutes --> Consultas["consultaRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
-    AppRoutes --> Emision["emisionRoutes<br/>@tesoreria/feature-chequeras<br/>permisoGuard"]
+    AppRoutes --> Emision["emisionRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
 
     Cobranzas --> CobranzasHome["CobranzasHome Component<br/>chequeras.cobranzas.*"]
     Cobranzas --> Importar["ImportarLista e ImportarProceso<br/>chequeras.cobranzas.importar"]
@@ -338,11 +338,12 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Pendientes --> PendientesGrado["PendientesGrado Component<br/>chequeras.pendientes.grado"]
     Pendientes --> PendientesPre["PendientesPreuniversitario Component<br/>chequeras.pendientes.preuniversitario"]
 
-    Emision --> EmisionHome["EmisionHome Component<br/>chequeras.emision.individual"]
+    Emision --> EmisionHome["EmisionHome Component<br/>tarjetas por permiso<br/>chequeras.emision.individual,<br/>generacion.borradores,<br/>incompletas.consultar, envio.consultar,<br/>auditoria.consultar y proceso.consultar"]
     Emision --> EmisionIndividual["EmisionIndividual Component<br/>wizard de 4 pasos<br/>chequeras.emision.individual"]
     Emision --> Borradores["BorradoresPendientes Component<br/>chequeras.emision.individual"]
     Emision --> Incompletas["IncompletasComponent<br/>chequeras.incompletas.consultar"]
     Emision --> Bandeja["BandejaEnvio Component<br/>control de envíos<br/>chequeras.envio.consultar"]
+    Emision --> Auditoria["AuditoriaEnvio Component<br/>auditoría de envíos<br/>chequeras.auditoria.consultar"]
     Emision --> Procesos["ProcesosComponent<br/>emitir y enviar por lote<br/>chequeras.proceso.consultar"]
 
     Importar --> CobranzaAPI["Fachada de cobranzas del core<br/>/cobranza/importacion"]
@@ -355,7 +356,8 @@ asignación efectiva se hace en la pantalla de Usuarios.
     PagoManual --> BuscadorPersona["BuscadorPersona Component<br/>@tesoreria/ui-layout"]
     Baja --> BuscadorPersona
     EmisionIndividual --> EmisionAPI["core: /emision/chequera<br/>borradores, contexto, cuotas,<br/>beca y emisión; /domicilio<br/>GET unique y PUT para los mails"]
-    EmisionIndividual --> EntregaAPI["tesoreria-sender:<br/>PDF y correo de la chequera<br/>PDF del borrador (BORRADOR)"]
+    EmisionIndividual --> EntregaAPI["tesoreria-sender:<br/>PDF de la chequera<br/>PDF del borrador (BORRADOR)"]
+    EmisionIndividual --> ReenvioAPI["core: /envio/chequera/reenvio<br/>solicitud y reenvío de correo<br/>(reactiva el ledger de envío)"]
     Borradores --> EmisionAPI
     Borradores --> EntregaAPI
     Incompletas --> IncompletasAPI["core: /emision/chequera/incompletas<br/>padrón y job de dos etapas<br/>(borradores y emisión)"]
@@ -363,6 +365,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Procesos --> ProcesosAPI["core: /proceso/chequera<br/>procesos, pendientes, historial,<br/>cancelar y reanudar"]
     Procesos --> EmisionAPI
     Bandeja --> BandejaAPI["core: /envio/chequera/bandeja<br/>resumen e items (POST)"]
+    Auditoria --> AuditoriaAPI["core: /envio/chequera/auditoria<br/>consulta (POST) y reenvío"]
     RegistroPagos --> PagosReport["report: /chequeras/planilla/pagos"]
     Deudores --> DeudoresAPI["core: /persona/deudores/detalle"]
     MorosidadMensual --> ConsultasAPI["core: /consultas/morosidad y<br/>/consultas/chequeras y /consultas/deudores"]

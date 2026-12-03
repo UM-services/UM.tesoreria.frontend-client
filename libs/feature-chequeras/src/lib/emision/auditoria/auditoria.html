@@ -1,0 +1,214 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Chequeras / Emisión</p>
+    <h1 class="um-page-title">Auditoría de envíos</h1>
+    <p class="um-page-desc">
+      Historial de envíos e impresiones de las chequeras de un documento: qué se envió, cuándo, por
+      qué circuito y con qué resultado. La copia de lo enviado es la que quedó impresa al emitir.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <ui-persona-exacta
+        label="Documento"
+        inputId="auditoriaDocumento"
+        [persona]="personaSeleccionada()"
+        [documento]="documento()"
+        (documentoChange)="cambiarDocumento($event)"
+        (seleccionada)="elegirPersona($event)"
+      />
+      <ui-buscador-persona
+        label="Apellido y nombre"
+        inputId="auditoriaPersona"
+        [(texto)]="texto"
+        (seleccionada)="elegirPersona($event)"
+      />
+      <div>
+        <label class="um-label" for="auditoriaLectivo">Lectivo</label>
+        <select
+          id="auditoriaLectivo"
+          class="um-input mt-1"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          <option value="">Todos</option>
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex items-end">
+        <button type="button" class="um-btn-primary" [disabled]="cargando()" (click)="buscar()">
+          {{ cargando() ? 'Buscando…' : 'Buscar' }}
+        </button>
+      </div>
+    </div>
+
+    @if (error(); as aviso) {
+      <p class="um-alert um-alert-error mt-4" role="alert">{{ aviso }}</p>
+    }
+  </div>
+
+  @if (documentoAplicado() && !cargando() && !hayResultados() && !error()) {
+    <div class="um-card mt-6">
+      <p class="text-sm text-um-muted">
+        El documento {{ documentoAplicado() }} no tiene chequeras registradas.
+      </p>
+    </div>
+  }
+
+  <div class="mt-6 space-y-4">
+    @for (envio of resultados(); track envio.chequeraId) {
+      <article class="um-card">
+        <header class="flex flex-wrap items-start justify-between gap-4">
+          <div class="min-w-0">
+            <h2 class="text-lg font-semibold text-um-ink">Chequera {{ numero(envio) }}</h2>
+            <p class="text-sm text-um-muted">
+              {{ facultad(envio) }} · {{ tipoChequera(envio) }}
+            </p>
+            <p class="text-sm text-um-muted">
+              {{ lectivo(envio) }} · {{ envio.personaNombre ?? documentoAplicado() }}
+            </p>
+            <p class="text-sm text-um-muted">
+              Destinatarios:
+              {{ envio.destinatarios.length ? envio.destinatarios.join(', ') : 'sin correo registrado' }}
+            </p>
+          </div>
+          <div class="flex flex-col items-end gap-2">
+            <span [class]="'um-badge ' + claseEstado(estado(envio))">
+              {{ etiquetaDeEstado(estado(envio)) }}
+            </span>
+            <span class="text-xs text-um-muted">
+              Último envío:
+              {{ envio.ultimoEnvio ? (envio.ultimoEnvio | umFecha) : 'sin registro' }}
+            </span>
+            @if (puedeReenviar()) {
+              <button
+                type="button"
+                class="um-btn-secondary"
+                [disabled]="reenviando().has(envio.chequeraId)"
+                (click)="reenviar(envio)"
+              >
+                {{ reenviando().has(envio.chequeraId) ? 'Reenviando…' : 'Reenviar' }}
+              </button>
+            }
+          </div>
+        </header>
+
+        @if (mensajes()[envio.chequeraId]; as aviso) {
+          <p
+            [class]="claseAviso(aviso) + ' mt-3'"
+            [attr.role]="aviso.tipo === 'error' ? 'alert' : 'status'"
+          >
+            {{ aviso.texto }}
+          </p>
+        }
+
+        <div class="mt-4 overflow-x-auto">
+          <table class="um-table w-full text-sm">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Evento</th>
+                <th>Estado</th>
+                <th>Origen</th>
+                <th>Operador</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (evento of envio.eventos; track $index) {
+                <tr>
+                  <td class="whitespace-nowrap">{{ evento.fecha | umFecha }}</td>
+                  <td>{{ etiquetaDeEvento(evento) }}</td>
+                  <td>
+                    @if (evento.tipo === 'CONTROL') {
+                      {{ evento.cantidad }} marca(s)
+                    } @else {
+                      {{ etiquetaDeEstado(evento.estado) }}
+                    }
+                  </td>
+                  <td>
+                    {{ evento.tipo === 'IMPRESION' || evento.tipo === 'CONTROL' ? '—' : etiquetaDeOrigen(evento.origen) }}
+                  </td>
+                  <td>{{ evento.operador ?? '—' }}</td>
+                  <td class="max-w-[24rem]">
+                    @if (evento.tipo === 'IMPRESION' && evento.cuotas.length) {
+                      <button type="button" class="um-link-btn" (click)="verDetalle(envio, evento)">
+                        Ver copia ({{ evento.cuotas.length }} cuota(s))
+                      </button>
+                    } @else if (evento.tipo === 'IMPRESION' && evento.referenciaId !== null) {
+                      <span class="text-um-muted">Copia sin detalle</span>
+                    } @else if (evento.mensaje) {
+                      <span class="text-um-muted">{{ evento.mensaje }}</span>
+                    } @else {
+                      <span class="text-um-muted">—</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="text-um-muted">Sin eventos registrados.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    }
+  </div>
+
+  @if (detalle(); as evento) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      tabindex="-1"
+      (click)="cerrarDetalle()"
+      (keydown.escape)="cerrarDetalle()"
+    >
+      <div
+        class="max-h-[85vh] w-full max-w-3xl overflow-auto rounded-lg bg-white p-6 shadow-xl"
+        role="dialog"
+        aria-modal="true"
+        tabindex="-1"
+        (click)="$event.stopPropagation()"
+        (keydown)="$event.stopPropagation()"
+      >
+        <header class="flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold text-um-ink">
+              Copia de lo enviado · chequera {{ detalleChequera() }}
+            </h2>
+            <p class="text-sm text-um-muted">
+              {{ evento.fecha | umFecha }} · {{ evento.operador ?? 'sin operador' }}
+            </p>
+          </div>
+          <button type="button" class="um-btn-secondary" (click)="cerrarDetalle()">Cerrar</button>
+        </header>
+
+        <table class="um-table mt-4 w-full text-sm">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Cuota</th>
+              <th>Período</th>
+              <th>1º vencimiento</th>
+              <th>Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cuota of evento.cuotas; track $index) {
+              <tr>
+                <td>{{ cuota.titulo ?? ('Producto ' + (cuota.productoId ?? '—')) }}</td>
+                <td>{{ cuota.cuotaId ?? '—' }} / {{ cuota.cuotas ?? '—' }}</td>
+                <td>{{ cuota.mes ?? '—' }}/{{ cuota.anio ?? '—' }}</td>
+                <td class="whitespace-nowrap">{{ cuota.vencimiento1 | umFecha }}</td>
+                <td>{{ cuota.importe1 | number: '1.0-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</section>

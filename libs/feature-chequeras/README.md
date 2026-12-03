@@ -5,7 +5,8 @@ de importados, generación de archivos, pago manual y baja de chequera), **Chequ
 (eliminación, reemplazo, emitidas, estado, por persona y estado sin persona), **Pendientes**
 (alumnos de grado y preuniversitarios sin chequera), **Consultas** (planillas de cuotas,
 pagos, deudores, morosidad y chequeras por carrera/curso) y **Emisión** (emisión individual de
-chequeras con borradores pendientes, envío, control de envíos y entrega posterior).
+chequeras con borradores pendientes, envío, control de envíos, auditoría de envíos y entrega
+posterior).
 
 - Rutas: `cobranzaRoutes` (`/cobranzas/**`), `chequeraRoutes` (`/chequera/**` de la app Sede),
   `chequeraAdminRoutes` (`/chequera/**` de la app chequeras), `pendientesRoutes`
@@ -29,8 +30,11 @@ chequeras con borradores pendientes, envío, control de envíos y entrega poster
 - Backend Pendientes: `GET /persona/pendientes/grado/{facultadId}/{lectivoId}/{geograficaId}/{curso}`
   y `GET /persona/pendientes/preuniversitario/{facultadId}/{lectivoId}/{geograficaId}`.
 - Backend Emisión: borradores, contexto, catálogos de diseño, cuotas, beca y emisión en
-  `/api/tesoreria/core/emision/chequera/**`; la entrega (PDF y correo) va a
-  `/api/tesoreria/sender/chequera/**` en `tesoreria-sender`.
+  `/api/tesoreria/core/emision/chequera/**`; el envío y el reenvío de correo se piden al core
+  (`POST /api/tesoreria/core/envio/chequera/reenvio`, que reactiva la solicitud en el ledger) y
+  la auditoría usa `POST /api/tesoreria/core/envio/chequera/auditoria` y
+  `/auditoria/reenviar`; la descarga del PDF va a `/api/tesoreria/sender/chequera/**` en
+  `tesoreria-sender`.
 - Permisos Cobranzas: `chequeras.cobranzas.importar`, `chequeras.cobranzas.generar`,
   `chequeras.cobranzas.pagoManual` y `chequeras.cobranzas.baja`. La home autoriza con
   `permisoAlgunoGuard` (al menos una clave).
@@ -46,8 +50,10 @@ chequeras con borradores pendientes, envío, control de envíos y entrega poster
   `bajasCarrera`, `porCurso` y `deudoresPeriodo`.
 - Permisos Emisión: `chequeras.emision.individual` (home, individual y borradores),
   `chequeras.generacion.borradores`, `chequeras.incompletas.consultar`,
-  `chequeras.envio.consultar` (envío y control de envíos) y `chequeras.proceso.consultar`
-  («Emitir y enviar por lote»); cada ruta lo exige con `permisoGuard`.
+  `chequeras.envio.consultar` (envío y control de envíos), `chequeras.auditoria.consultar`
+  (auditoría de envíos) y `chequeras.proceso.consultar` («Emitir y enviar por lote»); cada
+  ruta lo exige con `permisoGuard`. El reenvío desde la auditoría usa
+  `chequeras.envio.ejecutar`.
 - Pantallas Cobranzas: `/cobranzas` (home), `/cobranzas/importar[/:canal]`,
   `/cobranzas/importaciones`, `/cobranzas/generar[/:canal]`, `/cobranzas/pago-manual` y
   `/cobranzas/baja`.
@@ -61,8 +67,16 @@ chequeras con borradores pendientes, envío, control de envíos y entrega poster
   `/consultas/registro-pagos`, `/consultas/deudores`, `/consultas/morosidad-mensual`,
   `/consultas/morosidad-global`, `/consultas/grado-carrera`, `/consultas/bajas-carrera`,
   `/consultas/grado-curso`, `/consultas/chequeras-emitidas` y `/consultas/deudores-periodo`.
-- Pantallas Emisión: `/emision` (home), `/emision/individual[/:borradorId]` y
-  `/emision/borradores`.
+- Pantallas Emisión: `/emision` (home), `/emision/individual[/:borradorId]`,
+  `/emision/borradores` y `/emision/auditoria`.
+- **Auditoría de envíos:** `/emision/auditoria` (y `/consultas/auditoria` en la app Sede)
+  busca por documento exacto (`<ui-persona-exacta>`) o por apellido y nombre
+  (`<ui-buscador-persona`) con lectivo opcional y muestra, por chequera, facultad, tipo de
+  chequera, lectivo, estado, destinatarios, último envío y la línea de tiempo con los eventos
+  del ledger, los jobs masivos, las confirmaciones del sender y la copia impresa, con el
+  detalle de cuotas por evento. El reenvío se confirma mostrando los destinatarios y sólo
+  aparece con `chequeras.envio.ejecutar`; su estado se sigue por polling hasta el resultado
+  (enviado, fallido u omitido) y se avisa por chequera. La sede efectiva la acota el core.
 - **Control de envíos:** `/emision/bandeja` muestra, por unidad académica y sede, cuántas
   chequeras se enviaron y cuántas quedan pendientes (con fallidas y omitidas por motivo) y el
   detalle paginado por chequera. Consume

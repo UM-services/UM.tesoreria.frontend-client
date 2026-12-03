@@ -140,6 +140,9 @@ export interface SerieEmision {
   arancelTipoDescripcion: string | null;
   alternativaId: number | null;
   cursoId: number | null;
+  becaPorcentaje: number | null;
+  becaResolucion: string | null;
+  becaFecha: string | null;
   fecha: string | null;
   ultimoEnvio: string | null;
   enviado: number | null;
@@ -323,4 +326,14 @@ export interface ResultadoEmision {
   borradorEstado: string;
   auditoriaId: string;
   avisos: AvisoEmision[];
+}
+
+/** Estado del ledger de envío después de pedir un (re)envío de la chequera. */
+export interface EnvioSolicitudResultado {
+  solicitudId: string;
+  chequeraId: number;
+  estado: string;
+  intentos: number;
+  ultimoError: string | null;
+  enviadoAt: string | null;
 }

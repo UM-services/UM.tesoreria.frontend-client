@@ -1,9 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PersonaBusqueda } from '../buscador-persona/persona-busqueda';
 import { PersonaExactaComponent } from './persona-exacta';
+
+@Component({
+  standalone: true,
+  imports: [PersonaExactaComponent],
+  template: `<ui-persona-exacta [(documento)]="documento" />`,
+})
+class HostDocumentoComponent {
+  readonly documento = signal('');
+}
 
 const FILA_COMPLETA = {
   uniqueId: 28974,
@@ -192,6 +202,28 @@ describe('PersonaExactaComponent', () => {
     expect(entrada(fixture).value).toBe('49024730');
 
     salir(fixture);
+    expect(http.match(() => true).length).toBe(0);
+  });
+
+  it('emite documentoChange mientras se tipea, antes de resolver la persona', () => {
+    const hostFixture = TestBed.createComponent(HostDocumentoComponent);
+    http = TestBed.inject(HttpTestingController);
+    hostFixture.detectChanges();
+
+    const input = hostFixture.nativeElement.querySelector('input') as HTMLInputElement;
+    input.value = '3551';
+    input.dispatchEvent(new Event('input'));
+    hostFixture.detectChanges();
+
+    expect(hostFixture.componentInstance.documento()).toBe('3551');
+  });
+
+  it('refleja el documento escrito desde la pantalla sin disparar el GET', () => {
+    crear();
+    fixture.componentRef.setInput('documento', '30123456');
+    fixture.detectChanges();
+
+    expect(entrada(fixture).value).toBe('30123456');
     expect(http.match(() => true).length).toBe(0);
   });
 });

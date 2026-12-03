@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { API_URL } from '@tesoreria/shared-api';
 import { Observable } from 'rxjs';
 import { descargarBlob } from '../../cobranzas/shared/descarga-archivo';
-import { ResultadoEmision } from '../models/emision.models';
+import { EnvioSolicitudResultado, ResultadoEmision } from '../models/emision.models';
 
 /**
  * Entrega posterior de una chequera ya emitida: PDF y correo.
@@ -36,15 +36,22 @@ export class EntregaService {
     });
   }
 
+  /**
+   * Envía el correo de la chequera a través del core (ledger) y no directo al sender.
+   *
+   * <p>Pasar por el core es lo que permite reenviar una chequera que ya figura enviada: el core
+   * reactiva la solicitud antes de publicar. El sender descartaría el evento como "ya enviada".</p>
+   */
   enviarCorreo(
     resultado: ResultadoEmision,
     copiaFacultad: boolean,
     codigoBarras: boolean,
-  ): Observable<HttpResponse<Blob>> {
-    return this.http.get(
-      `${this.sender}/chequera/sendChequera/bulk/${resultado.facultadId}/${resultado.tipoChequeraId}/${resultado.chequeraSerieId}/${resultado.alternativaId}/${copiaFacultad ? 1 : 0}/${codigoBarras ? 1 : 0}`,
-      { observe: 'response', responseType: 'blob' },
-    );
+  ): Observable<EnvioSolicitudResultado> {
+    return this.http.post<EnvioSolicitudResultado>(`${this.core}/envio/chequera/reenvio`, {
+      chequeraId: resultado.chequeraId,
+      copiaInformes: copiaFacultad,
+      codigoBarras,
+    });
   }
 
   guardarPdf(respuesta: HttpResponse<Blob>, nombre: string): void {

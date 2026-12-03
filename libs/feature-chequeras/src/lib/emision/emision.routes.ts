@@ -1,13 +1,26 @@
 import { Route } from '@angular/router';
-import { confirmarSalida, permisoGuard } from '@tesoreria/shared-api';
+import { confirmarSalida, permisoAlgunoGuard, permisoGuard } from '@tesoreria/shared-api';
 
 /**
  * Emisión individual de chequeras (ex frmImpChequera).
+ *
+ * La landing acepta cualquiera de los permisos de sus pantallas: derivar el guard
+ * sólo de `emision.individual` dejaba afuera a los operadores de generación,
+ * envío, auditoría o procesos.
  */
 export const emisionRoutes: Route[] = [
   {
     path: '',
-    canActivate: [permisoGuard('chequeras.emision.individual')],
+    canActivate: [
+      permisoAlgunoGuard([
+        'chequeras.emision.individual',
+        'chequeras.generacion.borradores',
+        'chequeras.incompletas.consultar',
+        'chequeras.envio.consultar',
+        'chequeras.auditoria.consultar',
+        'chequeras.proceso.consultar',
+      ]),
+    ],
     loadComponent: () => import('./home/emision-home').then((m) => m.EmisionHomeComponent),
   },
   {
@@ -50,6 +63,11 @@ export const emisionRoutes: Route[] = [
     path: 'bandeja',
     canActivate: [permisoGuard('chequeras.envio.consultar')],
     loadComponent: () => import('./bandeja/bandeja').then((m) => m.BandejaEnvioComponent),
+  },
+  {
+    path: 'auditoria',
+    canActivate: [permisoGuard('chequeras.auditoria.consultar')],
+    loadComponent: () => import('./auditoria/auditoria').then((m) => m.AuditoriaEnvioComponent),
   },
   {
     path: 'procesos',

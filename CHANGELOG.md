@@ -8,6 +8,84 @@
 - feat(chequeras): en Santander Efectivo se puede **probar con una sola persona**: el buscador de persona (`<ui-buscador-persona>`) es opcional y, si se elige, la vista previa y el archivo traen sólo las cuotas de esa persona (DNI o legajo y tipo de documento) dentro del período; con «Quitar» o sin elegir se generan todas. `SolicitudGeneracion` suma `personaId` y `documentoId` opcionales, que los demás canales no envían ([generacion.models.ts], [generar-proceso.ts], [generar-proceso.html]).
  
 - feat(chequeras): en Santander Efectivo se elige el **tipo de publicación** (`ONLINE` por defecto o `BATCH`) en un selector; el core lo escribe en la celda B11 de la planilla. `SolicitudGeneracion` suma `tipoPublicacion`, que los demás canales no envían. Con `BATCH` la pantalla avisa que reemplaza lo ya publicado ([generacion.models.ts], [generar-proceso.ts], [generar-proceso.html])
+## [0.66.1] - 2026-12-03
+
+### Fixed
+
+- fix(chequeras): la **emisión individual** retoma la **beca** de la serie al elegir una chequera existente: `usarSerie` precarga porcentaje, resolución y fecha desde `SerieEmision` antes de crear el borrador (antes quedaba en 0 y las cuotas pendientes se mostraban a precio completo). Sigue el criterio del legacy al seleccionar la fila (`frmImpChequera:1023`).
+- fix(chequeras): `SerieEmision` declara `becaPorcentaje`, `becaResolucion` y `becaFecha` para tipar los datos de beca que la pantalla ya consume de la serie.
+
+### Tests
+
+- test(chequeras): `emision-individual.spec.ts` verifica que `usarSerie` preselecciona la beca (50 %, resolución y fecha) y que el borrador se crea con `becaPorcentaje: 0.5`.
+
+### Requisitos
+
+- Sin cambios de endpoints ni de permisos: la pantalla reutiliza los datos de serie y borrador que ya consumía.
+
+## [0.66.0] - 2026-12-02
+
+### Added
+
+- feat(chequeras): el **dashboard** de la app chequeras suma la tarjeta **Emisión** y deriva todas sus tarjetas, junto con el menú lateral, de `navigation.ts`; cada tarjeta se muestra si el usuario tiene permiso de al menos uno de los hijos del grupo. **Personas** queda como ítem suelto sin permiso.
+- feat(chequeras): la landing de **Emisión** (`/emision`) muestra una tarjeta por pantalla filtrada con `*uiPermisoAlguno` e incluye **Auditoría de envíos**, que antes no aparecía.
+
+### Changed
+
+- fix(chequeras): `emisionRoutes` protege la landing con `permisoAlgunoGuard` sobre los permisos de sus pantallas (`emision.individual`, `generacion.borradores`, `incompletas.consultar`, `envio.consultar`, `auditoria.consultar` y `proceso.consultar`); antes `permisoGuard('chequeras.emision.individual')` dejaba afuera a los operadores de generación, envío, auditoría o procesos aunque el menú les mostrara los ítems.
+- refactor(chequeras): `apps/chequeras/src/app/navigation.ts` centraliza `NAV_GROUPS`, `NAV_ITEMS_SUELTOS`, `permisosDeGrupo` y `construirMenu`, y `AppComponent` y `DashboardComponent` dejan de duplicar el menú y las listas de permisos. Los permisos de la tarjeta **Chequera** (`chequeras.modificar`, `chequeras.reemplazo.ejecutar` y `chequeras.reemplazo.deshacer`) y de **Consultas** (`chequeras.consultas.detalleCuotasBorrador`) se declaran como `permisosLanding` para conservar el acceso que daba el dashboard anterior.
+
+### Tests
+
+- test(chequeras): `dashboard.component.spec.ts` verifica que las tarjetas se derivan de `NAV_GROUPS`, que Emisión aparece con un permiso propio de sus pantallas, que Consultas acepta los permisos de morosidad, carrera, curso y deudores por período, que un grupo sin permisos de sus hijos se oculta y que el menú lateral coincide con el dashboard.
+
+### Requisitos
+
+- Sin cambios de backend ni de permisos: se reutilizan las claves existentes en `permisos.yaml`.
+
+## [0.65.0] - 2026-12-02
+
+### Added
+
+- feat(chequeras): la **Auditoría de envíos** suma el campo de **documento exacto** con `<ui-persona-exacta>` junto al buscador por apellido y nombre (`<ui-buscador-persona>`); los dos caminos convergen en `elegirPersona` y la consulta envía `documentoId` sólo mientras el documento en pantalla siga siendo el de la persona elegida. El documento tipeado a mano se valida como numérico antes de buscar.
+- feat(chequeras): cada chequera de la auditoría muestra **facultad**, **tipo de chequera** y **lectivo por nombre** (`facultadNombre`, `lectivoNombre`), con reserva al identificador cuando el core no devuelve el nombre, en lugar del `lectivoId` y el tipo crudos.
+- feat(chequeras): el **reenvío** desde la auditoría sigue el estado de la solicitud por polling cada 5 s, con tope de 2 minutos. Al llegar a un estado terminal (enviado, fallido u omitido por sin correos, sin cuotas o retenida) muestra el resultado por chequera; si se agota el tope avisa que sigue en proceso. Los avisos distinguen éxito, advertencia y error, el de éxito se oculta a los 6 s y el polling se cancela al cambiar el documento, el lectivo o la búsqueda.
+- feat(ui-layout): `ui-persona-exacta` expone `documento` como `model` (`[(documento)]`), así la pantalla conoce lo tipeado antes de que el `blur` resuelva la persona; el widget sigue siendo el dueño de la búsqueda exacta.
+
+### Changed
+
+- refactor(chequeras): `AuditoriaEnvio` incorpora `facultadNombre`, `lectivoNombre` y `solicitudEstado`; `estadoVisible` prioriza la solicitud en curso sobre el flag histórico `serie.enviado`, y `esEstadoTerminalSolicitud` centraliza el cierre del polling.
+
+### Tests
+
+- test(chequeras): `auditoria.spec.ts` cubre los widgets de documento y apellido/nombre, el lectivo del catálogo, la búsqueda por persona y por documento tipeado, la visualización de facultad, tipo y lectivo, el polling con éxito, fallo y tope de tiempo, y la cancelación al iniciar otra búsqueda.
+- test(ui-layout): `persona-exacta.spec.ts` cubre la emisión de `documentoChange` mientras se tipea y la recepción de un documento desde la pantalla sin disparar el `GET`.
+
+### Requisitos
+
+- Core con la auditoría de envíos devolviendo `facultadNombre`, `lectivoNombre` y `solicitudEstado`; se reutilizan `POST /api/tesoreria/core/envio/chequera/auditoria` y `/auditoria/reenviar` de 0.64.0.
+
+## [0.64.0] - 2026-12-02
+
+### Added
+
+- feat(chequeras): **Auditoría de envíos** (`/emision/auditoria` en la app chequeras y `/consultas/auditoria` en sede, permiso `chequeras.auditoria.consultar`): búsqueda por documento con lectivo opcional y, por chequera, estado del envío, destinatarios, último envío y línea de tiempo con los eventos del ledger de envío, los jobs masivos, las confirmaciones del sender y la copia de lo impreso; cada evento abre el detalle con las cuotas enviadas. Consume `POST /envio/chequera/auditoria` y `POST /envio/chequera/auditoria/reenviar`; la sede efectiva la acota el core según el usuario.
+- feat(chequeras): la auditoría permite **reenviar** una chequera desde la línea de tiempo, con confirmación previa que muestra los destinatarios; la acción sólo se muestra con `chequeras.envio.ejecutar`.
+- feat(chequeras): el reenvío de la emisión individual y de la auditoría pasa por el core (`POST /envio/chequera/reenvio`) en lugar de llamar directo al sender: el core reactiva la solicitud antes de publicar, así una chequera que ya figura enviada se puede reenviar. La descarga del PDF sigue saliendo de `tesoreria-sender`.
+- feat(sede): el grupo Consultas suma el ítem **Auditoría de envíos** (`/consultas/auditoria`, permiso `chequeras.auditoria.consultar`) y la clave entra en el `permisoAlgunoGuard` de la raíz de consultas.
+
+### Changed
+
+- feat(chequeras): la emisión individual pide confirmación antes de reenviar una chequera cuyo envío ya se solicitó en la pantalla (evita el doble clic), el botón pasa a «Reenviar por correo» y el aviso de resultado pasa a «Solicitud de envío en proceso», coherente con el circuito asincrónico del core.
+
+### Tests
+
+- test(chequeras): `entrega.service.spec.ts` verifica que el correo se pide al core y que el PDF se descarga del sender; `emision-individual.spec.ts` cubre el primer envío sin confirmación y el reenvío con confirmación aceptada o cancelada.
+
+### Requisitos
+
+- Core con `POST /api/tesoreria/core/envio/chequera/auditoria`, `POST /api/tesoreria/core/envio/chequera/auditoria/reenviar` y `POST /api/tesoreria/core/envio/chequera/reenvio`.
+- Permiso nuevo `chequeras.auditoria.consultar` en `permisos.yaml`; el reenvío reutiliza `chequeras.envio.ejecutar`.
 
 ## [0.63.1] - 2026-12-01
 
