@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.63.0] - 2026-12-03
+ 
+### Added
+ 
+- feat(chequeras): **Generar archivos** suma el canal **Santander Efectivo** (`/cobranzas/generar/santander-efectivo`), la planilla XLSX de publicación de deuda en efectivo de Santander. Se previsualiza y se descarga como los demás canales; el archivo baja como `.xlsx` ([generacion.models.ts], [generar-proceso.ts]).
+- feat(chequeras): en Santander Efectivo se puede **probar con una sola persona**: el buscador de persona (`<ui-buscador-persona>`) es opcional y, si se elige, la vista previa y el archivo traen sólo las cuotas de esa persona (DNI o legajo y tipo de documento) dentro del período; con «Quitar» o sin elegir se generan todas. `SolicitudGeneracion` suma `personaId` y `documentoId` opcionales, que los demás canales no envían ([generacion.models.ts], [generar-proceso.ts], [generar-proceso.html]).
+ 
+- feat(chequeras): en Santander Efectivo se elige el **tipo de publicación** (`ONLINE` por defecto o `BATCH`) en un selector; el core lo escribe en la celda B11 de la planilla. `SolicitudGeneracion` suma `tipoPublicacion`, que los demás canales no envían. Con `BATCH` la pantalla avisa que reemplaza lo ya publicado ([generacion.models.ts], [generar-proceso.ts], [generar-proceso.html])
 ## [0.66.1] - 2026-12-03
 
 ### Fixed

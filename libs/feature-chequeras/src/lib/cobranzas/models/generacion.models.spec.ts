@@ -9,7 +9,11 @@ describe('canales de generación', () => {
     expect(canalGeneracionPorSlug('desconocido')).toBeUndefined();
   });
 
-  it('expone los seis canales', () => {
+  it('resuelve Santander Efectivo por su slug', () => {
+    expect(canalGeneracionPorSlug('santander-efectivo')?.codigo).toBe('SANTANDER_EFECTIVO');
+  });
+
+  it('expone los siete canales', () => {
     expect(CANALES_GENERACION.map(canal => canal.codigo)).toEqual([
       'PMC',
       'CLICK_PAGOS',
@@ -17,6 +21,7 @@ describe('canales de generación', () => {
       'DEBITO_VISA',
       'PAGAR',
       'PAY_PER_TIC',
+      'SANTANDER_EFECTIVO',
     ]);
   });
 });
