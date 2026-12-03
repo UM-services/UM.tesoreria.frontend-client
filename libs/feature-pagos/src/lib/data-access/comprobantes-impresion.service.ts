@@ -26,7 +26,7 @@ export class ComprobantesImpresionService {
   private readonly coreUrl = inject(API_URL).replace(/\/auth\/?$/, '');
   private readonly reportUrl = `${this.coreUrl.replace(/\/core$/, '')}/report`;
 
-  /** Hoy report solo imprime órdenes de pago; con otro comprobante responde 409 con su motivo. */
+  /** Report resuelve el tipo: factura de compra u orden de pago. */
   imprimirComprobante(proveedorMovimientoId: number): Observable<Blob> {
     return this.http.get(`${this.reportUrl}/contable/comprobante/${proveedorMovimientoId}/pdf`, {
       responseType: 'blob',

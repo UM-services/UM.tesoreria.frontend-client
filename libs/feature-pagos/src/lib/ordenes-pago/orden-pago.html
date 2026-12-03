@@ -4,8 +4,8 @@
       <p class="um-eyebrow">Pagos</p>
       <h1 class="um-page-title">Órdenes de Pago</h1>
       <p class="um-page-desc">
-        Registra el pago de facturas de proveedor con cheques, transferencias y otros valores. El
-        core valida, numera el comprobante y propone los asientos antes de confirmar.
+        Registra el pago de facturas de proveedor con transferencias y otros valores. El core
+        valida, numera el comprobante y propone los asientos antes de confirmar.
       </p>
     </div>
   </div>
@@ -29,9 +29,19 @@
     <div class="um-alert um-alert-success" role="status">
       <p class="text-sm text-green-700">{{ successMessage() }}</p>
       @if (resultado()) {
-        <button type="button" class="um-link-btn mt-1" (click)="limpiarFormulario()">
-          Limpiar formulario
-        </button>
+        <div class="mt-2 flex flex-wrap gap-3">
+          <button
+            type="button"
+            class="um-link-btn"
+            [disabled]="imprimiendo()"
+            (click)="imprimir()"
+          >
+            {{ imprimiendo() ? 'Generando PDF…' : 'Imprimir orden de pago' }}
+          </button>
+          <button type="button" class="um-link-btn" (click)="limpiarFormulario()">
+            Limpiar formulario
+          </button>
+        </div>
       }
     </div>
   }
@@ -142,6 +152,40 @@
           Notificar por mail
         </label>
       </div>
+
+      @if (notificar()) {
+        <div class="md:col-span-1">
+          <label class="um-label" for="orden-pago-email-proveedor">Correo del proveedor</label>
+          <input
+            id="orden-pago-email-proveedor"
+            type="email"
+            class="um-input"
+            [value]="emailProveedor()"
+            (input)="emailProveedor.set($any($event.target).value)"
+          />
+        </div>
+        <div class="md:col-span-1">
+          <label class="um-label" for="orden-pago-email-interno">Correo interno</label>
+          <input
+            id="orden-pago-email-interno"
+            type="email"
+            class="um-input"
+            [value]="emailInterno()"
+            (input)="emailInterno.set($any($event.target).value)"
+          />
+        </div>
+      }
+
+      <div class="md:col-span-1">
+        <label class="um-label" for="orden-pago-titular">Titular de los valores</label>
+        <input
+          id="orden-pago-titular"
+          type="text"
+          class="um-input"
+          [value]="titular()"
+          (input)="titular.set($any($event.target).value)"
+        />
+      </div>
     </div>
 
     @if (cargandoCatalogos()) {
@@ -238,7 +282,7 @@
       <button
         type="button"
         class="um-btn-secondary"
-        [disabled]="valoresCatalogo().length === 0"
+        [disabled]="valoresDisponibles().length === 0"
         (click)="agregarValor()"
       >
         Agregar valor
@@ -267,7 +311,7 @@
                   [value]="valor.valorId?.toString() ?? ''"
                   (change)="cambiarValor(valor.clave, $any($event.target).value)"
                 >
-                  @for (catalogo of valoresCatalogo(); track catalogo.valorId) {
+                  @for (catalogo of valoresDisponibles(); track catalogo.valorId) {
                     <option [value]="catalogo.valorId">{{ catalogo.concepto }}</option>
                   }
                 </select>

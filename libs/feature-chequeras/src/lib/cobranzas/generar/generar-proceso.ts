@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { InputFechaComponent } from '@tesoreria/ui-layout';
+import { BuscadorPersonaComponent, InputFechaComponent, PersonaBusqueda } from '@tesoreria/ui-layout';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { GeneracionService } from '../data-access/generacion.service';
@@ -8,6 +8,8 @@ import {
   PreviewGeneracion,
   ResultadoOperacionDebito,
   SolicitudGeneracion,
+  TIPOS_PUBLICACION_SANTANDER,
+  TipoPublicacionSantander,
   canalGeneracionPorSlug,
 } from '../models/generacion.models';
 import { descargarBlob } from '../shared/descarga-archivo';
@@ -15,7 +17,7 @@ import { descargarBlob } from '../shared/descarga-archivo';
 @Component({
   selector: 'app-generar-proceso',
   standalone: true,
-  imports: [RouterModule, InputFechaComponent],
+  imports: [RouterModule, InputFechaComponent, BuscadorPersonaComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './generar-proceso.html',
 })
@@ -30,6 +32,10 @@ export class GenerarProcesoComponent implements OnInit {
   readonly soloSantander = signal(false);
   readonly soloOtrosBancos = signal(false);
   readonly descuento = signal(0);
+  readonly textoPersona = signal('');
+  readonly persona = signal<PersonaBusqueda | null>(null);
+  readonly tiposPublicacion = TIPOS_PUBLICACION_SANTANDER;
+  readonly tipoPublicacion = signal<TipoPublicacionSantander>('ONLINE');
   readonly fechaEnvio = signal(hoy());
   readonly fechaVencimiento = signal(hoy());
   readonly preview = signal<PreviewGeneracion | null>(null);
@@ -44,9 +50,23 @@ export class GenerarProcesoComponent implements OnInit {
   readonly esDirecto = computed(() => this.canal()?.codigo === 'DEBITO_DIRECTO');
   readonly esVisa = computed(() => this.canal()?.codigo === 'DEBITO_VISA');
   readonly esPmc = computed(() => this.canal()?.codigo === 'PMC');
+  readonly esSantanderEfectivo = computed(() => this.canal()?.codigo === 'SANTANDER_EFECTIVO');
 
   ngOnInit(): void {
     this.canal.set(canalGeneracionPorSlug(this.route.snapshot.paramMap.get('canal') ?? ''));
+  }
+
+  elegirPersona(persona: PersonaBusqueda): void {
+    this.persona.set(persona);
+    this.preview.set(null);
+    this.aviso.set(null);
+  }
+
+  quitarPersona(): void {
+    this.persona.set(null);
+    this.textoPersona.set('');
+    this.preview.set(null);
+    this.aviso.set(null);
   }
 
   previsualizar(): void {
@@ -82,7 +102,11 @@ export class GenerarProcesoComponent implements OnInit {
         const contenido = response.body;
         if (contenido) {
           const extension =
-            canal.codigo === 'PAGAR' ? 'zip' : canal.codigo === 'PAY_PER_TIC' ? 'xlsx' : 'txt';
+            canal.codigo === 'PAGAR'
+              ? 'zip'
+              : canal.codigo === 'PAY_PER_TIC' || canal.codigo === 'SANTANDER_EFECTIVO'
+                ? 'xlsx'
+                : 'txt';
           descargarBlob(
             contenido,
             `${canal.slug}.${extension}`,
@@ -174,6 +198,7 @@ export class GenerarProcesoComponent implements OnInit {
   }
 
   private solicitud(): SolicitudGeneracion {
+    const persona = this.persona();
     return {
       desde: this.desde(),
       hasta: this.hasta(),
@@ -181,6 +206,9 @@ export class GenerarProcesoComponent implements OnInit {
       soloSantander: this.esDirecto() ? this.soloSantander() : false,
       soloOtrosBancos: this.esDirecto() ? this.soloOtrosBancos() : false,
       descuento: this.esVisa() ? this.descuento() : 0,
+      personaId: this.esSantanderEfectivo() && persona ? Number(persona.personaId) : null,
+      documentoId: this.esSantanderEfectivo() && persona ? persona.documentoId : null,
+      tipoPublicacion: this.esSantanderEfectivo() ? this.tipoPublicacion() : null,
     };
   }
 

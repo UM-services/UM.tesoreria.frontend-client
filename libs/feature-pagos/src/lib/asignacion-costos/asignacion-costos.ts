@@ -18,8 +18,10 @@ import {
 } from '@tesoreria/ui-layout';
 import {
   ArticuloEntidad,
+  AsientoCostoLinea,
   AsignacionCostoRequest,
   CostosService,
+  EntregaAsignacion,
   ProveedorArticuloEntidad,
   ProveedorMovimientoAsignable,
   UbicacionArticuloEntidad,
@@ -34,14 +36,25 @@ function hoy(): string {
   return new Date().toLocaleDateString('en-CA');
 }
 
-function haceUnAnio(): string {
+function haceSeisMeses(): string {
   const fecha = new Date();
-  fecha.setFullYear(fecha.getFullYear() - 1);
+  fecha.setDate(fecha.getDate() - 180);
   return fecha.toLocaleDateString('en-CA');
 }
 
 function redondear(valor: number): number {
   return Math.round(valor * 100) / 100;
+}
+
+/** Reparte un importe en partes iguales a 2 decimales; el resto queda en la última. */
+function repartir(importe: number, partes: number): number[] {
+  if (partes <= 0) {
+    return [];
+  }
+  const base = redondear(importe / partes);
+  const resultado = Array.from({ length: partes }, () => base);
+  resultado[partes - 1] = redondear(importe - base * (partes - 1));
+  return resultado;
 }
 
 /** Fila del preview: lo que se va a enviar por cada artículo seleccionado. */
@@ -80,7 +93,7 @@ export class AsignacionCostosComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly proveedor = signal<ProveedorSearchResponse | null>(null);
-  readonly desde = signal(haceUnAnio());
+  readonly desde = signal(haceSeisMeses());
   readonly hasta = signal(hoy());
 
   readonly movimientos = signal<ProveedorMovimientoAsignable[]>([]);
@@ -92,7 +105,11 @@ export class AsignacionCostosComponent {
   readonly cargandoArticulos = signal(false);
 
   readonly ubicaciones = signal<UbicacionArticuloEntidad[]>([]);
-  readonly ubicacionId = signal<number | null>(null);
+  readonly ubicacionesSeleccionadas = signal<number[]>([]);
+
+  readonly asignaciones = signal<EntregaAsignacion[]>([]);
+  readonly asiento = signal<AsientoCostoLinea[]>([]);
+  readonly cargandoAsignaciones = signal(false);
 
   /** Importe a asignar: porcentaje del precio final o el resto pendiente completo. */
   readonly porcentaje = signal<number>(100);
@@ -120,46 +137,52 @@ export class AsignacionCostosComponent {
     const movimientos = new Map(
       this.movimientos().map((movimiento) => [movimiento.proveedorMovimientoId, movimiento]),
     );
-    const ubicacionId = this.ubicacionId();
+    const ubicacionIds = this.ubicacionesSeleccionadas();
     const usarResto = this.usarResto();
     const porcentaje = this.porcentaje();
+    if (ubicacionIds.length === 0) {
+      return [];
+    }
 
     return this.articulos()
       .filter((articulo) => seleccionados.has(articulo.proveedorArticuloId))
-      .map((articulo) => {
+      .flatMap((articulo) => {
         const movimiento = movimientos.get(articulo.proveedorMovimientoId);
         const pendiente = redondear(Math.abs(articulo.precioFinal) - Math.abs(articulo.asignado));
-        const importe = redondear(
-          usarResto ? pendiente : (Math.abs(articulo.precioFinal) * porcentaje) / 100,
-        );
-        const ubicacion =
-          ubicacionId === null
-            ? null
-            : (this.ubicaciones().find(
-                (candidata) =>
-                  candidata.ubicacionId === ubicacionId &&
-                  candidata.articuloId === articulo.articuloId,
-              ) ?? null);
+        const distribuir = ubicacionIds.length > 1;
+        const importes = distribuir
+          ? repartir(pendiente, ubicacionIds.length)
+          : [redondear(usarResto ? pendiente : (Math.abs(articulo.precioFinal) * porcentaje) / 100)];
 
-        let error: string | null = null;
-        if (!movimiento) {
-          error = 'No se encontró la factura del artículo.';
-        } else if (importe <= 0) {
-          error = 'El importe a asignar tiene que ser mayor a cero.';
-        } else if (importe > pendiente) {
-          error = 'El importe supera el saldo pendiente del artículo.';
-        } else if (ubicacionId !== null && ubicacion === null) {
-          error = 'El artículo no tiene asignación en la ubicación elegida.';
-        }
+        return ubicacionIds.map((ubicacionId, indice) => {
+          const importe = importes[indice] ?? 0;
+          const ubicacion =
+            this.ubicaciones().find(
+              (candidata) =>
+                candidata.ubicacionId === ubicacionId &&
+                candidata.articuloId === articulo.articuloId,
+            ) ?? null;
 
-        return {
-          articulo,
-          movimiento: movimiento as ProveedorMovimientoAsignable,
-          pendiente,
-          importe,
-          ubicacion,
-          error,
-        };
+          let error: string | null = null;
+          if (!movimiento) {
+            error = 'No se encontró la factura del artículo.';
+          } else if (importe <= 0) {
+            error = 'El importe a asignar tiene que ser mayor a cero.';
+          } else if (importe > pendiente + 0.005) {
+            error = 'El importe supera el saldo pendiente del artículo.';
+          } else if (ubicacion === null) {
+            error = 'El artículo no tiene asignación en la ubicación elegida.';
+          }
+
+          return {
+            articulo,
+            movimiento: movimiento as ProveedorMovimientoAsignable,
+            pendiente,
+            importe,
+            ubicacion,
+            error,
+          };
+        });
       });
   });
 
@@ -171,11 +194,13 @@ export class AsignacionCostosComponent {
     const filas = this.filas();
     return (
       filas.length > 0 &&
-      this.ubicacionId() !== null &&
+      this.ubicacionesSeleccionadas().length > 0 &&
       filas.every((fila) => fila.error === null && fila.movimiento.comprobante !== null) &&
       !this.enviando()
     );
   });
+
+  readonly esDistribucion = computed(() => this.ubicacionesSeleccionadas().length > 1);
 
   setDesde(valor: string): void {
     this.desde.set(valor);
@@ -183,6 +208,11 @@ export class AsignacionCostosComponent {
 
   setHasta(valor: string): void {
     this.hasta.set(valor);
+  }
+
+  /** Atajo legacy «>»: copia la fecha desde a la fecha hasta. */
+  duplicarDesde(): void {
+    this.hasta.set(this.desde());
   }
 
   onProveedorSelected(proveedor: ProveedorSearchResponse): void {
@@ -218,6 +248,8 @@ export class AsignacionCostosComponent {
           this.facturasSeleccionadas.set([]);
           this.articulos.set([]);
           this.articulosSeleccionados.set([]);
+          this.asignaciones.set([]);
+          this.asiento.set([]);
         },
         error: (err: HttpErrorResponse) => {
           this.cargandoFacturas.set(false);
@@ -232,6 +264,8 @@ export class AsignacionCostosComponent {
       seleccionada ? [...new Set([...ids, proveedorMovimientoId])] : ids.filter((id) => id !== proveedorMovimientoId),
     );
     this.cargarArticulos();
+    this.cargarAsignaciones();
+    this.cargarAsiento();
   }
 
   get todasLasFacturas(): boolean {
@@ -246,6 +280,8 @@ export class AsignacionCostosComponent {
       seleccionadas ? this.movimientos().map((movimiento) => movimiento.proveedorMovimientoId) : [],
     );
     this.cargarArticulos();
+    this.cargarAsignaciones();
+    this.cargarAsiento();
   }
 
   toggleArticulo(proveedorArticuloId: number, seleccionado: boolean): void {
@@ -281,7 +317,14 @@ export class AsignacionCostosComponent {
   }
 
   setUbicacion(valor: string): void {
-    this.ubicacionId.set(valor === '' ? null : Number(valor));
+    this.ubicacionesSeleccionadas.set(valor === '' ? [] : [Number(valor)]);
+    this.confirmacionAbierta.set(false);
+  }
+
+  toggleUbicacion(ubicacionId: number, seleccionada: boolean): void {
+    this.ubicacionesSeleccionadas.update((ids) =>
+      seleccionada ? [...new Set([...ids, ubicacionId])] : ids.filter((id) => id !== ubicacionId),
+    );
     this.confirmacionAbierta.set(false);
   }
 
@@ -350,8 +393,10 @@ export class AsignacionCostosComponent {
               `Asignación parcial: ${ok} correctos y ${fallidos} rechazados. Revisá el detalle.`,
             );
           }
-          this.articulosSeleccionados.set([]);
-          this.cargarFacturas();
+          this.refrescarMovimientos();
+          this.cargarArticulos(true);
+          this.cargarAsignaciones();
+          this.cargarAsiento();
         },
       });
   }
@@ -375,9 +420,148 @@ export class AsignacionCostosComponent {
     return NUMERO.format(valor ?? 0);
   }
 
-  private cargarArticulos(): void {
+  /** Refresca los saldos de las facturas sin perder la selección. */
+  private refrescarMovimientos(): void {
+    const proveedor = this.proveedor();
+    if (proveedor === null) {
+      return;
+    }
+    const seleccion = this.facturasSeleccionadas();
+    this.api
+      .asignables(proveedor.proveedorId, this.desde(), this.hasta())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (movimientos) => {
+          this.movimientos.set(movimientos);
+          const vigentes = new Set(
+            movimientos.map((movimiento) => movimiento.proveedorMovimientoId),
+          );
+          this.facturasSeleccionadas.set(seleccion.filter((id) => vigentes.has(id)));
+        },
+        error: () => undefined,
+      });
+  }
+
+  /** Recarga las asignaciones ya registradas de las facturas elegidas. */
+  cargarAsignaciones(): void {
     const ids = this.facturasSeleccionadas();
-    this.articulosSeleccionados.set([]);
+    if (ids.length === 0) {
+      this.asignaciones.set([]);
+      return;
+    }
+    this.cargandoAsignaciones.set(true);
+    this.api
+      .asignaciones(ids)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (asignaciones) => {
+          this.cargandoAsignaciones.set(false);
+          this.asignaciones.set(asignaciones);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.cargandoAsignaciones.set(false);
+          this.asignaciones.set([]);
+          this.showError(mensajeDeError(err, 'No se pudieron cargar las asignaciones.'));
+        },
+      });
+  }
+
+  /** Recarga el asiento de las asignaciones de las facturas elegidas. */
+  cargarAsiento(): void {
+    const ids = this.facturasSeleccionadas();
+    if (ids.length === 0) {
+      this.asiento.set([]);
+      return;
+    }
+    this.api
+      .asiento(ids)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (lineas) => this.asiento.set(lineas),
+        error: () => this.asiento.set([]),
+      });
+  }
+
+  depurar(): void {
+    const proveedor = this.proveedor();
+    if (proveedor === null) {
+      return;
+    }
+    if (!window.confirm('¿Depurar los gastos directos no asignados de este proveedor?')) {
+      return;
+    }
+    this.api.depurar(proveedor.proveedorId, 0).subscribe({
+      next: (ok) => {
+        if (!ok) {
+          this.showError('No se pudo depurar: el ejercicio está bloqueado o hay un error de datos.');
+          return;
+        }
+        this.successMessage.set('Depuración completada.');
+        this.cargarFacturas();
+        this.cargarAsignaciones();
+      },
+      error: (err: HttpErrorResponse) =>
+        this.showError(mensajeDeError(err, 'No se pudo depurar los gastos del proveedor.')),
+    });
+  }
+
+  recalcular(): void {
+    const ids = this.articulosSeleccionados();
+    if (ids.length === 0) {
+      this.showError('Marcá al menos un artículo para recalcular.');
+      return;
+    }
+    from(ids)
+      .pipe(
+        concatMap((id) => this.api.recalcular(id)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => undefined,
+        complete: () => {
+          this.successMessage.set('Asignado recalculado.');
+          this.refrescarMovimientos();
+          this.cargarArticulos(true);
+          this.cargarAsignaciones();
+          this.cargarAsiento();
+        },
+        error: (err: HttpErrorResponse) =>
+          this.showError(mensajeDeError(err, 'No se pudo recalcular el asignado.')),
+      });
+  }
+
+  eliminarAsignacion(asignacion: EntregaAsignacion): void {
+    if (
+      !window.confirm(
+        `¿Eliminar la asignación de ${asignacion.detalle.concepto || 'este artículo'}? ` +
+          'Se revierte el asignado y se borra su asiento.',
+      )
+    ) {
+      return;
+    }
+    this.api.eliminarAsignacion(asignacion.entrega.entregaId).subscribe({
+      next: (ok) => {
+        if (!ok) {
+          this.showError('No se pudo eliminar la asignación: el ejercicio está bloqueado.');
+          return;
+        }
+        this.successMessage.set('Asignación eliminada.');
+        this.refrescarMovimientos();
+        this.cargarArticulos(true);
+        this.cargarAsignaciones();
+        this.cargarAsiento();
+      },
+      error: (err: HttpErrorResponse) =>
+        this.showError(mensajeDeError(err, 'No se pudo eliminar la asignación.')),
+    });
+  }
+
+  private cargarArticulos(preservarSeleccion = false): void {
+    const ids = this.facturasSeleccionadas();
+    const previos = this.articulosSeleccionados();
+    if (!preservarSeleccion) {
+      this.articulosSeleccionados.set([]);
+    }
     if (ids.length === 0) {
       this.articulos.set([]);
       return;
@@ -390,12 +574,15 @@ export class AsignacionCostosComponent {
         next: (articulos) => {
           this.cargandoArticulos.set(false);
           // `asignables: true` ya filtra, pero nunca se ofrece un artículo sin saldo.
-          this.articulos.set(
-            articulos.filter(
-              (articulo) =>
-                Math.abs(articulo.precioFinal) - Math.abs(articulo.asignado) > 0.005,
-            ),
+          const pendientes = articulos.filter(
+            (articulo) =>
+              Math.abs(articulo.precioFinal) - Math.abs(articulo.asignado) > 0.005,
           );
+          this.articulos.set(pendientes);
+          if (preservarSeleccion) {
+            const vigentes = new Set(pendientes.map((articulo) => articulo.proveedorArticuloId));
+            this.articulosSeleccionados.set(previos.filter((id) => vigentes.has(id)));
+          }
         },
         error: (err: HttpErrorResponse) => {
           this.cargandoArticulos.set(false);
@@ -470,7 +657,9 @@ export class AsignacionCostosComponent {
     this.facturasSeleccionadas.set([]);
     this.articulos.set([]);
     this.articulosSeleccionados.set([]);
-    this.ubicacionId.set(null);
+    this.ubicacionesSeleccionadas.set([]);
+    this.asignaciones.set([]);
+    this.asiento.set([]);
     this.confirmacionAbierta.set(false);
     this.resultados.set([]);
   }

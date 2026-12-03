@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { API_URL } from '@tesoreria/shared-api';
 import { OrdenPagoReferencia } from '../traza-contable/traza-contable.service';
 
@@ -20,7 +21,7 @@ export interface BancariaOrigen {
   numeroCuenta: number | null;
 }
 
-/** Valor emitido (cheque, transferencia, retención…) tal como lo devuelve el core. */
+/** Valor emitido (transferencia, retención…) tal como lo devuelve el core. */
 export interface ValorMovimientoDetalle {
   valorMovimientoId: number;
   valorId: number;
@@ -49,6 +50,22 @@ export interface ProveedorValorFila {
   orden: number;
   valorMovimientoId: number | null;
   valorMovimiento: ValorMovimientoDetalle | null;
+}
+
+/** Línea del asiento propuesto para los valores nuevos. */
+export interface ValorAsientoLinea {
+  numeroCuenta: number;
+  debita: number;
+  importe: number;
+  comprobanteId: number | null;
+  proveedorId: number | null;
+}
+
+export interface ValoresPreview {
+  lineas: ValorAsientoLinea[];
+  totalDebe: number;
+  totalHaber: number;
+  cuadra: boolean;
 }
 
 /**
@@ -104,8 +121,20 @@ export class ValoresOpService {
   }
 
   agregar(proveedorMovimientoId: number, valores: ValorMovimientoRequest[]): Observable<boolean> {
-    return this.http.post<boolean>(
-      `${this.coreUrl}/compra/addValores/${proveedorMovimientoId}`,
+    return this.http
+      .post<{ agregado: boolean }>(
+        `${this.coreUrl}/pagos/ordenPago/${proveedorMovimientoId}/valores`,
+        valores,
+      )
+      .pipe(map((respuesta) => respuesta.agregado));
+  }
+
+  previsualizar(
+    proveedorMovimientoId: number,
+    valores: ValorMovimientoRequest[],
+  ): Observable<ValoresPreview> {
+    return this.http.post<ValoresPreview>(
+      `${this.coreUrl}/pagos/ordenPago/${proveedorMovimientoId}/valores/preview`,
       valores,
     );
   }

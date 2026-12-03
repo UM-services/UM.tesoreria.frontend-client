@@ -66,11 +66,24 @@ const UBICACION: UbicacionArticuloEntidad = {
   ubicacion: { ubicacionId: 2, nombre: 'Rectorado' },
 };
 
+const UBICACION_2: UbicacionArticuloEntidad = {
+  ubicacionArticuloId: 4,
+  ubicacionId: 5,
+  articuloId: 10,
+  numeroCuenta: 60101010002,
+  ubicacion: { ubicacionId: 5, nombre: 'Central' },
+};
+
 function apiMock() {
   return {
     asignables: vi.fn(() => of([MOVIMIENTO])),
     articulos: vi.fn(() => of([ARTICULO])),
     ubicaciones: vi.fn(() => of([UBICACION])),
+    asignaciones: vi.fn(() => of([])),
+    asiento: vi.fn(() => of([])),
+    depurar: vi.fn(() => of(true)),
+    recalcular: vi.fn(() => of(undefined)),
+    eliminarAsignacion: vi.fn(() => of(true)),
     asignar: vi.fn<(request: AsignacionCostoRequest) => Observable<boolean>>(() => of(true)),
   };
 }
@@ -120,14 +133,16 @@ describe('AsignacionCostosComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('15-4169');
   });
 
-  it('alimenta la ubicación con un select del catálogo de vínculos', async () => {
+  it('alimenta las ubicaciones con checkboxes del catálogo de vínculos', async () => {
     await crear();
     elegirProveedor();
     fixture.detectChanges();
 
-    const select = fixture.nativeElement.querySelector('#costos-ubicacion') as HTMLSelectElement;
-    expect(select.tagName).toBe('SELECT');
-    expect(select.textContent).toContain('Rectorado');
+    expect(componente.ubicacionesDisponibles().map((ubicacion) => ubicacion.nombre)).toContain(
+      'Rectorado',
+    );
+    componente.setUbicacion('2');
+    expect(componente.ubicacionesSeleccionadas()).toEqual([2]);
     expect(api.ubicaciones).toHaveBeenCalled();
   });
 
@@ -187,6 +202,25 @@ describe('AsignacionCostosComponent', () => {
 
     expect(componente.filas()[0].importe).toBe(100);
     expect(componente.filas()[0].pendiente).toBe(100);
+  });
+
+  it('distribuye el pendiente en partes iguales entre varias ubicaciones', async () => {
+    await crear({ ubicaciones: vi.fn(() => of([UBICACION, UBICACION_2])) });
+    elegirProveedor();
+    componente.toggleFactura(104452, true);
+    componente.toggleArticulo(1, true);
+    componente.toggleUbicacion(2, true);
+    componente.toggleUbicacion(5, true);
+    fixture.detectChanges();
+
+    expect(componente.esDistribucion()).toBe(true);
+    expect(componente.filas()).toHaveLength(2);
+    expect(componente.filas().map((fila) => fila.importe)).toEqual([50, 50]);
+    expect(componente.totalAsignar()).toBe(100);
+
+    componente.confirmarAsignacion();
+    fixture.detectChanges();
+    expect(api.asignar).toHaveBeenCalledTimes(2);
   });
 
   it('marca error cuando el artículo no tiene cuenta en la ubicación elegida', async () => {

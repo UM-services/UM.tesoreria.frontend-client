@@ -20,6 +20,7 @@ import {
   ValorMovimientoDetalle,
   ValorMovimientoRequest,
   ValoresOpService,
+  ValoresPreview,
 } from './valores-op.service';
 
 const NUMERO = new Intl.NumberFormat('es-AR', {
@@ -86,6 +87,9 @@ export class ValoresOpComponent implements OnInit {
   readonly confirmacion = signal<Confirmacion | null>(null);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
+  readonly preview = signal<ValoresPreview | null>(null);
+  readonly fechaAnulacion = signal(hoy());
+  readonly calculandoPreview = signal(false);
 
   readonly totalVigente = computed(() =>
     this.filas()
@@ -96,6 +100,21 @@ export class ValoresOpComponent implements OnInit {
   readonly totalNuevos = computed(() =>
     this.nuevos().reduce((total, fila) => total + Math.abs(fila.importe ?? 0), 0),
   );
+
+  /** Sin cheques: no se ofrecen tipos de valor de esa categoría en el alta. */
+  readonly valoresDisponibles = computed(() =>
+    this.catalogo().filter(
+      (valor) => !(valor.categoria ?? '').trim().toLowerCase().includes('cheque'),
+    ),
+  );
+
+  readonly totalExcedido = computed(() => {
+    const orden = this.orden();
+    if (orden === null) {
+      return false;
+    }
+    return this.totalVigente() + this.totalNuevos() - Math.abs(orden.importe) > 0.005;
+  });
 
   readonly puedeAgregar = computed(
     () =>
@@ -108,6 +127,7 @@ export class ValoresOpComponent implements OnInit {
           fila.fechaEmision !== '' &&
           (!this.requiereCuentaOrigen(fila) || fila.bancariaIdOrigen !== null),
       ) &&
+      !this.totalExcedido() &&
       !this.guardando(),
   );
 
@@ -169,11 +189,12 @@ export class ValoresOpComponent implements OnInit {
   }
 
   agregarFila(): void {
+    this.preview.set(null);
     this.nuevos.update((filas) => [
       ...filas,
       {
         clave: ++this.secuenciaNuevo,
-        valorId: this.catalogo()[0]?.valorId ?? null,
+        valorId: this.valoresDisponibles()[0]?.valorId ?? null,
         numero: null,
         fechaEmision: hoy(),
         importe: null,
@@ -186,6 +207,7 @@ export class ValoresOpComponent implements OnInit {
   }
 
   quitarFila(clave: number): void {
+    this.preview.set(null);
     this.nuevos.update((filas) => filas.filter((fila) => fila.clave !== clave));
   }
 
@@ -244,6 +266,29 @@ export class ValoresOpComponent implements OnInit {
     return cuentaVacia || valor.categoria === 'Transferencia';
   }
 
+  previsualizar(): void {
+    const orden = this.orden();
+    if (orden === null || !this.puedeAgregar()) {
+      this.showError('Completá todos los valores nuevos antes de ver el asiento.');
+      return;
+    }
+    this.calculandoPreview.set(true);
+    this.preview.set(null);
+    this.api
+      .previsualizar(orden.proveedorMovimientoId, this.nuevos().map((fila) => this.aRequest(fila)))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (preview) => {
+          this.calculandoPreview.set(false);
+          this.preview.set(preview);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.calculandoPreview.set(false);
+          this.showError(mensajeDeError(err, 'No se pudo calcular el asiento de los valores.'));
+        },
+      });
+  }
+
   guardar(): void {
     const orden = this.orden();
     if (orden === null || !this.puedeAgregar()) {
@@ -265,6 +310,7 @@ export class ValoresOpComponent implements OnInit {
         next: () => {
           this.guardando.set(false);
           this.nuevos.set([]);
+          this.preview.set(null);
           this.successMessage.set('Valores agregados a la orden de pago.');
           this.cargarValores(orden.proveedorMovimientoId);
         },
@@ -310,7 +356,7 @@ export class ValoresOpComponent implements OnInit {
 
     const peticion =
       confirmacion.tipo === 'anular'
-        ? this.api.anular(valorMovimientoId, `${hoy()}T00:00:00Z`)
+        ? this.api.anular(valorMovimientoId, `${this.fechaAnulacion()}T00:00:00Z`)
         : this.api.eliminar(valorMovimientoId);
 
     peticion.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -385,6 +431,7 @@ export class ValoresOpComponent implements OnInit {
 
   private cargarValores(proveedorMovimientoId: number): void {
     this.cargando.set(true);
+    this.preview.set(null);
     this.api
       .valores(proveedorMovimientoId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -402,6 +449,7 @@ export class ValoresOpComponent implements OnInit {
   }
 
   private actualizarNuevo(clave: number, cambio: (fila: NuevoValorFila) => NuevoValorFila): void {
+    this.preview.set(null);
     this.nuevos.update((filas) =>
       filas.map((fila) => (fila.clave === clave ? cambio(fila) : fila)),
     );

@@ -25,6 +25,11 @@ import {
   FacturaCompraResponse,
   FacturaCompraService,
 } from './factura-compra.service';
+import {
+  ComprobantesImpresionService,
+  mensajeDeErrorBlob,
+} from '../data-access/comprobantes-impresion.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 /** Mínimo de caracteres antes de consultar artículos al core. */
 const MINIMO_BUSQUEDA_ARTICULO = 2;
@@ -63,6 +68,7 @@ interface ArticuloCargado extends FacturaCompraArticuloRequest {
 })
 export class FacturaCompraComponent implements OnInit {
   private readonly api = inject(FacturaCompraService);
+  private readonly impresion = inject(ComprobantesImpresionService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -100,6 +106,9 @@ export class FacturaCompraComponent implements OnInit {
   readonly resultado = signal<FacturaCompraResponse | null>(null);
   readonly detalle = signal<FacturaCompraDetalle | null>(null);
   readonly consultaId = signal<number | null>(null);
+  readonly facturaExistente = signal(false);
+  readonly indiceEdicion = signal<number | null>(null);
+  readonly imprimiendo = signal(false);
   readonly guardando = signal(false);
   readonly consultando = signal(false);
   readonly errorMessage = signal('');
@@ -134,6 +143,7 @@ export class FacturaCompraComponent implements OnInit {
 
   setComprobante(valor: string): void {
     this.comprobanteId.set(Number(valor));
+    this.facturaExistente.set(false);
   }
 
   onProveedorSelected(proveedor: ProveedorSearchResponse): void {
@@ -147,14 +157,17 @@ export class FacturaCompraComponent implements OnInit {
 
   cambiarProveedor(): void {
     this.proveedor.set(null);
+    this.facturaExistente.set(false);
   }
 
   setPrefijo(valor: string): void {
     this.prefijo.set(Number(valor) || 0);
+    this.facturaExistente.set(false);
   }
 
   setNumero(valor: string): void {
     this.numeroComprobante.set(Number(valor) || 0);
+    this.facturaExistente.set(false);
   }
 
   setFechaComprobante(valor: string): void {
@@ -232,6 +245,9 @@ export class FacturaCompraComponent implements OnInit {
       this.precioUnitario.set(articulo.precio);
       this.recalcularFinal();
     }
+    if (!this.conceptoArticulo().trim()) {
+      this.conceptoArticulo.set(articulo.nombre);
+    }
   }
 
   limpiarArticulo(): void {
@@ -273,23 +289,55 @@ export class FacturaCompraComponent implements OnInit {
       this.errorMessage.set('Buscá el artículo e indicá cantidad y precio unitario.');
       return;
     }
-    this.articulos.update((articulos) => [
-      ...articulos,
-      {
-        articuloId: articulo.articuloId,
-        articuloNombre: articulo.nombre,
-        concepto: this.conceptoArticulo(),
-        cantidad,
-        precioUnitario: unitario,
-        precioFinal: final,
-      },
-    ]);
+    const fila = {
+      articuloId: articulo.articuloId,
+      articuloNombre: articulo.nombre,
+      concepto: this.conceptoArticulo(),
+      cantidad,
+      precioUnitario: unitario,
+      precioFinal: final,
+    };
+    const indice = this.indiceEdicion();
+    this.articulos.update((articulos) =>
+      indice === null
+        ? [...articulos, fila]
+        : articulos.map((actual, posicion) => (posicion === indice ? fila : actual)),
+    );
     this.limpiarArticulo();
     this.cantidad.set(null);
     this.precioUnitario.set(null);
     this.precioFinal.set(null);
     this.conceptoArticulo.set('');
+    this.indiceEdicion.set(null);
     this.errorMessage.set('');
+  }
+
+  editarArticulo(indice: number): void {
+    const articulo = this.articulos()[indice];
+    if (!articulo) {
+      return;
+    }
+    this.articuloActual.set({
+      articuloId: articulo.articuloId,
+      nombre: articulo.articuloNombre,
+      descripcion: null,
+      precio: null,
+      numeroCuenta: null,
+    });
+    this.cantidad.set(articulo.cantidad);
+    this.precioUnitario.set(articulo.precioUnitario);
+    this.precioFinal.set(articulo.precioFinal);
+    this.conceptoArticulo.set(articulo.concepto);
+    this.indiceEdicion.set(indice);
+  }
+
+  cancelarEdicion(): void {
+    this.limpiarArticulo();
+    this.cantidad.set(null);
+    this.precioUnitario.set(null);
+    this.precioFinal.set(null);
+    this.conceptoArticulo.set('');
+    this.indiceEdicion.set(null);
   }
 
   quitarArticulo(indice: number): void {
@@ -300,6 +348,10 @@ export class FacturaCompraComponent implements OnInit {
     const proveedor = this.proveedor();
     const comprobanteId = this.comprobanteId();
     const total = this.total();
+    if (this.facturaExistente()) {
+      this.errorMessage.set('La factura ya está registrada. Cambiá el número para cargar otra.');
+      return;
+    }
     if (proveedor === null) {
       this.errorMessage.set('Buscá un proveedor antes de registrar la factura.');
       return;
@@ -366,6 +418,38 @@ export class FacturaCompraComponent implements OnInit {
     this.consultaId.set(valor === '' || Number.isNaN(numero) ? null : numero);
   }
 
+  /**
+   * Consulta la factura por su clave natural (proveedor + comprobante + prefijo + número),
+   * igual que el formulario legacy al salir del número. Si no existe, deja el alta habilitada.
+   */
+  buscarPorClave(): void {
+    const proveedor = this.proveedor();
+    const comprobanteId = this.comprobanteId();
+    const prefijo = this.prefijo();
+    const numero = this.numeroComprobante();
+    if (proveedor === null || comprobanteId === null || numero <= 0) {
+      return;
+    }
+    this.api
+      .consultarPorComprobante(proveedor.proveedorId, comprobanteId, prefijo, numero)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detalle) => {
+          this.detalle.set(detalle);
+          this.cargarDetalleEnFormulario(detalle);
+          this.facturaExistente.set(true);
+        },
+        error: (err: HttpErrorResponse) => {
+          if (err.status === 404) {
+            this.detalle.set(null);
+            this.facturaExistente.set(false);
+          } else {
+            this.errorMessage.set(mensajeDeError(err, 'No se pudo consultar la factura.'));
+          }
+        },
+      });
+  }
+
   consultar(): void {
     const id = this.consultaId();
     if (id === null) {
@@ -391,6 +475,7 @@ export class FacturaCompraComponent implements OnInit {
   }
 
   private cargarDetalleEnFormulario(detalle: FacturaCompraDetalle): void {
+    this.facturaExistente.set(true);
     this.proveedor.set({
       proveedorId: detalle.proveedorId,
       razonSocial: detalle.nombreBeneficiario,
@@ -418,5 +503,34 @@ export class FacturaCompraComponent implements OnInit {
 
   formatear(valor: number | null | undefined): string {
     return NUMERO.format(valor ?? 0);
+  }
+
+  /** Reimprime la factura recién registrada o la consultada. */
+  imprimir(): void {
+    const id = this.resultado()?.proveedorMovimientoId ?? this.detalle()?.proveedorMovimientoId;
+    if (id === undefined || this.imprimiendo()) {
+      return;
+    }
+    const pestana = window.open('', '_blank');
+    if (!pestana) {
+      this.errorMessage.set(
+        'El navegador bloqueó la pestaña del PDF. Permití las ventanas emergentes para este sitio.',
+      );
+      return;
+    }
+    this.imprimiendo.set(true);
+    this.impresion.imprimirComprobante(id).subscribe({
+      next: (pdf) => {
+        const url = URL.createObjectURL(pdf);
+        pestana.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        this.imprimiendo.set(false);
+      },
+      error: async (err: HttpErrorResponse) => {
+        pestana.close();
+        this.imprimiendo.set(false);
+        this.errorMessage.set(await mensajeDeErrorBlob(err, 'No se pudo generar el PDF de la factura.'));
+      },
+    });
   }
 }

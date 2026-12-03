@@ -26,7 +26,17 @@ export interface BancariaResumen {
   numeroCuenta: number | null;
 }
 
-/** Fila de «Movimientos Proveedor» que puede cancelarse con una orden de pago. */
+/** Proveedor completo: la búsqueda sólo trae los campos de la vista. */
+export interface ProveedorDetalle {
+  proveedorId: number;
+  razonSocial: string;
+  cuit: string;
+  ordenCheque: string | null;
+  email: string | null;
+  emailInterno: string | null;
+  numeroCuenta: number | null;
+}
+
 export interface ProveedorMovimientoResumen {
   proveedorMovimientoId: number;
   comprobanteId: number;
@@ -207,6 +217,10 @@ export class OrdenPagoService {
 
   bancarias(): Observable<BancariaResumen[]> {
     return this.http.get<BancariaResumen[]>(`${this.coreUrl}/bancaria/`);
+  }
+
+  proveedor(proveedorId: number): Observable<ProveedorDetalle> {
+    return this.http.get<ProveedorDetalle>(`${this.coreUrl}/proveedor/${proveedorId}`);
   }
 
   /** Facturas del proveedor en el rango; `geograficaId = 0` significa todas las sedes. */

@@ -72,9 +72,21 @@ function apiMock() {
     ),
     valores: vi.fn(() =>
       of([
+        { valorId: 8, concepto: 'Retención', categoria: 'Retención', numeroCuenta: 11100000001 },
         { valorId: 6, concepto: 'Cheque', categoria: 'Cheque', numeroCuenta: 11100000001 },
         { valorId: 7, concepto: 'Transferencia', categoria: 'Transferencia', numeroCuenta: null },
       ]),
+    ),
+    proveedor: vi.fn(() =>
+      of({
+        proveedorId: 8,
+        razonSocial: 'Proveedor SA',
+        cuit: '30-12345678-9',
+        ordenCheque: 'Proveedor SA',
+        email: 'proveedor@um.edu.ar',
+        emailInterno: 'interno@um.edu.ar',
+        numeroCuenta: 1,
+      }),
     ),
     bancarias: vi.fn(() =>
       of([{ bancariaId: 2, banco: 'Banco Nación', numero: '123', numeroCuenta: 11100000002 }]),
@@ -172,7 +184,9 @@ describe('OrdenPagoComponent', () => {
     ) as HTMLSelectElement;
     expect(select.tagName).toBe('SELECT');
     expect(select.querySelectorAll('option').length).toBe(2);
-    expect(select.textContent).toContain('Cheque');
+    expect(select.textContent).toContain('Retención');
+    expect(select.textContent).toContain('Transferencia');
+    expect(select.textContent).not.toContain('Cheque');
     expect(api.valores).toHaveBeenCalled();
   });
 
@@ -181,7 +195,7 @@ describe('OrdenPagoComponent', () => {
     componente.agregarValor();
     fixture.detectChanges();
 
-    // La primera fila usa «Cheque», que ya trae cuenta contable.
+    // La primera fila usa «Retención», que ya trae cuenta contable.
     expect(componente.requiereCuentaOrigen(componente.valores()[0])).toBe(false);
 
     componente.cambiarValor(componente.valores()[0].clave, '7');
@@ -243,14 +257,20 @@ describe('OrdenPagoComponent', () => {
     await crear();
     elegirProveedor();
     componente.agregarValor();
+    componente.notificar.set(true);
     fixture.detectChanges();
 
     componente.registrar();
     fixture.detectChanges();
 
     expect(api.registrar).toHaveBeenCalled();
+    const solicitud = api.registrar.mock.calls[0][0];
+    expect(solicitud.emailProveedor).toBe('proveedor@um.edu.ar');
+    expect(solicitud.emailInterno).toBe('interno@um.edu.ar');
+    expect(solicitud.valores[0].nombreTitular).toBe('Proveedor SA');
     expect(componente.successMessage()).toContain('15-4169');
     expect(fixture.nativeElement.textContent).toContain('Limpiar formulario');
+    expect(fixture.nativeElement.textContent).toContain('Imprimir orden de pago');
   });
 
   it('muestra los errores de validación del core (HTTP 422)', async () => {
