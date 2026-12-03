@@ -7,6 +7,11 @@ export type CanalGeneracion =
   | 'PAY_PER_TIC'
   | 'SANTANDER_EFECTIVO';
 
+/** Tipo de publicación de Santander Efectivo: se escribe en la planilla (celda B11). */
+export type TipoPublicacionSantander = 'ONLINE' | 'BATCH';
+
+export const TIPOS_PUBLICACION_SANTANDER: readonly TipoPublicacionSantander[] = ['ONLINE', 'BATCH'];
+
 export interface CanalGeneracionInfo {
   codigo: CanalGeneracion;
   slug: string;
@@ -74,6 +79,8 @@ export interface SolicitudGeneracion {
   /** Filtro opcional de Santander Efectivo: DNI o legajo y tipo de documento de una persona. */
   personaId?: number | null;
   documentoId?: number | null;
+  /** Sólo Santander Efectivo; sin valor el core usa ONLINE. */
+  tipoPublicacion?: TipoPublicacionSantander | null;
 }
 
 export interface InconsistenciaGeneracion {

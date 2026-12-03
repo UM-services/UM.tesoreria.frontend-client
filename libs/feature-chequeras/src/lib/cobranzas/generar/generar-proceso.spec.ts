@@ -89,6 +89,48 @@ describe('GenerarProcesoComponent', () => {
     );
   });
 
+  it('Santander Efectivo pide ONLINE por defecto y manda el tipo de publicación elegido', () => {
+    const fixture = crear('santander-efectivo');
+    const componente = fixture.componentInstance;
+
+    componente.previsualizar();
+    expect(servicio.preview).toHaveBeenLastCalledWith(
+      'santander-efectivo',
+      expect.objectContaining({ tipoPublicacion: 'ONLINE' }),
+    );
+
+    componente.tipoPublicacion.set('BATCH');
+    componente.previsualizar();
+    expect(servicio.preview).toHaveBeenLastCalledWith(
+      'santander-efectivo',
+      expect.objectContaining({ tipoPublicacion: 'BATCH' }),
+    );
+  });
+
+  it('muestra el selector de tipo de publicación sólo en Santander Efectivo', () => {
+    const santander = crear('santander-efectivo');
+    const opciones = Array.from(
+      santander.nativeElement.querySelectorAll('select option'),
+    ).map(opcion => (opcion as HTMLOptionElement).value);
+    expect(opciones).toEqual(['ONLINE', 'BATCH']);
+
+    TestBed.resetTestingModule();
+    const pmc = crear('pmc');
+    expect(pmc.nativeElement.querySelector('select')).toBeNull();
+  });
+
+  it('no manda el tipo de publicación en otros canales', () => {
+    const fixture = crear('pmc');
+    fixture.componentInstance.tipoPublicacion.set('BATCH');
+
+    fixture.componentInstance.previsualizar();
+
+    expect(servicio.preview).toHaveBeenCalledWith(
+      'pmc',
+      expect.objectContaining({ tipoPublicacion: null }),
+    );
+  });
+
   it('no manda el filtro de persona en otros canales aunque haya una persona cargada', () => {
     const fixture = crear('pmc');
     fixture.componentInstance.persona.set({

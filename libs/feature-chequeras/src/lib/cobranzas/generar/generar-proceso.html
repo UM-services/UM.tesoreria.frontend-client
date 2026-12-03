@@ -42,6 +42,22 @@
         }
 
         @if (esSantanderEfectivo()) {
+          <label class="block">
+            <span class="um-label">Tipo de publicación</span>
+            <select
+              class="um-input mt-1"
+              [value]="tipoPublicacion()"
+              (change)="tipoPublicacion.set($any($event.target).value)"
+            >
+              @for (tipo of tiposPublicacion; track tipo) {
+                <option [value]="tipo" [selected]="tipo === tipoPublicacion()">{{ tipo }}</option>
+              }
+            </select>
+            <span class="mt-1 block text-xs text-um-muted">
+              BATCH reemplaza lo ya publicado: borra lo que no se vuelva a enviar.
+            </span>
+          </label>
+
           <div class="block md:col-span-2">
             <ui-buscador-persona
               label="Probar con una persona (opcional)"

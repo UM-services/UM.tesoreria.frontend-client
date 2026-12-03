@@ -8,6 +8,8 @@ import {
   PreviewGeneracion,
   ResultadoOperacionDebito,
   SolicitudGeneracion,
+  TIPOS_PUBLICACION_SANTANDER,
+  TipoPublicacionSantander,
   canalGeneracionPorSlug,
 } from '../models/generacion.models';
 import { descargarBlob } from '../shared/descarga-archivo';
@@ -32,6 +34,8 @@ export class GenerarProcesoComponent implements OnInit {
   readonly descuento = signal(0);
   readonly textoPersona = signal('');
   readonly persona = signal<PersonaBusqueda | null>(null);
+  readonly tiposPublicacion = TIPOS_PUBLICACION_SANTANDER;
+  readonly tipoPublicacion = signal<TipoPublicacionSantander>('ONLINE');
   readonly fechaEnvio = signal(hoy());
   readonly fechaVencimiento = signal(hoy());
   readonly preview = signal<PreviewGeneracion | null>(null);
@@ -204,6 +208,7 @@ export class GenerarProcesoComponent implements OnInit {
       descuento: this.esVisa() ? this.descuento() : 0,
       personaId: this.esSantanderEfectivo() && persona ? Number(persona.personaId) : null,
       documentoId: this.esSantanderEfectivo() && persona ? persona.documentoId : null,
+      tipoPublicacion: this.esSantanderEfectivo() ? this.tipoPublicacion() : null,
     };
   }
 
