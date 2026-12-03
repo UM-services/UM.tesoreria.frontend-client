@@ -131,4 +131,15 @@ export class FacturaCompraService {
       `${this.coreUrl}/pagos/factura/${proveedorMovimientoId}`,
     );
   }
+
+  consultarPorComprobante(
+    proveedorId: number,
+    comprobanteId: number,
+    prefijo: number,
+    numeroComprobante: number,
+  ): Observable<FacturaCompraDetalle> {
+    return this.http.get<FacturaCompraDetalle>(
+      `${this.coreUrl}/pagos/factura/comprobante/${proveedorId}/${comprobanteId}/${prefijo}/${numeroComprobante}`,
+    );
+  }
 }

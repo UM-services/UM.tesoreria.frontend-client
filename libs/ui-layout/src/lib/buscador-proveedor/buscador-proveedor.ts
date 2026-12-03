@@ -23,6 +23,10 @@ export interface ProveedorSearchResponse {
   razonSocial: string;
   cuit: string;
   numeroCuenta: number;
+  /** Datos que la vista de búsqueda puede no traer; se completan con `GET /proveedor/{id}`. */
+  ordenCheque?: string | null;
+  email?: string | null;
+  emailInterno?: string | null;
 }
 
 @Component({

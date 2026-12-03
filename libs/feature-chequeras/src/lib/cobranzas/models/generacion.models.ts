@@ -4,7 +4,13 @@ export type CanalGeneracion =
   | 'DEBITO_DIRECTO'
   | 'DEBITO_VISA'
   | 'PAGAR'
-  | 'PAY_PER_TIC';
+  | 'PAY_PER_TIC'
+  | 'SANTANDER_EFECTIVO';
+
+/** Tipo de publicación de Santander Efectivo: se escribe en la planilla (celda B11). */
+export type TipoPublicacionSantander = 'ONLINE' | 'BATCH';
+
+export const TIPOS_PUBLICACION_SANTANDER: readonly TipoPublicacionSantander[] = ['ONLINE', 'BATCH'];
 
 export interface CanalGeneracionInfo {
   codigo: CanalGeneracion;
@@ -50,6 +56,13 @@ export const CANALES_GENERACION: readonly CanalGeneracionInfo[] = [
     nombre: 'PayPerTIC',
     descripcion: 'Planilla XLSX de PayPerTIC.',
   },
+  {
+    codigo: 'SANTANDER_EFECTIVO',
+    slug: 'santander-efectivo',
+    nombre: 'Santander Efectivo',
+    descripcion:
+      'Planilla XLSX de publicación de deuda en efectivo de Santander. Se puede generar para todos o probar con una sola persona.',
+  },
 ];
 
 export function canalGeneracionPorSlug(slug: string): CanalGeneracionInfo | undefined {
@@ -63,6 +76,11 @@ export interface SolicitudGeneracion {
   soloSantander?: boolean;
   soloOtrosBancos?: boolean;
   descuento?: number | null;
+  /** Filtro opcional de Santander Efectivo: DNI o legajo y tipo de documento de una persona. */
+  personaId?: number | null;
+  documentoId?: number | null;
+  /** Sólo Santander Efectivo; sin valor el core usa ONLINE. */
+  tipoPublicacion?: TipoPublicacionSantander | null;
 }
 
 export interface InconsistenciaGeneracion {

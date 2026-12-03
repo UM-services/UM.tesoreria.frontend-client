@@ -21,7 +21,7 @@ const ORDEN: OrdenPagoReferencia = {
   prefijo: 15,
   numeroComprobante: 4169,
   fechaComprobante: '2026-11-01T00:00:00Z',
-  importe: 100,
+  importe: 200,
   cancelado: 0,
   concepto: 'Pago',
   fechaAnulacion: null,
@@ -64,6 +64,7 @@ function apiMock() {
     valores: vi.fn<(id: number) => Observable<ProveedorValorFila[]>>(() => of([FILA])),
     catalogo: vi.fn(() =>
       of([
+        { valorId: 8, concepto: 'Retención', categoria: 'Retención', numeroCuenta: 11100000001 },
         { valorId: 6, concepto: 'Cheque', categoria: 'Cheque', numeroCuenta: 11100000001 },
         { valorId: 7, concepto: 'Transferencia', categoria: 'Transferencia', numeroCuenta: null },
       ]),
@@ -138,6 +139,7 @@ describe('ValoresOpComponent', () => {
     ) as HTMLSelectElement;
     expect(select.tagName).toBe('SELECT');
     expect(select.querySelectorAll('option').length).toBe(2);
+    expect(select.textContent).not.toContain('Cheque');
     expect(api.catalogo).toHaveBeenCalled();
   });
 

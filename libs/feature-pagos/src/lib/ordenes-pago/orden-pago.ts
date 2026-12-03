@@ -26,9 +26,14 @@ import {
   OrdenPagoResultado,
   OrdenPagoService,
   OrdenPagoValidacion,
+  ProveedorDetalle,
   ProveedorMovimientoResumen,
   ValorCatalogo,
 } from './orden-pago.service';
+import {
+  ComprobantesImpresionService,
+  mensajeDeErrorBlob,
+} from '../data-access/comprobantes-impresion.service';
 
 /** Permiso que habilita cargar un número de orden de pago en lugar del correlativo. */
 const PERMISO_NUMERO_MANUAL = 'pagos.orden_pago.numero_manual';
@@ -82,6 +87,7 @@ interface ValorFila {
 })
 export class OrdenPagoComponent implements OnInit {
   private readonly api = inject(OrdenPagoService);
+  private readonly impresion = inject(ComprobantesImpresionService);
   private readonly permisos = inject(PermisosService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
@@ -101,6 +107,10 @@ export class OrdenPagoComponent implements OnInit {
   readonly usaNumeroManual = signal(false);
   readonly numeroManual = signal<number | null>(null);
   readonly notificar = signal(false);
+  readonly emailProveedor = signal('');
+  readonly emailInterno = signal('');
+  readonly titular = signal('');
+  readonly imprimiendo = signal(false);
 
   readonly desde = signal(haceUnAnio());
   readonly hasta = signal(hoy());
@@ -126,6 +136,10 @@ export class OrdenPagoComponent implements OnInit {
   );
   readonly totalValores = computed(() =>
     this.valores().reduce((total, valor) => total + Math.abs(valor.importe || 0), 0),
+  );
+  /** Sin cheques: no se ofrecen tipos de valor de esa categoría en el alta. */
+  readonly valoresDisponibles = computed(() =>
+    this.valoresCatalogo().filter((valor) => !this.esCheque(valor)),
   );
   readonly cuadra = computed(() => {
     const facturas = this.totalFacturas();
@@ -192,6 +206,26 @@ export class OrdenPagoComponent implements OnInit {
 
   onProveedorSelected(proveedor: ProveedorSearchResponse): void {
     this.proveedor.set(proveedor);
+    this.titular.set(proveedor.razonSocial ?? '');
+    this.emailProveedor.set('');
+    this.emailInterno.set('');
+    this.api
+      .proveedor(proveedor.proveedorId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detalle: ProveedorDetalle) => {
+          this.emailProveedor.set(detalle.email ?? '');
+          this.emailInterno.set(detalle.emailInterno ?? '');
+          if (detalle.ordenCheque?.trim()) {
+            this.titular.set(detalle.ordenCheque.trim());
+          } else if (detalle.razonSocial?.trim()) {
+            this.titular.set(detalle.razonSocial.trim());
+          }
+        },
+        error: () => {
+          // La búsqueda ya alcanza para operar; los correos quedan editables a mano.
+        },
+      });
     this.facturas.set([]);
     this.invalidarPreview();
     this.successMessage.set('');
@@ -202,6 +236,9 @@ export class OrdenPagoComponent implements OnInit {
   cambiarProveedor(): void {
     this.proveedor.set(null);
     this.facturas.set([]);
+    this.emailProveedor.set('');
+    this.emailInterno.set('');
+    this.titular.set('');
     this.invalidarPreview();
     this.showError('');
   }
@@ -276,7 +313,7 @@ export class OrdenPagoComponent implements OnInit {
   }
 
   agregarValor(): void {
-    const primerValor = this.valoresCatalogo()[0]?.valorId ?? null;
+    const primerValor = this.valoresDisponibles()[0]?.valorId ?? null;
     const sugerido = Number((this.totalFacturas() - this.totalValores()).toFixed(2));
     this.valores.update((valores) => [
       ...valores,
@@ -422,6 +459,9 @@ export class OrdenPagoComponent implements OnInit {
     this.usaNumeroManual.set(false);
     this.numeroManual.set(null);
     this.notificar.set(false);
+    this.emailProveedor.set('');
+    this.emailInterno.set('');
+    this.titular.set('');
     this.desde.set(haceUnAnio());
     this.hasta.set(hoy());
     this.valores.set([]);
@@ -435,6 +475,39 @@ export class OrdenPagoComponent implements OnInit {
   /** `true` cuando el preview ya se calculó y su resultado es el vigente. */
   verificado(): boolean {
     return this.preview() !== null && this.erroresValidacion().length === 0;
+  }
+
+  /** Abre el PDF de la OP recién registrada (o la consultada) en una pestaña nueva. */
+  imprimir(): void {
+    const resultado = this.resultado();
+    if (resultado === null || this.imprimiendo()) {
+      return;
+    }
+    const pestana = window.open('', '_blank');
+    if (!pestana) {
+      this.showError(
+        'El navegador bloqueó la pestaña del PDF. Permití las ventanas emergentes para este sitio.',
+      );
+      return;
+    }
+    this.imprimiendo.set(true);
+    this.impresion.imprimirComprobante(resultado.proveedorMovimientoId).subscribe({
+      next: (pdf) => {
+        const url = URL.createObjectURL(pdf);
+        pestana.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        this.imprimiendo.set(false);
+      },
+      error: async (err: HttpErrorResponse) => {
+        pestana.close();
+        this.imprimiendo.set(false);
+        this.showError(await mensajeDeErrorBlob(err, 'No se pudo generar el PDF de la OP.'));
+      },
+    });
+  }
+
+  private esCheque(valor: ValorCatalogo): boolean {
+    return (valor.categoria ?? '').trim().toLowerCase().includes('cheque');
   }
 
   origenes(asiento: AsientoPropuesto): string {
@@ -478,8 +551,8 @@ export class OrdenPagoComponent implements OnInit {
       geograficaId,
       numeroManual: this.puedeNumeroManual() && this.usaNumeroManual() ? this.numeroManual() : null,
       notificar: this.notificar(),
-      emailProveedor: null,
-      emailInterno: null,
+      emailProveedor: this.notificar() ? this.emailProveedor() || null : null,
+      emailInterno: this.notificar() ? this.emailInterno() || null : null,
       facturas: this.facturas()
         .filter((factura) => Math.abs(factura.pago) > 0)
         .map((factura) => ({
@@ -495,7 +568,7 @@ export class OrdenPagoComponent implements OnInit {
           fechaEfectivizacion: null,
           importe: Math.abs(valor.importe as number),
           bancariaIdOrigen: this.requiereCuentaOrigen(valor) ? valor.bancariaIdOrigen : null,
-          nombreTitular: '',
+          nombreTitular: this.titular(),
           cuitTitular: '',
           letras: '',
         })),
