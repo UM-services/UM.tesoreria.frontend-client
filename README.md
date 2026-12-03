@@ -318,7 +318,7 @@ Aplicaciones disponibles (todas vía `--build-arg APP=<nombre>`):
 
 Este proyecto sigue [Semantic Versioning](https://semver.org/).
 
-Versión actual: **0.66.0**
+Versión actual: **0.66.1**
 
 ## Licencia
 
