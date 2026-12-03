@@ -41,6 +41,28 @@
           </label>
         }
 
+        @if (esSantanderEfectivo()) {
+          <div class="block md:col-span-2">
+            <ui-buscador-persona
+              label="Probar con una persona (opcional)"
+              inputId="generarSantanderPersona"
+              [(texto)]="textoPersona"
+              (seleccionada)="elegirPersona($event)"
+            />
+            @if (persona(); as persona) {
+              <p class="mt-1 text-sm text-um-muted">
+                {{ persona.apellido }}, {{ persona.nombre }} · {{ persona.personaId }}.{{ persona.documentoId }}
+                — sólo se generan sus cuotas del período.
+                <button type="button" class="um-link-btn" (click)="quitarPersona()">Quitar</button>
+              </p>
+            } @else {
+              <span class="mt-1 block text-xs text-um-muted">
+                Sin elegir persona se generan todas las cuotas del período.
+              </span>
+            }
+          </div>
+        }
+
         @if (esVisa()) {
           <label class="block">
             <span class="um-label">Descuento (%)</span>

@@ -39,6 +39,28 @@ describe('GeneracionService', () => {
     request.flush(new Blob(['abc']));
   });
 
+  it('envía el filtro de persona de Santander Efectivo', () => {
+    service
+      .preview('santander-efectivo', {
+        desde: '2026-03-01',
+        hasta: '2026-03-31',
+        personaId: 45719365,
+        documentoId: 1,
+      })
+      .subscribe();
+
+    const request = http.expectOne(
+      '/api/tesoreria/core/cobranza/generacion/santander-efectivo/preview',
+    );
+    expect(request.request.body).toEqual({
+      desde: '2026-03-01',
+      hasta: '2026-03-31',
+      personaId: 45719365,
+      documentoId: 1,
+    });
+    request.flush({});
+  });
+
   it('anula el envío de un canal de débito', () => {
     service.anular('debito-directo', '2026-03-15', true, false).subscribe();
 
