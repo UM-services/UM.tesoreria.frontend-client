@@ -15,17 +15,39 @@ export class AppComponent {
     { label: 'Gastos', path: '/gastos' },
     { label: 'Proveedores', path: '/proveedores' },
     { label: 'Comprobantes', path: '/comprobantes', permiso: 'pagos.comprobantes.consultar' },
-    { label: 'Órdenes de Pago', path: '/ordenes-pago', permiso: 'pagos.orden_pago.consultar' },
     {
-      label: 'Órdenes de Pago Directas',
-      path: '/ordenes-pago-directas',
-      permiso: 'pagos.orden_pago.crear',
+      label: 'Compras',
+      path: '/facturas',
+      children: [
+        {
+          label: 'Facturas de compras',
+          path: '/facturas',
+          permiso: 'pagos.factura.consultar',
+        },
+        {
+          label: 'Asignación de costos',
+          path: '/costos',
+          permiso: 'pagos.costos.asignar',
+        },
+        {
+          label: 'Órdenes de pago',
+          path: '/ordenes-pago',
+          permiso: 'pagos.orden_pago.consultar',
+        },
+        {
+          label: 'Órdenes de pago directas',
+          path: '/ordenes-pago-directas',
+          permiso: 'pagos.orden_pago.crear',
+        },
+        {
+          label: 'Valores de OP',
+          path: '/valores',
+          permiso: 'pagos.valores.editar',
+        },
+      ],
     },
+    { label: 'Anulación de OP', path: '/anulaciones', permiso: 'pagos.orden_pago.anular' },
     { label: 'Traza Contable', path: '/traza-contable', permiso: 'pagos.traza.consultar' },
-    { label: 'Asignación de Costos', path: '/costos', permiso: 'pagos.costos.asignar' },
-    { label: 'Valores de OP', path: '/valores', permiso: 'pagos.valores.editar' },
-    { label: 'Anulaciones', path: '/anulaciones', permiso: 'pagos.orden_pago.anular' },
     { label: 'Facturas Pendientes', path: '/pendientes' },
-    { label: 'Facturas de compras', path: '/facturas', permiso: 'pagos.factura.consultar' },
   ];
 }

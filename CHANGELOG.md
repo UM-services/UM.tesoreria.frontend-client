@@ -1,13 +1,33 @@
 # Changelog
 
-## [0.63.0] - 2026-12-03
- 
+## [0.67.0] - 2026-12-03
+
 ### Added
- 
+
 - feat(chequeras): **Generar archivos** suma el canal **Santander Efectivo** (`/cobranzas/generar/santander-efectivo`), la planilla XLSX de publicación de deuda en efectivo de Santander. Se previsualiza y se descarga como los demás canales; el archivo baja como `.xlsx` ([generacion.models.ts], [generar-proceso.ts]).
 - feat(chequeras): en Santander Efectivo se puede **probar con una sola persona**: el buscador de persona (`<ui-buscador-persona>`) es opcional y, si se elige, la vista previa y el archivo traen sólo las cuotas de esa persona (DNI o legajo y tipo de documento) dentro del período; con «Quitar» o sin elegir se generan todas. `SolicitudGeneracion` suma `personaId` y `documentoId` opcionales, que los demás canales no envían ([generacion.models.ts], [generar-proceso.ts], [generar-proceso.html]).
- 
-- feat(chequeras): en Santander Efectivo se elige el **tipo de publicación** (`ONLINE` por defecto o `BATCH`) en un selector; el core lo escribe en la celda B11 de la planilla. `SolicitudGeneracion` suma `tipoPublicacion`, que los demás canales no envían. Con `BATCH` la pantalla avisa que reemplaza lo ya publicado ([generacion.models.ts], [generar-proceso.ts], [generar-proceso.html])
+- feat(chequeras): en Santander Efectivo se elige el **tipo de publicación** (`ONLINE` por defecto o `BATCH`) en un selector; el core lo escribe en la celda B11 de la planilla. `SolicitudGeneracion` suma `tipoPublicacion`, que los demás canales no envían. Con `BATCH` la pantalla avisa que reemplaza lo ya publicado ([generacion.models.ts], [generar-proceso.ts], [generar-proceso.html]).
+- feat(pagos): **Facturas de compras** consulta la factura por su clave natural al salir de prefijo o número (`GET /pagos/factura/comprobante/{proveedorId}/{comprobanteId}/{prefijo}/{numero}`); si ya existe la carga en modo lectura con aviso y bloquea el alta duplicada, permite **editar artículos** antes de registrar, autocompleta el concepto con el nombre del artículo y **reimprime** la factura en PDF.
+- feat(pagos): **Órdenes de pago** autocompletan **correo del proveedor**, **correo interno** y **titular de los valores** desde `GET /proveedor/{id}` (editables; el titular cae en la razón social) y permiten reimprimir la OP registrada en PDF.
+- feat(pagos): **Órdenes de pago directas** suman **titular de los valores** y la reimpresión de la OP en PDF.
+- feat(pagos): **Valores de OP** muestran el **asiento propuesto** antes de guardar (`POST /pagos/ordenPago/{id}/valores/preview`), avisan si los valores vigentes más los nuevos superan el total de la OP y permiten elegir la **fecha del contra-asiento** al anular.
+- feat(pagos): **Asignación de costos** permite elegir **varias ubicaciones** y repartir el pendiente en partes iguales, muestra las **asignaciones registradas** con su asiento y suma **Depurar gastos**, **Recalcular asignado** y **Eliminar asignación**; el rango por defecto pasa a 6 meses y un botón copia «desde» a «hasta».
+- feat(pagos): el menú de la app agrupa **Compras** (facturas, costos, órdenes de pago, directas y valores) como submenú y suma **Anulación de OP**.
+
+### Changed
+
+- refactor(pagos): el alta de valores usa `POST /pagos/ordenPago/{id}/valores` en lugar de `POST /compra/addValores/{id}`; los endpoints legacy de `/compra` y `/costo` siguen disponibles para el VB6.
+- fix(pagos): la reimpresión de comprobantes acepta **facturas de compra** además de órdenes de pago (`report` resuelve el tipo).
+- fix(pagos): las altas de valores ocultan los tipos de categoría **Cheque** y Valores de OP quita las columnas CUIT y letras, porque el circuito de cheques quedó fuera de alcance; los valores históricos se siguen consultando.
+
+### Tests
+
+- test(pagos): los specs cubren la consulta por clave y el bloqueo de duplicados, la edición de artículos, los correos y el titular en OP y OP directas, la exclusión de cheques, el preview de asiento, la distribución entre ubicaciones y las acciones sobre asignaciones registradas.
+
+### Requisitos
+
+- Core con `GET /pagos/factura/comprobante/...`, `POST /pagos/ordenPago/{id}/valores`, `POST /pagos/ordenPago/{id}/valores/preview`, `POST /entrega/detalle`, `POST /entregaDetalle/proveedorMovimiento`, `POST /cuentaMovimiento/entregaDetalle`, `GET /costo/depurarGastosProveedor/{proveedorId}/{geograficaId}`, `GET /costo/recalcularAsignado/{proveedorArticuloId}` y `GET /costo/deleteDesignacion/{entregaId}`; el reporte imprime facturas y órdenes de pago. Sin permisos nuevos.
+
 ## [0.66.1] - 2026-12-03
 
 ### Fixed

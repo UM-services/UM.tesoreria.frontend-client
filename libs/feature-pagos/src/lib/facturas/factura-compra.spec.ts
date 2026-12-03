@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ArticuloBusqueda,
   ComprobanteResumen,
+  FacturaCompraDetalle,
   FacturaCompraRequest,
   FacturaCompraResponse,
   FacturaCompraService,
@@ -46,6 +47,26 @@ const SESION = {
   geograficaId: 3,
 };
 
+const DETALLE: FacturaCompraDetalle = {
+  proveedorMovimientoId: 900,
+  proveedorId: 8,
+  nombreBeneficiario: 'Proveedor SA',
+  comprobanteId: 4,
+  comprobanteDescripcion: 'Factura A',
+  prefijo: 15,
+  numeroComprobante: 4169,
+  fechaComprobante: '2026-11-01T00:00:00Z',
+  fechaVencimiento: '2026-11-01T00:00:00Z',
+  neto: 25,
+  importe: 25,
+  concepto: 'Compra',
+  geograficaId: 3,
+  fechaContable: '2026-11-21T00:00:00Z',
+  ordenContable: 7,
+  articulos: [],
+  lineas: [],
+};
+
 function apiMock() {
   return {
     comprobantes: vi.fn(() => of(COMPROBANTES)),
@@ -58,6 +79,7 @@ function apiMock() {
       of(RESULTADO),
     ),
     consultar: vi.fn(),
+    consultarPorComprobante: vi.fn(() => of(DETALLE)),
   };
 }
 
@@ -221,8 +243,27 @@ describe('FacturaCompraComponent', () => {
     expect(solicitud.proveedorId).toBe(8);
     expect(solicitud.comprobanteId).toBe(4);
     expect(solicitud.articulos).toEqual([
-      { articuloId: 42, concepto: '', cantidad: 2, precioUnitario: 12.5, precioFinal: 25 },
+      { articuloId: 42, concepto: 'Resma A4', cantidad: 2, precioUnitario: 12.5, precioFinal: 25 },
     ]);
     expect(componente.successMessage()).toContain('Asiento 7');
+  });
+
+  it('consulta la factura por clave y bloquea el alta si ya existe', async () => {
+    await crear();
+    elegirProveedor();
+    componente.setComprobante('4');
+    componente.setPrefijo('15');
+    componente.setNumero('4169');
+
+    componente.buscarPorClave();
+    fixture.detectChanges();
+
+    expect(api.consultarPorComprobante).toHaveBeenCalledWith(8, 4, 15, 4169);
+    expect(componente.facturaExistente()).toBe(true);
+    expect(componente.detalle()?.proveedorMovimientoId).toBe(900);
+
+    componente.registrar();
+    expect(componente.errorMessage()).toContain('ya está registrada');
+    expect(api.registrar).not.toHaveBeenCalled();
   });
 });

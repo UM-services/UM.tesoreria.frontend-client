@@ -1,11 +1,39 @@
 # feature-pagos
 
-Vistas del módulo Pagos. Hoy: Comprobantes de proveedor (`PAGOS_ROUTES`, ruta `/comprobantes` de la app `pagos`, montada con `loadChildren`). La reimpresión de comprobantes queda para una etapa posterior.
+Vistas del módulo **Pagos**: cuentas a pagar y comprobantes de proveedor.
 
-La pantalla consulta `GET /proveedorMovimiento/proveedor/{proveedorId}/{desde}/{hasta}/{geograficaId}` y `GET /proveedorMovimiento/{id}/detalle`, y anula con `DELETE /compra/comprobante/{id}` del core. El backend resuelve qué se puede anular (`anulacion.habilitada`, `motivosNoAnulable`, `requierePrivilegioOp`); la pantalla sólo traduce el resultado y no recalcula los saldos (`saldo`, `cancelado` e `importeAplicado` vienen calculados).
+## Pantallas
 
-Permisos: `pagos.comprobantes.consultar` (ruta e ítem del menú), `pagos.comprobantes.anular` (botón de anulación) y `pagos.comprobantes.anular_op` (anular una orden de pago). Deben existir en `permisos.yaml` del core; el bundle de permisos se carga fail-closed, así que sin la clave la ruta y el botón quedan ocultos.
+| Ruta | Pantalla | Legacy |
+|---|---|---|
+| `/facturas` | Facturas de compras: alta, consulta por clave, artículos y reimpresión | `frmProvCompras` |
+| `/costos` | Asignación de costos: asignar, distribuir, depurar, recalcular y eliminar asignaciones | `frmAsigCostos` |
+| `/ordenes-pago` | Órdenes de pago de proveedor: facturas, valores, correos y asiento | `frmProvPagos` |
+| `/ordenes-pago-directas` | Órdenes de pago directas: beneficiario, gastos y valores | `frmPagoLibre` |
+| `/valores` | Valores de una OP: alta, asiento propuesto, anulación y eliminación | `frmProvValor` |
+| `/comprobantes` | Consulta, anulación y reimpresión de facturas y órdenes de pago | `frmProveedorAnul` |
+| `/anulaciones` | Anulación de comprobantes y de órdenes de pago | `frmEliminarOrdenPago` |
 
-Las fechas se muestran con el pipe `umFecha` y se capturan con `<ui-input-fecha>` (`dd/mm/aaaa`); el rango viaja al core como día completo en UTC (`T00:00:00Z` / `T23:59:59Z`) y la sede se manda fija en `0`, igual que el formulario legacy, para ver todos los movimientos del proveedor.
+`apps/pagos` es el host principal; `apps/sede` monta facturas, costos, órdenes de pago y
+anulaciones con las mismas rutas y permisos.
+
+## Contratos
+
+- Facturas: `GET|POST /pagos/factura`, `GET /pagos/factura/comprobante/{proveedorId}/{comprobanteId}/{prefijo}/{numero}`.
+- Valores: `POST /pagos/ordenPago/{id}/valores` y `POST .../valores/preview` (validan valor duplicado y total de la OP).
+- Reimpresión: `GET /api/tesoreria/report/contable/comprobante/{id}/pdf` (factura u OP).
+- Los endpoints legacy de `/compra` y `/costo` siguen disponibles para el VB6.
+
+## Permisos
+
+`pagos.factura.*`, `pagos.costos.asignar`, `pagos.orden_pago.*`, `pagos.valores.editar|anular|eliminar`,
+`pagos.comprobantes.consultar|anular|anular_op` y `pagos.traza.*`, declarados en el
+`permisos.yaml` del core. El bundle se carga fail-closed.
+
+## Cheques
+
+El circuito de cheques quedó **fuera de alcance**: no se ofrece ese tipo de valor en las
+altas ni existe la pantalla de impresión de cheques. Los valores históricos se siguen
+consultando y la reimpresión de una OP vieja los muestra.
 
 Pruebas: `npx nx test feature-pagos`.

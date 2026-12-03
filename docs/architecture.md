@@ -33,7 +33,7 @@
             FeatureChequeras["@tesoreria/feature-chequeras<br/>cobranzaRoutes, chequeraRoutes,<br/>chequeraAdminRoutes, pendientesRoutes,<br/>consultaRoutes, emisionRoutes<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, EstadoSinPersona<br/>PendientesHome, PendientesGrado,<br/>PendientesPreuniversitario<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
             FeatureContratados["@tesoreria/feature-contratados<br/>CONTRATADOS_ROUTES<br/>Contratos, Ajustes, Planilla<br/>Facturación y Envíos Santander"]
             FeatureSede["@tesoreria/feature-sede<br/>sedeRoutes<br/>SedeHome, Pendientes y Consultas"]
-            FeaturePagos["@tesoreria/feature-pagos<br/>PAGOS_ROUTES<br/>ComprobantesComponent<br/>ComprobantesService"]
+            FeaturePagos["@tesoreria/feature-pagos<br/>PAGOS_ROUTES, FACTURAS_ROUTES,<br/>COSTOS_ROUTES, ORDENES_PAGO_ROUTES,<br/>ORDENES_PAGO_DIRECTAS_ROUTES,<br/>VALORES_ROUTES, TRAZA_CONTABLE_ROUTES<br/>y ANULACIONES_ROUTES<br/>Comprobantes, Facturas, Costos,<br/>Órdenes de pago y directas, Valores,<br/>Traza contable y Anulaciones"]
         end
     end
 
@@ -475,19 +475,43 @@ asignación efectiva se hace en la pantalla de Usuarios.
     PagosApp["Pagos App"] --> AppRoutes["Rutas de la App"]
     AppRoutes --> Login["Login Component<br/>@tesoreria/ui-auth"]
     AppRoutes --> Blank["Blank Component<br/>Contenedor protegido"]
-    AppRoutes --> Facturas["Facturas Pendientes Component"]
+    AppRoutes --> Pendientes["Facturas Pendientes Component"]
     AppRoutes --> Proveedores["Proveedores Component<br/>@tesoreria/feature-proveedores"]
     AppRoutes --> Gastos["Gastos Component<br/>@tesoreria/feature-gastos"]
-    AppRoutes --> Comprobantes["PAGOS_ROUTES<br/>@tesoreria/feature-pagos<br/>permisoGuard"]
+    AppRoutes --> Modulo["@tesoreria/feature-pagos<br/>loadChildren"]
 
-    Facturas --> BuscadorCuentaContable["BuscadorCuentaContable Component<br/>@tesoreria/ui-layout"]
+    Modulo --> Comprobantes["PAGOS_ROUTES<br/>/comprobantes"]
+    Modulo --> Facturas["FACTURAS_ROUTES<br/>/facturas"]
+    Modulo --> Costos["COSTOS_ROUTES<br/>/costos"]
+    Modulo --> OrdenesPago["ORDENES_PAGO_ROUTES<br/>/ordenes-pago"]
+    Modulo --> OrdenesPagoDirectas["ORDENES_PAGO_DIRECTAS_ROUTES<br/>/ordenes-pago-directas"]
+    Modulo --> Valores["VALORES_ROUTES<br/>/valores"]
+    Modulo --> Traza["TRAZA_CONTABLE_ROUTES<br/>/traza-contable"]
+    Modulo --> Anulaciones["ANULACIONES_ROUTES<br/>/anulaciones"]
+
     Proveedores --> BuscadorProveedor["BuscadorProveedor Component<br/>@tesoreria/ui-layout"]
-    Gastos --> BuscadorCuentaContable
-    Comprobantes --> ComprobantesComp["Comprobantes Component<br/>pagos.comprobantes.consultar"]
-    ComprobantesComp --> BuscadorProveedor
-    ComprobantesComp --> InputFecha["InputFecha Component<br/>@tesoreria/ui-layout"]
-    ComprobantesComp --> MovimientoAPI["core: /proveedorMovimiento<br/>DELETE /compra/comprobante/{id}"]
-    ComprobantesComp --> ReportPDF["report: GET /contable/comprobante/{id}/pdf"]
+    Gastos --> BuscadorCuentaContable["BuscadorCuentaContable Component<br/>@tesoreria/ui-layout"]
+    Pendientes --> BuscadorCuentaContable
+
+    Comprobantes --> BuscadorProveedor
+    Comprobantes --> InputFecha["InputFecha Component<br/>@tesoreria/ui-layout"]
+    Comprobantes --> MovimientoAPI["core: /proveedorMovimiento<br/>DELETE /compra/comprobante/{id}"]
+    Comprobantes --> ReportPDF["report: GET /contable/comprobante/{id}/pdf"]
+
+    Facturas --> FacturaAPI["core: /pagos/factura<br/>y /pagos/factura/comprobante/..."]
+    Facturas --> ReportPDF
+
+    Costos --> CostosAPI["core: /costo, /entrega,<br/>/entregaDetalle y /cuentaMovimiento"]
+
+    OrdenesPago --> OrdenesAPI["core: /pagos/ordenPago,<br/>/proveedor y /proveedorMovimiento"]
+    OrdenesPago --> ReportPDF
+
+    OrdenesPagoDirectas --> OrdenesDirectasAPI["core: /pagos/ordenPagoDirecta<br/>y /valor"]
+    OrdenesPagoDirectas --> ReportPDF
+
+    Valores --> ValoresAPI["core: /pagos/ordenPago/{id}/valores,<br/>/proveedorValor y /compra"]
+    Anulaciones --> MovimientoAPI
+    Traza --> MovimientoAPI
 ```
 
 ## Estructura de Módulos - Guaraní
