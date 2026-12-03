@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Cuenta, PlanCuentasService, fecha as formatearFecha, importe as formatearImporte } from '@tesoreria/shared-api';
-import { MayorRequest, MayorResponse, MayorService } from './mayor.service';
+import { FavoritoMayor, MayorRequest, MayorResponse, MayorService } from './mayor.service';
 
 export type ModoMayor = 'una' | 'rango' | 'varias';
 const FORMATO_CUENTA = /^\d{11}$/;
@@ -56,6 +56,9 @@ export class MayorComponent implements OnInit {
   readonly cuentaHasta = signal('');
   readonly busqueda = signal('');
   readonly elegidas = signal<number[]>([]);
+  readonly favoritos = signal<FavoritoMayor[]>([]);
+  readonly nombreFavorito = signal('');
+  readonly guardandoFavorito = signal(false);
 
   readonly cuentas = signal<Cuenta[]>([]);
   readonly resultado = signal<MayorResponse | null>(null);
@@ -83,6 +86,11 @@ export class MayorComponent implements OnInit {
       )
       .slice(0, 8);
   }
+
+  /** Se puede guardar con al menos una cuenta elegida y un nombre. */
+  readonly puedeGuardarFavorito = computed(
+    () => this.elegidas().length > 0 && this.nombreFavorito().trim() !== '' && !this.guardandoFavorito(),
+  );
 
   readonly sugerencias = computed(() => this.sugerir(this.busqueda(), this.elegidas()));
   readonly sugerenciasUna = computed(() => this.sugerir(this.cuentaUna()));
@@ -112,6 +120,55 @@ export class MayorComponent implements OnInit {
     this.plan.cuentas().subscribe({
       next: (lista) => this.cuentas.set(lista),
       error: () => this.cuentas.set([]), // sin plan solo se pierde la búsqueda por nombre
+    });
+    this.cargarFavoritos();
+  }
+
+  /** Sin favoritos la pantalla sigue andando: sólo no hay grupos para elegir. */
+  cargarFavoritos(): void {
+    this.servicio.favoritos().subscribe({
+      next: (lista) => this.favoritos.set(lista),
+      error: () => this.favoritos.set([]),
+    });
+  }
+
+  guardarFavorito(): void {
+    if (!this.puedeGuardarFavorito()) return;
+    this.errorMessage.set('');
+    this.guardandoFavorito.set(true);
+    this.servicio.guardarFavorito(this.nombreFavorito().trim(), this.elegidas()).subscribe({
+      next: (favorito) => {
+        this.favoritos.update((lista) =>
+          [...lista, favorito].sort((a, b) => a.nombre.localeCompare(b.nombre)),
+        );
+        this.nombreFavorito.set('');
+        this.guardandoFavorito.set(false);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.errorMessage.set(
+          e.status === 409
+            ? 'Ya tenés un favorito con ese nombre.'
+            : e.error?.message || 'No se pudo guardar el favorito.',
+        );
+        this.guardandoFavorito.set(false);
+      },
+    });
+  }
+
+  /** Reemplaza las cuentas elegidas por las del favorito. */
+  usarFavorito(favorito: FavoritoMayor): void {
+    this.elegidas.set([...favorito.cuentas]);
+    this.busqueda.set('');
+    this.resultado.set(null);
+    this.errorMessage.set('');
+  }
+
+  eliminarFavorito(favorito: FavoritoMayor): void {
+    this.errorMessage.set('');
+    this.servicio.eliminarFavorito(favorito.favoritoId).subscribe({
+      next: () => this.favoritos.update((lista) => lista.filter((f) => f.favoritoId !== favorito.favoritoId)),
+      error: (e: HttpErrorResponse) =>
+        this.errorMessage.set(e.error?.message || 'No se pudo eliminar el favorito.'),
     });
   }
 
