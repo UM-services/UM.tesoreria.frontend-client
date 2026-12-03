@@ -140,6 +140,9 @@ export interface SerieEmision {
   arancelTipoDescripcion: string | null;
   alternativaId: number | null;
   cursoId: number | null;
+  becaPorcentaje: number | null;
+  becaResolucion: string | null;
+  becaFecha: string | null;
   fecha: string | null;
   ultimoEnvio: string | null;
   enviado: number | null;

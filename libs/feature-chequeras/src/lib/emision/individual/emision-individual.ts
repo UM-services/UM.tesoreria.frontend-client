@@ -199,6 +199,12 @@ export class EmisionIndividualComponent implements OnInit {
     // El legacy precarga el combo con el arancel de la chequera al seleccionar la fila
     // (frmImpChequera:1040): sin esto el paso 2 arranca sin arancel y la emisión falla.
     this.arancelTipoId.set(serie.arancelTipoId ?? null);
+    // La beca también es un atributo de la serie y el legacy la precarga al seleccionar la
+    // chequera (frmImpChequera:1023). Sin esto el borrador nace con beca 0 y las cuotas
+    // pendientes se muestran a precio completo.
+    this.becaPorcentaje.set(Number((serie.becaPorcentaje ?? 0) * 100));
+    this.becaResolucion.set(serie.becaResolucion ?? '');
+    this.becaFecha.set(fechaCorta(serie.becaFecha) || hoy());
     this.crearBorrador(serie.facultadId, serie.tipoChequeraId, serie.chequeraSerieId);
   }
 
