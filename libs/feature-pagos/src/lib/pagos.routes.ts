@@ -2,8 +2,8 @@ import { Route } from '@angular/router';
 import { permisoGuard } from '@tesoreria/shared-api';
 
 /**
- * Rutas del módulo Pagos. Hoy sólo «Comprobantes de proveedor» (consulta y
- * anulación); la reimpresión se agregará en una etapa posterior.
+ * Rutas del módulo Pagos: comprobantes de proveedor (consulta, anulación y reimpresión),
+ * facturas, costos, órdenes de pago y valores.
  */
 export const PAGOS_ROUTES: Route[] = [
   {

@@ -187,8 +187,8 @@ export class ComprobantesComponent {
   }
 
   /**
-   * Abre el PDF del comprobante indicado (por defecto, el seleccionado) en una pestaña nueva. Sirve para cualquier
-   * comprobante: qué se puede imprimir lo decide el servidor (hoy, sólo órdenes de pago).
+   * Abre el PDF del comprobante indicado (por defecto, el seleccionado) en una pestaña nueva. Report resuelve
+   * el tipo: factura de compra u orden de pago.
    */
   imprimir(movimiento: ProveedorMovimientoResumen | null = this.seleccionado): void {
     if (!movimiento || this.isImprimiendo) {

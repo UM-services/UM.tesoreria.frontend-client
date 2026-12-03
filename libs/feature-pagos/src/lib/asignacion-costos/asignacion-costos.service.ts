@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { forkJoin, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { API_URL } from '@tesoreria/shared-api';
 import { fechaDesde, fechaHasta } from '../data-access/comprobantes.service';
 
@@ -70,6 +71,44 @@ export interface UbicacionArticuloEntidad {
   ubicacion: { ubicacionId: number; nombre: string } | null;
 }
 
+/** Entrega (asignación) ya registrada para una factura. */
+export interface EntregaResumen {
+  entregaId: number;
+  fecha: string | null;
+  ubicacionId: number | null;
+  fechaContable: string | null;
+  ordenContable: number | null;
+  anulada: number | null;
+  tipo: string | null;
+  ubicacion: { ubicacionId: number; nombre: string } | null;
+}
+
+/** Renglón de una entrega: artículo y cantidad asignada. */
+export interface EntregaDetalleResumen {
+  entregaDetalleId: number;
+  entregaId: number | null;
+  articuloId: number | null;
+  proveedorMovimientoId: number | null;
+  orden: number | null;
+  concepto: string;
+  cantidad: number;
+  proveedorArticuloId: number | null;
+  articulo: { articuloId: number; nombre: string } | null;
+}
+
+export interface EntregaAsignacion {
+  entrega: EntregaResumen;
+  detalle: EntregaDetalleResumen;
+}
+
+/** Línea del asiento de las asignaciones de una factura. */
+export interface AsientoCostoLinea {
+  numeroCuenta: number;
+  debita: number;
+  importe: number;
+  concepto: string | null;
+}
+
 /** Cuerpo real del alta de asignación de costos (`POST /costo/addAsignacion`). */
 export interface AsignacionCostoRequest {
   proveedorMovimiento: Omit<
@@ -109,6 +148,54 @@ export class CostosService {
 
   ubicaciones(): Observable<UbicacionArticuloEntidad[]> {
     return this.http.get<UbicacionArticuloEntidad[]>(`${this.coreUrl}/ubicacionArticulo/`);
+  }
+
+  /** Asignaciones ya registradas de las facturas elegidas (entregas + sus renglones). */
+  asignaciones(proveedorMovimientoIds: number[]): Observable<EntregaAsignacion[]> {
+    return forkJoin({
+      entregas: this.http.post<EntregaResumen[]>(
+        `${this.coreUrl}/entrega/detalle`,
+        proveedorMovimientoIds,
+      ),
+      detalles: this.http.post<EntregaDetalleResumen[]>(
+        `${this.coreUrl}/entregaDetalle/proveedorMovimiento`,
+        proveedorMovimientoIds,
+      ),
+    }).pipe(
+      map(({ entregas, detalles }) => {
+        const porId = new Map(entregas.map((entrega) => [entrega.entregaId, entrega]));
+        return detalles
+          .map((detalle) => {
+            const entrega = detalle.entregaId === null ? undefined : porId.get(detalle.entregaId);
+            return entrega ? { entrega, detalle } : null;
+          })
+          .filter((fila): fila is EntregaAsignacion => fila !== null);
+      }),
+    );
+  }
+
+  /** Asiento de las asignaciones de las facturas elegidas. */
+  asiento(proveedorMovimientoIds: number[]): Observable<AsientoCostoLinea[]> {
+    return this.http.post<AsientoCostoLinea[]>(
+      `${this.coreUrl}/cuentaMovimiento/entregaDetalle`,
+      proveedorMovimientoIds,
+    );
+  }
+
+  depurar(proveedorId: number, geograficaId: number): Observable<boolean> {
+    return this.http.get<boolean>(
+      `${this.coreUrl}/costo/depurarGastosProveedor/${proveedorId}/${geograficaId}`,
+    );
+  }
+
+  recalcular(proveedorArticuloId: number): Observable<void> {
+    return this.http.get<void>(
+      `${this.coreUrl}/costo/recalcularAsignado/${proveedorArticuloId}`,
+    );
+  }
+
+  eliminarAsignacion(entregaId: number): Observable<boolean> {
+    return this.http.get<boolean>(`${this.coreUrl}/costo/deleteDesignacion/${entregaId}`);
   }
 
   asignar(request: AsignacionCostoRequest): Observable<boolean> {

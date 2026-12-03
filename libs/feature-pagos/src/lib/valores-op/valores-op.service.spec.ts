@@ -55,10 +55,19 @@ describe('ValoresOpService', () => {
   it('agrega valores con el modelo completo de la tabla valores', () => {
     service.agregar(5, [NUEVO]).subscribe();
 
-    const request = http.expectOne('/api/tesoreria/core/compra/addValores/5');
+    const request = http.expectOne('/api/tesoreria/core/pagos/ordenPago/5/valores');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual([NUEVO]);
-    request.flush(true);
+    request.flush({ agregado: true });
+  });
+
+  it('previsualiza el asiento de los valores nuevos', () => {
+    service.previsualizar(5, [NUEVO]).subscribe();
+
+    const request = http.expectOne('/api/tesoreria/core/pagos/ordenPago/5/valores/preview');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual([NUEVO]);
+    request.flush({ lineas: [], totalDebe: 0, totalHaber: 0, cuadra: true });
   });
 
   it('anula con fecha contable de anulación y elimina por id de valor', () => {

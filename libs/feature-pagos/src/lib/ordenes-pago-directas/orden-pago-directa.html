@@ -30,9 +30,19 @@
     <div class="um-alert um-alert-success" role="status">
       <p class="text-sm text-green-700">{{ successMessage() }}</p>
       @if (resultado()) {
-        <button type="button" class="um-link-btn mt-1" (click)="limpiarFormulario()">
-          Limpiar formulario
-        </button>
+        <div class="mt-2 flex flex-wrap gap-3">
+          <button
+            type="button"
+            class="um-link-btn"
+            [disabled]="imprimiendo()"
+            (click)="imprimir()"
+          >
+            {{ imprimiendo() ? 'Generando PDF…' : 'Imprimir orden de pago' }}
+          </button>
+          <button type="button" class="um-link-btn" (click)="limpiarFormulario()">
+            Limpiar formulario
+          </button>
+        </div>
       }
     </div>
   }
@@ -48,6 +58,18 @@
           class="um-input"
           [value]="nombreBeneficiario()"
           (input)="nombreBeneficiario.set($any($event.target).value)"
+        />
+      </div>
+
+      <div>
+        <label class="um-label" for="opd-titular">Titular de los valores</label>
+        <input
+          id="opd-titular"
+          type="text"
+          class="um-input"
+          placeholder="Se usa el beneficiario si queda vacío"
+          [value]="titular()"
+          (input)="titular.set($any($event.target).value)"
         />
       </div>
 
@@ -224,7 +246,7 @@
       <button
         type="button"
         class="um-btn-secondary"
-        [disabled]="valoresCatalogo().length === 0"
+        [disabled]="valoresDisponibles().length === 0"
         (click)="agregarValor()"
       >
         Agregar valor
@@ -253,7 +275,7 @@
                   [value]="valor.valorId?.toString() ?? ''"
                   (change)="cambiarValor(valor.clave, $any($event.target).value)"
                 >
-                  @for (catalogo of valoresCatalogo(); track catalogo.valorId) {
+                  @for (catalogo of valoresDisponibles(); track catalogo.valorId) {
                     <option [value]="catalogo.valorId">{{ catalogo.concepto }}</option>
                   }
                 </select>
@@ -343,7 +365,7 @@
         type="button"
         class="um-btn-secondary"
         *uiPermiso="'pagos.orden_pago.crear'"
-        [disabled]="calculando() || valoresCatalogo().length === 0"
+        [disabled]="calculando() || valoresDisponibles().length === 0"
         (click)="verAsiento()"
       >
         {{ calculando() ? 'Calculando…' : 'Ver asiento' }}

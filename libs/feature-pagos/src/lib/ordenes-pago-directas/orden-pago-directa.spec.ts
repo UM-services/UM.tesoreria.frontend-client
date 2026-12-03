@@ -58,6 +58,7 @@ function apiMock() {
   return {
     valores: vi.fn(() =>
       of([
+        { valorId: 8, concepto: 'Retención', categoria: 'Retención', numeroCuenta: 11100000001 },
         { valorId: 6, concepto: 'Cheque', categoria: 'Cheque', numeroCuenta: 11100000001 },
         { valorId: 7, concepto: 'Transferencia', categoria: 'Transferencia', numeroCuenta: null },
       ]),
@@ -143,6 +144,7 @@ describe('OrdenPagoDirectaComponent', () => {
     ) as HTMLSelectElement;
     expect(select.tagName).toBe('SELECT');
     expect(select.querySelectorAll('option').length).toBe(2);
+    expect(select.textContent).not.toContain('Cheque');
     expect(api.valores).toHaveBeenCalled();
   });
 
@@ -195,6 +197,7 @@ describe('OrdenPagoDirectaComponent', () => {
     await crear();
     cargarGasto();
     componente.nombreBeneficiario.set('Beneficiario libre');
+    componente.titular.set('Titular libre');
     componente.agregarValor();
     fixture.detectChanges();
 
@@ -202,8 +205,10 @@ describe('OrdenPagoDirectaComponent', () => {
     fixture.detectChanges();
 
     expect(api.registrar).toHaveBeenCalled();
+    expect(api.registrar.mock.calls[0][0].valores[0].nombreTitular).toBe('Titular libre');
     expect(componente.successMessage()).toContain('15-4170');
     expect(fixture.nativeElement.textContent).toContain('Limpiar formulario');
+    expect(fixture.nativeElement.textContent).toContain('Imprimir orden de pago');
   });
 
   it('muestra los errores de validación del core (HTTP 422)', async () => {
