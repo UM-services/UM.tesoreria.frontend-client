@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.64.0] - 2026-12-03
+ 
+### Added
+ 
+- **feat(contable/mayor)**: favoritos de grupos de cuentas en la pantalla del Mayor. En el modo "Cuentas elegidas" se puede guardar el grupo armado con un nombre, volver a cargarlo tocando su chip y borrarlo con la ×. Los favoritos son de cada usuario y se guardan en el core (`GET/POST /balance/mayor/favorito`, `DELETE /balance/mayor/favorito/{id}`).
+- `MayorService`: `favoritos()`, `guardarFavorito()` y `eliminarFavorito()`.
+
 ## [0.67.0] - 2026-12-03
 
 ### Added
