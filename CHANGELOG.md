@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.66.1] - 2026-12-03
+
+### Fixed
+
+- fix(chequeras): la **emisión individual** retoma la **beca** de la serie al elegir una chequera existente: `usarSerie` precarga porcentaje, resolución y fecha desde `SerieEmision` antes de crear el borrador (antes quedaba en 0 y las cuotas pendientes se mostraban a precio completo). Sigue el criterio del legacy al seleccionar la fila (`frmImpChequera:1023`).
+- fix(chequeras): `SerieEmision` declara `becaPorcentaje`, `becaResolucion` y `becaFecha` para tipar los datos de beca que la pantalla ya consume de la serie.
+
+### Tests
+
+- test(chequeras): `emision-individual.spec.ts` verifica que `usarSerie` preselecciona la beca (50 %, resolución y fecha) y que el borrador se crea con `becaPorcentaje: 0.5`.
+
+### Requisitos
+
+- Sin cambios de endpoints ni de permisos: la pantalla reutiliza los datos de serie y borrador que ya consumía.
+
 ## [0.66.0] - 2026-12-02
 
 ### Added

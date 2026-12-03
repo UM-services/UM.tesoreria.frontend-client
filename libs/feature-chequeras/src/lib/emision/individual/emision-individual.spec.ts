@@ -42,6 +42,9 @@ const contexto: ContextoEmision = {
       arancelTipoDescripcion: 'Arancel general',
       alternativaId: 2,
       cursoId: 3,
+      becaPorcentaje: 0.5,
+      becaResolucion: 'ETEC',
+      becaFecha: '2026-04-01T00:00:00-03:00',
       fecha: '2026-02-01T10:00:00-03:00',
       ultimoEnvio: '2026-02-10T09:30:00-03:00',
       enviado: 1,
@@ -65,6 +68,9 @@ const contexto: ContextoEmision = {
       arancelTipoDescripcion: 'Arancel general',
       alternativaId: 2,
       cursoId: 3,
+      becaPorcentaje: 0,
+      becaResolucion: null,
+      becaFecha: null,
       fecha: '2026-02-01T10:00:00-03:00',
       ultimoEnvio: null,
       enviado: 0,
@@ -256,7 +262,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     expect(tipo.textContent).toContain('Cuota');
   });
 
-  it('retoma una chequera preseleccionando su tipo de arancel', () => {
+  it('retoma una chequera preseleccionando su tipo de arancel y su beca', () => {
     component.lectivoId.set(38);
     component.elegirPersona({
       uniqueId: 1,
@@ -265,12 +271,27 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
       apellido: 'González',
       nombre: 'Manuel',
     });
+    crear.mockReturnValueOnce(
+      of({
+        ...borrador,
+        becaPorcentaje: 0.5,
+        becaResolucion: 'ETEC',
+        becaFecha: '2026-04-01T00:00:00-03:00',
+      }),
+    );
 
     component.usarSerie(contexto.series[0]);
 
     expect(component.arancelTipoId()).toBe(1);
+    expect(component.becaPorcentaje()).toBe(50);
+    expect(component.becaResolucion()).toBe('ETEC');
+    expect(component.becaFecha()).toBe('2026-04-01');
     expect(crear).toHaveBeenCalledWith(
-      expect.objectContaining({ arancelTipoId: 1, chequeraSerieId: 1865 }),
+      expect.objectContaining({
+        arancelTipoId: 1,
+        chequeraSerieId: 1865,
+        becaPorcentaje: 0.5,
+      }),
     );
   });
 
