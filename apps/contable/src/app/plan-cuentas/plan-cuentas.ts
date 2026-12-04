@@ -9,6 +9,10 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Cuenta, CuentaCambios, PlanCuentasService, Sede } from '@tesoreria/shared-api';
+import { PermisoDirective } from '@tesoreria/ui-layout';
+
+/** Permiso de la acción que reescribe grados y nombres de todo el plan. */
+export const PERMISO_RECALCULAR_GRADOS = 'contable.recalcular_grados';
 
 const FORMATO_CUENTA = /^\d{11}$/;
 /** Valor del filtro de sede para las cuentas sin sede asignada. */
@@ -35,7 +39,7 @@ function descargarBlob(blob: Blob, nombre: string): void {
 @Component({
   selector: 'app-plan-cuentas',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, PermisoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './plan-cuentas.html',
 })
@@ -50,6 +54,9 @@ export class PlanCuentasComponent implements OnInit {
   readonly successMessage = signal('');
   readonly confirmandoBaja = signal(false);
   readonly exportando = signal(false);
+  readonly confirmandoRecalculo = signal(false);
+  readonly recalculando = signal(false);
+  readonly permisoRecalcular = PERMISO_RECALCULAR_GRADOS;
 
   /** '' = todas, SIN_SEDE = sin sede, o el id de la sede. */
   readonly filtroSede = signal('');
@@ -157,6 +164,38 @@ export class PlanCuentasComponent implements OnInit {
       error: () => {
         this.errorMessage.set('No se pudo generar el Excel del plan de cuentas.');
         this.exportando.set(false);
+      },
+    });
+  }
+
+  pedirRecalculo(): void {
+    this.limpiarMensajes();
+    this.confirmandoRecalculo.set(true);
+  }
+
+  cancelarRecalculo(): void {
+    this.confirmandoRecalculo.set(false);
+  }
+
+  /** Recalcula grados y limpia nombres en el core; informa cuántas cuentas cambió y recarga el plan. */
+  confirmarRecalculo(): void {
+    if (this.recalculando()) {
+      return;
+    }
+    this.recalculando.set(true);
+    this.service.recalcularGrados().subscribe({
+      next: (r) => {
+        this.recalculando.set(false);
+        this.confirmandoRecalculo.set(false);
+        this.successMessage.set(
+          `Plan recalculado: ${r.gradosActualizados} ${r.gradosActualizados === 1 ? 'cuenta' : 'cuentas'} con grados actualizados y ${r.nombresLimpiados} ${r.nombresLimpiados === 1 ? 'nombre limpiado' : 'nombres limpiados'}.`,
+        );
+        this.recargar();
+      },
+      error: (err: unknown) => {
+        this.recalculando.set(false);
+        this.confirmandoRecalculo.set(false);
+        this.errorMessage.set(this.mensaje(err, 'recalcular los grados'));
       },
     });
   }

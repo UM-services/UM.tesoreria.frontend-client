@@ -1,10 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { API_URL } from '@tesoreria/shared-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlanCuentasComponent } from './plan-cuentas';
-import { Cuenta, PlanCuentasService, Sede } from '@tesoreria/shared-api';
+import { Cuenta, PermisosService, PlanCuentasService, Sede } from '@tesoreria/shared-api';
 
 const BASE = 'http://localhost/api/cuenta';
 const SEDES_URL = 'http://localhost/api/geografica/';
@@ -46,14 +47,17 @@ describe('PlanCuentasComponent', () => {
   let fixture: ComponentFixture<PlanCuentasComponent>;
   let componente: PlanCuentasComponent;
   let http: HttpTestingController;
+  const permisos = signal<ReadonlySet<string>>(new Set(['contable.recalcular_grados']));
 
   beforeEach(async () => {
+    permisos.set(new Set(['contable.recalcular_grados']));
     await TestBed.configureTestingModule({
       imports: [PlanCuentasComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_URL, useValue: 'http://localhost/api' },
+        { provide: PermisosService, useValue: { hasPermiso: (clave: string) => permisos().has(clave) } },
       ],
     }).compileComponents();
 
@@ -367,6 +371,73 @@ describe('PlanCuentasComponent', () => {
 
       control.expectOne('/api/tesoreria/report/contable/plan-cuentas/excel').flush(new Blob([]));
       control.verify();
+    });
+  });
+  describe('recalcular grados', () => {
+    const RECALCULO = `${BASE}/recalcularGrados`;
+    const botonRecalcular = () =>
+      fixture.nativeElement.querySelector('[data-testid="recalcular-grados"]') as HTMLButtonElement | null;
+    const confirmacion = () =>
+      fixture.nativeElement.querySelector('[data-testid="confirmar-recalculo"]') as HTMLElement | null;
+    const confirmar = () =>
+      fixture.nativeElement.querySelector('[data-testid="confirmar-recalculo-si"]') as HTMLButtonElement;
+
+    // protects=la acción que escribe solo aparece con contable.recalcular_grados; fails_when=se muestra sin el permiso o no aparece con él; no_claim=el backend también lo exige
+    it('solo se ve con el permiso contable.recalcular_grados', () => {
+      expect(botonRecalcular()).not.toBeNull();
+      permisos.set(new Set());
+      fixture.detectChanges();
+      expect(botonRecalcular()).toBeNull();
+    });
+
+    // protects=pulsar el botón no escribe: primero pide confirmación y cancelar no llama al core; fails_when=el POST sale sin confirmar; no_claim=no prueba el teclado
+    it('pide confirmación y cancelar no llama al core', () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      expect(confirmacion()?.textContent).toContain('todas las cuentas del plan');
+      http.expectNone(RECALCULO);
+      const cancelar = Array.from(confirmacion()?.querySelectorAll('button') ?? []).find(
+        (b) => b.textContent?.trim() === 'Cancelar',
+      ) as HTMLButtonElement;
+      cancelar.click();
+      fixture.detectChanges();
+      expect(confirmacion()).toBeNull();
+      http.expectNone(RECALCULO);
+    });
+
+    // protects=confirmar hace POST /cuenta/recalcularGrados, muestra {gradosActualizados, nombresLimpiados} y recarga el plan; fails_when=no se informa el resultado o el plan queda con los grados viejos; no_claim=no prueba el cálculo del core
+    it('confirmar recalcula, informa el resultado y recarga el plan', () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      fixture.detectChanges();
+      expect(confirmar().disabled).toBe(true);
+      const req = http.expectOne(RECALCULO);
+      expect(req.request.method).toBe('POST');
+      req.flush({ gradosActualizados: 3, nombresLimpiados: 1 });
+      fixture.detectChanges();
+      expect(componente.successMessage()).toBe(
+        'Plan recalculado: 3 cuentas con grados actualizados y 1 nombre limpiado.',
+      );
+      expect(confirmacion()).toBeNull();
+      http.expectOne(`${BASE}/`).flush(PLAN);
+    });
+
+    // protects=el rechazo del core (409 por conflicto concurrente) se muestra con su motivo; fails_when=se traga el error o queda la confirmación abierta; no_claim=no prueba el bloqueo real
+    it('muestra el rechazo del core', () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(
+        { status: 409, error: 'Conflict', message: 'Conflicto concurrente al recalcular los grados del plan de cuentas' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      fixture.detectChanges();
+      expect(componente.errorMessage()).toBe(
+        'No se pudo recalcular los grados: Conflicto concurrente al recalcular los grados del plan de cuentas',
+      );
+      expect(confirmacion()).toBeNull();
+      expect(componente.recalculando()).toBe(false);
     });
   });
 });
