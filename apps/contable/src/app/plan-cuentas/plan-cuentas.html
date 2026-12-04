@@ -161,6 +161,7 @@
           {{ exportando() ? 'Generando...' : 'Exportar a Excel' }}
         </button>
         <button
+          #recalcularBoton
           *uiPermiso="permisoRecalcular"
           type="button"
           class="um-btn-secondary"
@@ -188,6 +189,7 @@
         </p>
         <div class="mt-3 flex justify-end gap-3">
           <button
+            #cancelarRecalculoBoton
             type="button"
             class="um-btn-secondary"
             [disabled]="recalculando()"

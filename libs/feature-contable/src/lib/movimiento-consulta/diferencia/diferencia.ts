@@ -5,15 +5,17 @@ import {
   computed,
   DestroyRef,
   inject,
+  OnInit,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   fecha as formatearFecha,
   importe as formatearImporte,
   mensajeDeError,
 } from '@tesoreria/shared-api';
+import { StickyFooterDirective } from '@tesoreria/ui-layout';
 import { FiltroRangoComponent } from '../filtro-rango';
 import {
   AsientoNoCuadrado,
@@ -29,20 +31,26 @@ import {
   rutaAsiento,
 } from '../rango-consulta';
 
+export const TAMANOS_PAGINA = [25, 50, 100] as const;
+export const TAMANO_INICIAL = 50;
+
 /**
  * Diferencia: asientos de un rango cuyo debe no es igual al haber, con sus totales y la diferencia
- * que informa el core. Cada asiento despliega sus líneas o se abre en la consulta de asiento.
+ * que informa el core. Cada asiento despliega sus líneas o se abre en la consulta de asiento. El
+ * core puede devolver miles de asientos: la pantalla los muestra por páginas.
  */
 @Component({
   selector: 'app-diferencia',
   standalone: true,
-  imports: [FiltroRangoComponent, RouterLink],
+  imports: [FiltroRangoComponent, RouterLink, StickyFooterDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './diferencia.html',
 })
-export class DiferenciaComponent {
+export class DiferenciaComponent implements OnInit {
   private readonly servicio = inject(MovimientoConsultaService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly desde = signal(mesActual().desde);
   readonly hasta = signal(mesActual().hasta);
@@ -62,9 +70,31 @@ export class DiferenciaComponent {
   });
   readonly cantidad = computed(() => this.resultado()?.asientos.length ?? 0);
 
+  readonly tamanosPagina = TAMANOS_PAGINA;
+  readonly pagina = signal(0);
+  readonly tamano = signal<number>(TAMANO_INICIAL);
+  readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.cantidad() / this.tamano())));
+  /** Solo los asientos de la página activa llegan al DOM. */
+  readonly asientosPagina = computed<AsientoNoCuadrado[]>(() => {
+    const asientos = this.resultado()?.asientos ?? [];
+    const inicio = this.pagina() * this.tamano();
+    return asientos.slice(inicio, inicio + this.tamano());
+  });
+
   readonly importe = formatearImporte;
   readonly fecha = formatearFecha;
   readonly rutaAsiento = rutaAsiento;
+
+  /** Un rango en la dirección (`?desde=…&hasta=…`) se consulta al abrir: «Volver» desde un asiento recupera la consulta. */
+  ngOnInit(): void {
+    const q = this.route.snapshot.queryParamMap;
+    const desde = q.get('desde') ?? '';
+    const hasta = q.get('hasta') ?? '';
+    if (!pedidoDelRango(desde, hasta)) return;
+    this.desde.set(desde);
+    this.hasta.set(hasta);
+    this.consultar();
+  }
 
   consultar(): void {
     const pedido = this.pedido();
@@ -72,7 +102,13 @@ export class DiferenciaComponent {
     this.errorMessage.set('');
     this.resultado.set(null);
     this.abiertos.set(new Set());
+    this.pagina.set(0);
     this.rangoPedido.set({ desde: this.desde(), hasta: this.hasta() });
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { desde: this.desde(), hasta: this.hasta() },
+      replaceUrl: true,
+    });
     this.consultando.set(true);
     this.servicio
       .noCuadrados(pedido)
@@ -89,6 +125,21 @@ export class DiferenciaComponent {
           this.consultando.set(false);
         },
       });
+  }
+
+  irA(pagina: number): void {
+    this.pagina.set(Math.min(Math.max(0, pagina), this.totalPaginas() - 1));
+  }
+
+  cambiarTamano(valor: string): void {
+    const nuevo = Number(valor);
+    if (!TAMANOS_PAGINA.some((t) => t === nuevo)) return;
+    this.tamano.set(nuevo);
+    this.irA(0);
+  }
+
+  valor(evento: Event): string {
+    return (evento.target as HTMLSelectElement).value;
   }
 
   clave(a: AsientoNoCuadrado): string {

@@ -423,6 +423,36 @@ describe('PlanCuentasComponent', () => {
       http.expectOne(`${BASE}/`).flush(PLAN);
     });
 
+    // protects=la cuenta abierta en el formulario se recarga con el nombre limpio, así «Regrabar» no deshace la limpieza; fails_when=queda el nombre viejo con saltos de línea y se vuelve a enviar; no_claim=no prueba la limpieza del core
+    it('después de recalcular, la cuenta abierta toma el nombre limpio del plan', () => {
+      const sucia = { ...CAJA_MZA, nombre: 'Caja\r\nMendoza' };
+      componente.seleccionar(sucia);
+      fixture.detectChanges();
+      expect(componente.nombre()).toBe('Caja\r\nMendoza');
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 1 });
+      http
+        .expectOne(`${BASE}/`)
+        .flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
+      fixture.detectChanges();
+      expect(componente.numero()).toBe(String(CAJA_MZA.numeroCuenta));
+      expect(componente.nombre()).toBe('CajaMendoza');
+    });
+
+    // protects=la confirmación recibe el foco al abrirse y lo devuelve al botón al cancelar; fails_when=el foco queda en body y el lector no anuncia el diálogo; no_claim=no prueba lectores de pantalla reales
+    it('mueve el foco a la confirmación y lo devuelve al cancelar', async () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement?.textContent?.trim()).toBe('Cancelar');
+      (document.activeElement as HTMLButtonElement).click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(botonRecalcular());
+    });
+
     // protects=el rechazo del core (409 por conflicto concurrente) se muestra con su motivo; fails_when=se traga el error o queda la confirmación abierta; no_claim=no prueba el bloqueo real
     it('muestra el rechazo del core', () => {
       botonRecalcular()?.click();

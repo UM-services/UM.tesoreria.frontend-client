@@ -22,7 +22,8 @@ import { AsientoResponse, MovimientoConsultaService } from '../movimiento-consul
 import { diferenciaEnCentavos } from '../rango-consulta';
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
-const ORDEN = /^[1-9]\d*$/;
+/** El core recibe el orden como `Integer`: hasta 9 cifras quedan dentro de su rango. */
+const ORDEN = /^[1-9]\d{0,8}$/;
 
 /**
  * Consulta de un asiento por fecha y número de orden, con sus líneas, los nombres de cuenta y
@@ -50,7 +51,7 @@ export class AsientoComponent implements OnInit {
   readonly asiento = signal<AsientoResponse | null>(null);
   readonly consultando = signal(false);
   readonly errorMessage = signal('');
-  /** Se llegó desde otra pantalla de la app: «Volver» regresa a ella con sus filtros. */
+  /** Se llegó desde otra pantalla de la app: «Volver» regresa a ella (Movimientos y Diferencia guardan el rango en la dirección). */
   readonly puedeVolver =
     ((globalThis.history?.state as { navigationId?: number } | null)?.navigationId ?? 1) > 1;
 
@@ -69,12 +70,9 @@ export class AsientoComponent implements OnInit {
       const orden = params.get('orden') ?? '';
       this.dia.set(dia);
       this.orden.set(orden);
-      if (!dia && !orden) {
-        this.asiento.set(null);
-        return;
-      }
+      this.descartarPedido();
+      if (!dia && !orden) return;
       if (!DIA.test(dia) || !ORDEN.test(orden)) {
-        this.asiento.set(null);
         this.errorMessage.set(
           'La dirección no indica un asiento válido: elija la fecha y el número de asiento.',
         );
@@ -84,10 +82,20 @@ export class AsientoComponent implements OnInit {
     });
   }
 
-  /** Lleva la búsqueda a la dirección, así el asiento queda enlazable y «Atrás» funciona. */
+  /**
+   * Lleva la búsqueda a la dirección, así el asiento queda enlazable y «Atrás» funciona. Si la
+   * dirección ya es esa (por ejemplo, para reintentar después de un error), vuelve a pedirlo.
+   */
   consultar(): void {
     if (!this.puedeConsultar() || this.consultando()) return;
-    this.router.navigate(['/consultas/asiento', this.dia(), this.orden().trim()]);
+    const dia = this.dia();
+    const orden = this.orden().trim();
+    const actual = this.route.snapshot.paramMap;
+    if (actual.get('fecha') === dia && actual.get('orden') === orden) {
+      this.cargar(dia, Number(orden));
+      return;
+    }
+    this.router.navigate(['/consultas/asiento', dia, orden]);
   }
 
   volver(): void {
@@ -98,10 +106,17 @@ export class AsientoComponent implements OnInit {
     return (evento.target as HTMLInputElement).value;
   }
 
-  private cargar(dia: string, orden: number): void {
+  /** Suelta el pedido en curso y el resultado anterior: una respuesta vieja no puede pisar la dirección actual. */
+  private descartarPedido(): void {
     this.pedidoActual?.unsubscribe();
+    this.pedidoActual = null;
+    this.consultando.set(false);
     this.errorMessage.set('');
     this.asiento.set(null);
+  }
+
+  private cargar(dia: string, orden: number): void {
+    this.descartarPedido();
     this.consultando.set(true);
     this.pedidoActual = this.servicio
       .asiento(dia, orden)

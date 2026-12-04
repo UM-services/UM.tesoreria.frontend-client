@@ -1,12 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Cuenta, CuentaCambios, PlanCuentasService, Sede } from '@tesoreria/shared-api';
 import { PermisoDirective } from '@tesoreria/ui-layout';
@@ -45,6 +51,11 @@ function descargarBlob(blob: Blob, nombre: string): void {
 })
 export class PlanCuentasComponent implements OnInit {
   private readonly service = inject(PlanCuentasService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly cancelarRecalculoBoton =
+    viewChild<ElementRef<HTMLButtonElement>>('cancelarRecalculoBoton');
+  private readonly recalcularBoton = viewChild<ElementRef<HTMLButtonElement>>('recalcularBoton');
 
   readonly cuentas = signal<Cuenta[]>([]);
   readonly sedes = signal<Sede[]>([]);
@@ -168,35 +179,55 @@ export class PlanCuentasComponent implements OnInit {
     });
   }
 
+  /** Abre la confirmación y le pasa el foco, así el teclado y el lector de pantalla llegan a ella. */
   pedirRecalculo(): void {
     this.limpiarMensajes();
     this.confirmandoRecalculo.set(true);
+    afterNextRender(() => this.cancelarRecalculoBoton()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   cancelarRecalculo(): void {
     this.confirmandoRecalculo.set(false);
+    this.devolverFoco();
   }
 
-  /** Recalcula grados y limpia nombres en el core; informa cuántas cuentas cambió y recarga el plan. */
+  /**
+   * Recalcula grados y limpia nombres en el core; informa cuántas cuentas cambió y recarga el plan.
+   * La cuenta abierta en el formulario se vuelve a cargar desde el plan nuevo: si no, «Regrabar»
+   * enviaría el nombre anterior y desharía la limpieza.
+   */
   confirmarRecalculo(): void {
     if (this.recalculando()) {
       return;
     }
     this.recalculando.set(true);
-    this.service.recalcularGrados().subscribe({
-      next: (r) => {
-        this.recalculando.set(false);
-        this.confirmandoRecalculo.set(false);
-        this.successMessage.set(
-          `Plan recalculado: ${r.gradosActualizados} ${r.gradosActualizados === 1 ? 'cuenta' : 'cuentas'} con grados actualizados y ${r.nombresLimpiados} ${r.nombresLimpiados === 1 ? 'nombre limpiado' : 'nombres limpiados'}.`,
-        );
-        this.recargar();
-      },
-      error: (err: unknown) => {
-        this.recalculando.set(false);
-        this.confirmandoRecalculo.set(false);
-        this.errorMessage.set(this.mensaje(err, 'recalcular los grados'));
-      },
+    this.service
+      .recalcularGrados()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => {
+          this.recalculando.set(false);
+          this.confirmandoRecalculo.set(false);
+          this.successMessage.set(
+            `Plan recalculado: ${r.gradosActualizados} ${r.gradosActualizados === 1 ? 'cuenta' : 'cuentas'} con grados actualizados y ${r.nombresLimpiados} ${r.nombresLimpiados === 1 ? 'nombre limpiado' : 'nombres limpiados'}.`,
+          );
+          this.recargar(this.existente()?.numeroCuenta);
+          this.devolverFoco();
+        },
+        error: (err: unknown) => {
+          this.recalculando.set(false);
+          this.confirmandoRecalculo.set(false);
+          this.errorMessage.set(this.mensaje(err, 'recalcular los grados'));
+          this.devolverFoco();
+        },
+      });
+  }
+
+  private devolverFoco(): void {
+    afterNextRender(() => this.recalcularBoton()?.nativeElement.focus(), {
+      injector: this.injector,
     });
   }
 

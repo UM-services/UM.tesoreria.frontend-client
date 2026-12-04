@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { API_URL } from '@tesoreria/shared-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -141,19 +142,48 @@ describe('MovimientosComponent', () => {
   // protects=el rechazo del core (409 DEMASIADOS_MOVIMIENTOS) muestra su message; fails_when=sale un texto genérico; no_claim=no prueba el tope real
   it('muestra el message del rechazo del core', () => {
     c.consultar();
-    http
-      .expectOne(CONSULTA)
-      .flush(
-        {
-          status: 409,
-          error: 'Conflict',
-          codigo: 'DEMASIADOS_MOVIMIENTOS',
-          message: 'El rango tiene 120000 movimientos y el máximo es 100000: acorte el rango',
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
+    http.expectOne(CONSULTA).flush(
+      {
+        status: 409,
+        error: 'Conflict',
+        codigo: 'DEMASIADOS_MOVIMIENTOS',
+        message: 'El rango tiene 120000 movimientos y el máximo es 100000: acorte el rango',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
     fixture.detectChanges();
     expect(texto('[data-testid="error"]')).toContain('120000 movimientos');
     expect(q('[data-testid="resumen"]')).toBeNull();
+  });
+});
+
+describe('MovimientosComponent con el rango en la dirección', () => {
+  // protects=al volver desde un asiento la consulta se recupera desde la dirección; fails_when=la pantalla vuelve vacía con el mes actual; no_claim=no prueba el historial real
+  it('consulta el rango de la dirección al abrir', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'consultas/movimientos', component: MovimientosComponent }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: 'http://localhost/api' },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    const c = await harness.navigateByUrl(
+      '/consultas/movimientos?desde=2025-03-03&hasta=2025-03-09',
+      MovimientosComponent,
+    );
+    http.expectOne(EJERCICIOS).flush([]);
+    const req = http.expectOne(CONSULTA);
+    expect(req.request.body).toEqual({
+      desde: '2025-03-03T00:00:00Z',
+      hasta: '2025-03-09T00:00:00Z',
+    });
+    req.flush(respuesta(3));
+    harness.detectChanges();
+    expect(c.desde()).toBe('2025-03-03');
+    expect(c.cantidadLineas()).toBe(3);
+    http.verify();
   });
 });

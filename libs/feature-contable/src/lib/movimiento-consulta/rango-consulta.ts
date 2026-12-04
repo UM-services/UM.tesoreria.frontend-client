@@ -45,7 +45,8 @@ export function pedidoDelRango(
   desde: string,
   hasta: string,
 ): { desde: string; hasta: string } | null {
-  if (!desde || !hasta || problemaDelRango(desde, hasta)) return null;
+  if (!FECHA_ISO.test(desde) || !FECHA_ISO.test(hasta) || problemaDelRango(desde, hasta))
+    return null;
   return { desde: `${desde}T00:00:00Z`, hasta: `${hasta}T00:00:00Z` };
 }
 

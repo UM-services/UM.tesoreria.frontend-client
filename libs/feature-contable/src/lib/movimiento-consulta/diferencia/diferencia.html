@@ -101,7 +101,7 @@
                 <th scope="col"><span class="sr-only">Acciones</span></th>
               </tr>
             </thead>
-            @for (a of r.asientos; track clave(a)) {
+            @for (a of asientosPagina(); track clave(a)) {
               <tbody data-testid="asiento">
                 <tr>
                   <td>{{ fecha(a.fechaContable) }}</td>
@@ -182,5 +182,64 @@
         </div>
       </div>
     }
+  }
+  @if (cantidad() > tamanosPagina[0]) {
+    <div uiStickyFooter data-testid="pie">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="um-btn-secondary min-h-[44px]"
+          aria-label="Primera página"
+          [disabled]="pagina() === 0"
+          (click)="irA(0)"
+        >
+          Primera
+        </button>
+        <button
+          type="button"
+          class="um-btn-secondary min-h-[44px]"
+          aria-label="Página anterior"
+          [disabled]="pagina() === 0"
+          (click)="irA(pagina() - 1)"
+        >
+          Anterior
+        </button>
+        <span class="px-2 text-sm text-um-text tabular-nums" data-testid="pagina"
+          >Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span
+        >
+        <button
+          type="button"
+          class="um-btn-secondary min-h-[44px]"
+          aria-label="Página siguiente"
+          [disabled]="pagina() >= totalPaginas() - 1"
+          (click)="irA(pagina() + 1)"
+        >
+          Siguiente
+        </button>
+        <button
+          type="button"
+          class="um-btn-secondary min-h-[44px]"
+          aria-label="Última página"
+          [disabled]="pagina() >= totalPaginas() - 1"
+          (click)="irA(totalPaginas() - 1)"
+        >
+          Última
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="dif-tamano" class="um-label">Asientos por página</label>
+        <select
+          id="dif-tamano"
+          class="um-input min-h-[44px]"
+          data-testid="tamano"
+          [value]="tamano()"
+          (change)="cambiarTamano(valor($event))"
+        >
+          @for (t of tamanosPagina; track t) {
+            <option [value]="t" [selected]="t === tamano()">{{ t }}</option>
+          }
+        </select>
+      </div>
+    </div>
   }
 </div>

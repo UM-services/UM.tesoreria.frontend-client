@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Location } from '@angular/common';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { API_URL } from '@tesoreria/shared-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -9,7 +11,7 @@ import {
   AsientosNoCuadradosResponse,
   EjercicioContable,
 } from '../movimiento-consulta.service';
-import { DiferenciaComponent } from './diferencia';
+import { DiferenciaComponent, TAMANO_INICIAL } from './diferencia';
 
 const CONSULTA = 'http://localhost/api/movimientoConsulta/noCuadrados';
 const EJERCICIOS = 'http://localhost/api/ejercicio/';
@@ -191,6 +193,21 @@ describe('DiferenciaComponent', () => {
     expect(qa('[data-testid="linea"]')).toHaveLength(0);
   });
 
+  // protects=con miles de asientos solo la página activa llega al DOM y paginar no llama al core; fails_when=se dibujan todos los asientos de un rango grande; no_claim=no mide memoria
+  it('pagina los asientos en el cliente', () => {
+    consultarCon(respuesta(Array.from({ length: 120 }, (_, i) => noCuadrado(i + 1, 2, 1, 1))));
+    expect(qa('[data-testid="asiento"]')).toHaveLength(TAMANO_INICIAL);
+    expect(texto('[data-testid="pagina"]')).toBe('Página 1 de 3');
+    c.irA(2);
+    fixture.detectChanges();
+    expect(qa('[data-testid="asiento"]')).toHaveLength(20);
+    c.cambiarTamano('100');
+    fixture.detectChanges();
+    expect(c.pagina()).toBe(0);
+    expect(qa('[data-testid="asiento"]')).toHaveLength(100);
+    http.expectNone(CONSULTA);
+  });
+
   // protects=sin asientos descuadrados se dice que todo cuadra; fails_when=queda una tabla vacía sin explicación; no_claim=no prueba el core
   it('avisa cuando todos los asientos cuadran', () => {
     consultarCon(respuesta([]));
@@ -202,21 +219,76 @@ describe('DiferenciaComponent', () => {
   it('muestra el message del rechazo del core', () => {
     consultarCon(respuesta([noCuadrado(5, 1, 2, -1)]));
     c.consultar();
-    http
-      .expectOne(CONSULTA)
-      .flush(
-        {
-          status: 409,
-          error: 'Conflict',
-          codigo: 'RANGO_DEMASIADO_LARGO',
-          message: 'El rango tiene 500 días y el máximo es 400: acorte el rango',
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
+    http.expectOne(CONSULTA).flush(
+      {
+        status: 409,
+        error: 'Conflict',
+        codigo: 'RANGO_DEMASIADO_LARGO',
+        message: 'El rango tiene 500 días y el máximo es 400: acorte el rango',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
     fixture.detectChanges();
     expect(texto('[data-testid="error"]')).toBe(
       'El rango tiene 500 días y el máximo es 400: acorte el rango',
     );
     expect(q('[data-testid="tabla"]')).toBeNull();
+  });
+});
+
+describe('DiferenciaComponent con el rango en la dirección', () => {
+  // protects=«Volver» desde un asiento recupera la consulta: el rango queda en la dirección y al abrir con él se consulta solo; fails_when=se pierde el rango o no se vuelve a consultar; no_claim=no prueba el historial real del navegador
+  it('guarda el rango en la dirección y lo consulta al volver', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'consultas/diferencia', component: DiferenciaComponent }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: 'http://localhost/api' },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    const c = await harness.navigateByUrl(
+      '/consultas/diferencia?desde=2017-12-01&hasta=2017-12-31',
+      DiferenciaComponent,
+    );
+    http.expectOne(EJERCICIOS).flush([]);
+    const req = http.expectOne(CONSULTA);
+    expect(req.request.body).toEqual({
+      desde: '2017-12-01T00:00:00Z',
+      hasta: '2017-12-31T00:00:00Z',
+    });
+    req.flush(respuesta([]));
+    c.desde.set('2018-01-01');
+    c.hasta.set('2018-01-31');
+    c.consultar();
+    http.expectOne(CONSULTA).flush(respuesta([]));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Location).path()).toBe(
+      '/consultas/diferencia?desde=2018-01-01&hasta=2018-01-31',
+    );
+    http.verify();
+  });
+
+  // protects=un rango inválido en la dirección no se consulta; fails_when=se pide al core con fechas mal formadas; no_claim=no cubre todas las fechas imposibles
+  it('ignora un rango inválido en la dirección', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'consultas/diferencia', component: DiferenciaComponent }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: 'http://localhost/api' },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(
+      '/consultas/diferencia?desde=2017-12&hasta=2017-12-31',
+      DiferenciaComponent,
+    );
+    http.expectOne(EJERCICIOS).flush([]);
+    http.expectNone(CONSULTA);
+    http.verify();
   });
 });

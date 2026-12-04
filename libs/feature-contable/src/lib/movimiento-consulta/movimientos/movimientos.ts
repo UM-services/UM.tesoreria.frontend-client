@@ -6,11 +6,12 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  OnInit,
   signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   fecha as formatearFecha,
   importe as formatearImporte,
@@ -46,9 +47,11 @@ export const TAMANO_INICIAL = 100;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './movimientos.html',
 })
-export class MovimientosComponent {
+export class MovimientosComponent implements OnInit {
   private readonly servicio = inject(MovimientoConsultaService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly contenedor = viewChild<ElementRef<HTMLElement>>('contenedor');
 
   readonly tamanosPagina = TAMANOS_PAGINA;
@@ -90,6 +93,17 @@ export class MovimientosComponent {
   readonly fecha = formatearFecha;
   readonly rutaAsiento = rutaAsiento;
 
+  /** Un rango en la dirección (`?desde=…&hasta=…`) se consulta al abrir: «Volver» desde un asiento recupera la consulta. */
+  ngOnInit(): void {
+    const q = this.route.snapshot.queryParamMap;
+    const desde = q.get('desde') ?? '';
+    const hasta = q.get('hasta') ?? '';
+    if (!pedidoDelRango(desde, hasta)) return;
+    this.desde.set(desde);
+    this.hasta.set(hasta);
+    this.consultar();
+  }
+
   consultar(): void {
     const pedido = this.pedido();
     if (!pedido || this.consultando()) return;
@@ -97,6 +111,11 @@ export class MovimientosComponent {
     this.resultado.set(null);
     this.pagina.set(0);
     this.rangoPedido.set({ desde: this.desde(), hasta: this.hasta() });
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { desde: this.desde(), hasta: this.hasta() },
+      replaceUrl: true,
+    });
     this.consultando.set(true);
     this.servicio
       .movimientos(pedido)
