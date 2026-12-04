@@ -38,7 +38,7 @@ import { SolicitarAccesoModalComponent } from '../solicitar-acceso/solicitar-acc
         <p class="mt-3 text-sm text-um-muted">{{ mensaje }}</p>
 
         @if (detalle?.clave) {
-          <p class="mt-3 font-mono text-xs text-um-muted">Permiso requerido: {{ detalle?.clave }}</p>
+          <p class="mt-3 font-mono text-xs text-um-muted">Permiso requerido: {{ detalle.clave }}</p>
         }
 
         <div class="mt-6 flex flex-wrap justify-center gap-2">
