@@ -543,6 +543,8 @@ export class EmisionIndividualComponent implements OnInit {
                 documentoId: borrador.documentoId,
                 apellido: contexto.persona.apellido,
                 nombre: contexto.persona.nombre,
+                // El contexto de emisión no trae CUIT y esta pantalla no lo muestra.
+                cuit: '',
               });
               this.lectivoId.set(borrador.lectivoId);
               this.aplicarBorrador(borrador, 2);
