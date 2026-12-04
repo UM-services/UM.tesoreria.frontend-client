@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.68.1] - 2026-12-03
+
+### Fixed
+
+- fix(chequeras): la **emisión individual** vuelve a tipar la persona al retomar un borrador: `abrirBorrador` completa `cuit: ''` en `PersonaBusqueda`, campo que el contexto de emisión no trae y esta pantalla no muestra, y que la proyección con CUIT de 0.68.0 volvió obligatorio ([emision-individual.ts]).
+- fix(ui-layout): el aviso de **sin acceso** lee `detalle.clave` dentro del bloque ya protegido por `@if (detalle?.clave)`, sin el encadenamiento opcional redundante ([no-acceso.ts]).
+
+### Requisitos
+
+- Sin cambios de endpoints ni de permisos: se corrigen tipos y template con los contratos de 0.68.0.
+
 ## [0.68.0] - 2026-12-03
 
 ### Added
