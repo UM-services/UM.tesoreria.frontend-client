@@ -402,7 +402,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
 
     Contratos --> BuscadorPersona["BuscadorPersona Component<br/>@tesoreria/ui-layout"]
     Contratos --> ContratoService["ContratoService<br/>core: /contrato, /contratotool,<br/>/contratoperiodo"]
-    Contratos --> CursoService["CursoService<br/>haberes: /curso y /cargotipo<br/>core: /cursocargocontratado"]
+    Contratos --> CursoService["CursoService<br/>core: /contratado/catalogo<br/>y /cursocargocontratado"]
     Ajustes --> ContratoService
     Planilla --> ContratoService
     Facturas --> FacturaService["FacturaService<br/>core: /contratofactura y /personaBeneficiario"]
@@ -414,7 +414,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     ContratoService --> CoreAPI["API Core"]
     FacturaService --> CoreAPI
     EnvioSantanderService --> CoreAPI
-    CursoService --> HaberesAPI["API haberes-core<br/>HABERES_API_URL"]
+    CursoService --> CoreAPI
     Contratos --> ReportAPI["Report<br/>/contratados/contrato"]
     Pendientes --> ReportAPI
     Excluidos --> ReportAPI

@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { API_URL, HABERES_API_URL } from '@tesoreria/shared-api';
+import { API_URL, PermisosService } from '@tesoreria/shared-api';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Contrato } from '../models/contratados.models';
 import { ContratosComponent, mesesInclusivos } from './contratos';
 
 describe('mesesInclusivos', () => {
@@ -25,29 +26,8 @@ describe('mesesInclusivos', () => {
 describe('ContratosComponent', () => {
   let http: HttpTestingController;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [ContratosComponent],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: API_URL, useValue: '/api/tesoreria/core/auth' },
-        { provide: HABERES_API_URL, useValue: '/api/haberes/core' },
-      ],
-    });
-    http = TestBed.inject(HttpTestingController);
-  });
-
-  it('carga facultades, sedes y cargos desde los catálogos', () => {
-    const fixture = TestBed.createComponent(ContratosComponent);
-    fixture.componentInstance.persona.set({
-      uniqueId: 1,
-      personaId: '100',
-      documentoId: 1,
-      apellido: 'Pérez',
-      nombre: 'Ana',
-    });
-    fixture.componentInstance.seleccionado.set({
+  function contrato(): Contrato {
+    return {
       contratoId: 7,
       personaId: '100',
       documentoId: 1,
@@ -69,7 +49,36 @@ describe('ContratosComponent', () => {
       meses: 3,
       mesesLetras: '',
       ajuste: 0,
+    };
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [ContratosComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: '/api/tesoreria/core/auth' },
+        {
+          provide: PermisosService,
+          useValue: { hasPermiso: () => true, hasPermisoSignal: () => () => true },
+        },
+      ],
     });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  it('carga facultades, sedes y cargos desde los catálogos', () => {
+    const fixture = TestBed.createComponent(ContratosComponent);
+    fixture.componentInstance.persona.set({
+      uniqueId: 1,
+      personaId: '100',
+      documentoId: 1,
+      apellido: 'Pérez',
+      nombre: 'Ana',
+      cuit: '27100123453',
+    });
+    fixture.componentInstance.seleccionado.set(contrato());
     fixture.detectChanges();
 
     http
@@ -79,7 +88,7 @@ describe('ContratosComponent', () => {
       .expectOne('/api/tesoreria/core/geografica/')
       .flush([{ geograficaId: 2, nombre: 'Campus' }]);
     http
-      .expectOne('/api/haberes/core/cargotipo/')
+      .expectOne('/api/tesoreria/core/contratado/catalogo/cargotipo')
       .flush([{ cargoTipoId: 3, nombre: 'Titular', aCargo: 0 }]);
     fixture.detectChanges();
 
@@ -92,5 +101,40 @@ describe('ContratosComponent', () => {
     expect(sede.tagName).toBe('SELECT');
     expect(sede.options[0].textContent).toContain('Campus');
     expect(cargo.options[0].textContent).toContain('Titular');
+  });
+
+  it('si el catálogo no está disponible avisa y deshabilita agregar curso sin bloquear la pantalla', () => {
+    const fixture = TestBed.createComponent(ContratosComponent);
+    fixture.componentInstance.persona.set({
+      uniqueId: 1,
+      personaId: '100',
+      documentoId: 1,
+      apellido: 'Pérez',
+      nombre: 'Ana',
+      cuit: '27100123453',
+    });
+    fixture.componentInstance.seleccionado.set(contrato());
+    fixture.detectChanges();
+
+    http
+      .expectOne('/api/tesoreria/core/facultad/')
+      .flush([{ facultadId: 1, nombre: 'Ingeniería' }]);
+    http
+      .expectOne('/api/tesoreria/core/geografica/')
+      .flush([{ geograficaId: 2, nombre: 'Campus' }]);
+    http
+      .expectOne('/api/tesoreria/core/contratado/catalogo/cargotipo')
+      .flush(
+        { detail: 'No se pudieron cargar los catálogos de cursos. Reintentá en unos minutos.' },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+    fixture.detectChanges();
+
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('No se pudieron cargar los catálogos de cursos');
+    const boton = [...fixture.nativeElement.querySelectorAll('button')].find((elemento) =>
+      elemento.textContent?.includes('Agregar curso'),
+    ) as HTMLButtonElement | undefined;
+    expect(boton?.disabled).toBe(true);
   });
 });

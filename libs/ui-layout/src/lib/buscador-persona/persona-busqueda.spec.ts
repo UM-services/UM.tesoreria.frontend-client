@@ -60,7 +60,14 @@ describe('normalizarPersonasBusqueda', () => {
       },
     ]);
     expect(filas).toEqual([
-      { uniqueId: 12, personaId: '30123456', documentoId: 1, apellido: 'PEREZ', nombre: 'Juan' },
+      {
+        uniqueId: 12,
+        personaId: '30123456',
+        documentoId: 1,
+        apellido: 'PEREZ',
+        nombre: 'Juan',
+        cuit: '20000000006',
+      },
     ]);
   });
 
@@ -74,7 +81,14 @@ describe('normalizarPersonasBusqueda', () => {
       ],
     });
     expect(filas).toEqual([
-      { uniqueId: 1, personaId: '2', documentoId: 5, apellido: 'A', nombre: 'B' },
+      {
+        uniqueId: 1,
+        personaId: '2',
+        documentoId: 5,
+        apellido: 'A',
+        nombre: 'B',
+        cuit: '',
+      },
     ]);
   });
 
@@ -103,6 +117,7 @@ describe('normalizarPersonaExacta', () => {
       documentoId: 1,
       apellido: 'PEREZ',
       nombre: 'Juan',
+      cuit: '20000000006',
     });
   });
 

@@ -2,17 +2,17 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CargoTipo, CursoAsignado, CursoHaberes } from '../models/contratados.models';
-import { coreBase, haberesBase } from './api.tokens';
+import { coreBase } from './api.tokens';
 
 /**
- * Cursos y asignaciones. Los catálogos se consultan a haberes-core directo, igual que el
- * legacy (`clsREPCursoHaberes.collectionByGeograficaAndConditions`): sin filtro por GET y
- * con filtro por POST de palabras. Las asignaciones viven en tesorería.
+ * Cursos y asignaciones. Los catálogos de cursos y tipos de cargo los expone tesorería-core
+ * en `/contratado/catalogo`: el navegador no llama a haberes directamente. Sin filtro se
+ * consulta por GET y con filtro por POST de palabras (misma semántica que el legacy).
+ * Las asignaciones viven en tesorería.
  */
 @Injectable({ providedIn: 'root' })
 export class CursoService {
   private readonly http = inject(HttpClient);
-  private readonly haberes = haberesBase();
   private readonly base = coreBase();
 
   cursos(facultadId: number, geograficaId: number, filtro: string): Observable<CursoHaberes[]> {
@@ -22,17 +22,17 @@ export class CursoService {
       .filter((termino) => termino.length > 0);
     if (palabras.length === 0) {
       return this.http.get<CursoHaberes[]>(
-        `${this.haberes}/curso/geograficasinfiltro/${facultadId}/${geograficaId}`,
+        `${this.base}/contratado/catalogo/curso/${facultadId}/${geograficaId}`,
       );
     }
     return this.http.post<CursoHaberes[]>(
-      `${this.haberes}/curso/geografica/${facultadId}/${geograficaId}`,
+      `${this.base}/contratado/catalogo/curso/${facultadId}/${geograficaId}/buscar`,
       palabras,
     );
   }
 
   cargos(): Observable<CargoTipo[]> {
-    return this.http.get<CargoTipo[]>(`${this.haberes}/cargotipo/`);
+    return this.http.get<CargoTipo[]>(`${this.base}/contratado/catalogo/cargotipo`);
   }
 
   asignados(
