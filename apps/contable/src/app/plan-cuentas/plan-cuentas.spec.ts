@@ -460,6 +460,25 @@ describe('PlanCuentasComponent', () => {
       expect(componente.numero()).toBe('');
       expect(componente.nombre()).toBe('');
       expect(componente.puedeGrabar()).toBe(false);
+      expect(componente.cuentas()).toEqual([]);
+      expect(filas().filter((f) => f.textContent?.includes('Mendoza'))).toHaveLength(0);
+    });
+
+    // protects=el borrador de una cuenta nueva sin grabar sobrevive al recálculo; fails_when=el recálculo borra lo que se estaba escribiendo; no_claim=no prueba el alta
+    it('conserva el borrador de una cuenta nueva', () => {
+      componente.alCambiarNumero('11010000099');
+      componente.nombre.set('Caja nueva');
+      fixture.detectChanges();
+      expect(componente.existente()).toBeNull();
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      expect(confirmacion()?.querySelector('[data-testid="aviso-formulario"]')).toBeNull();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 0 });
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(componente.numero()).toBe('11010000099');
+      expect(componente.nombre()).toBe('Caja nueva');
     });
 
     // protects=la confirmación recibe el foco al abrirse y lo devuelve al botón al cancelar; fails_when=el foco queda en body y el lector no anuncia el diálogo; no_claim=no prueba lectores de pantalla reales

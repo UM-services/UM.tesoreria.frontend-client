@@ -218,12 +218,16 @@ export class PlanCuentasComponent implements OnInit {
           this.successMessage.set(
             `Plan recalculado: ${r.gradosActualizados} ${r.gradosActualizados === 1 ? 'cuenta' : 'cuentas'} con grados actualizados y ${r.nombresLimpiados} ${r.nombresLimpiados === 1 ? 'nombre limpiado' : 'nombres limpiados'}.`,
           );
-          // El formulario se vacía ya: mientras llega el plan nuevo (o si no llega) no queda nada
-          // que «Regrabar» pueda enviar con el nombre anterior.
+          // El plan en pantalla y la cuenta abierta quedaron viejos: se descartan ya, así mientras
+          // llega el plan nuevo (o si no llega) no hay fila ni formulario con el nombre anterior
+          // que «Regrabar» pueda enviar. Un borrador de cuenta nueva no lo toca el recálculo.
           const abierta = this.existente()?.numeroCuenta;
-          this.numero.set('');
-          this.nombre.set('');
-          this.sedeId.set('');
+          if (abierta !== undefined) {
+            this.numero.set('');
+            this.nombre.set('');
+            this.sedeId.set('');
+          }
+          this.cuentas.set([]);
           this.recargar(abierta);
           this.devolverFoco();
         },
