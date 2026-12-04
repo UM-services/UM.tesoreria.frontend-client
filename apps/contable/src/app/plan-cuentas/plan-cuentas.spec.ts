@@ -431,14 +431,35 @@ describe('PlanCuentasComponent', () => {
       expect(componente.nombre()).toBe('Caja\r\nMendoza');
       botonRecalcular()?.click();
       fixture.detectChanges();
+      expect(
+        confirmacion()?.querySelector('[data-testid="aviso-formulario"]')?.textContent,
+      ).toContain('los cambios sin grabar se pierden');
       confirmar().click();
+      expect(componente.puedeGrabar()).toBe(false);
       http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 1 });
+      expect(componente.nombre()).toBe('');
+      expect(componente.puedeGrabar()).toBe(false);
       http
         .expectOne(`${BASE}/`)
         .flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
       fixture.detectChanges();
       expect(componente.numero()).toBe(String(CAJA_MZA.numeroCuenta));
       expect(componente.nombre()).toBe('CajaMendoza');
+    });
+
+    // protects=si la recarga del plan falla después de recalcular, el formulario queda vacío y no se puede reenviar el nombre viejo; fails_when=«Regrabar» sigue habilitado con el nombre anterior; no_claim=no prueba la red real
+    it('si la recarga falla, el formulario queda vacío', () => {
+      componente.seleccionar({ ...CAJA_MZA, nombre: 'Caja\r\nMendoza' });
+      fixture.detectChanges();
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 1 });
+      http.expectOne(`${BASE}/`).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      fixture.detectChanges();
+      expect(componente.numero()).toBe('');
+      expect(componente.nombre()).toBe('');
+      expect(componente.puedeGrabar()).toBe(false);
     });
 
     // protects=la confirmación recibe el foco al abrirse y lo devuelve al botón al cancelar; fails_when=el foco queda en body y el lector no anuncia el diálogo; no_claim=no prueba lectores de pantalla reales

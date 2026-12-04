@@ -90,7 +90,11 @@ export class PlanCuentasComponent implements OnInit {
   });
 
   readonly puedeGrabar = computed(
-    () => this.formatoValido() && this.nombre().trim() !== '' && !this.guardando(),
+    () =>
+      this.formatoValido() &&
+      this.nombre().trim() !== '' &&
+      !this.guardando() &&
+      !this.recalculando(),
   );
 
   readonly visibles = computed(() => {
@@ -195,8 +199,9 @@ export class PlanCuentasComponent implements OnInit {
 
   /**
    * Recalcula grados y limpia nombres en el core; informa cuántas cuentas cambió y recarga el plan.
-   * La cuenta abierta en el formulario se vuelve a cargar desde el plan nuevo: si no, «Regrabar»
-   * enviaría el nombre anterior y desharía la limpieza.
+   * La cuenta abierta en el formulario se vuelve a cargar desde el plan nuevo (se descartan los
+   * cambios sin grabar, lo avisa la confirmación): si no, «Regrabar» enviaría el nombre anterior y
+   * desharía la limpieza.
    */
   confirmarRecalculo(): void {
     if (this.recalculando()) {
@@ -213,7 +218,13 @@ export class PlanCuentasComponent implements OnInit {
           this.successMessage.set(
             `Plan recalculado: ${r.gradosActualizados} ${r.gradosActualizados === 1 ? 'cuenta' : 'cuentas'} con grados actualizados y ${r.nombresLimpiados} ${r.nombresLimpiados === 1 ? 'nombre limpiado' : 'nombres limpiados'}.`,
           );
-          this.recargar(this.existente()?.numeroCuenta);
+          // El formulario se vacía ya: mientras llega el plan nuevo (o si no llega) no queda nada
+          // que «Regrabar» pueda enviar con el nombre anterior.
+          const abierta = this.existente()?.numeroCuenta;
+          this.numero.set('');
+          this.nombre.set('');
+          this.sedeId.set('');
+          this.recargar(abierta);
           this.devolverFoco();
         },
         error: (err: unknown) => {
