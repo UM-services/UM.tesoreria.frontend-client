@@ -1,0 +1,113 @@
+<div class="space-y-6">
+  <div class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Contabilidad / Consultas / Asiento</p>
+      <h1 class="um-page-title">Consulta de asiento</h1>
+      <p class="um-page-desc">Un asiento contable con sus líneas, las cuentas, los proveedores y los totales.</p>
+    </div>
+    @if (puedeVolver) {
+      <button type="button" class="um-btn-secondary min-h-[44px]" data-testid="volver" (click)="volver()">
+        Volver
+      </button>
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <div class="um-alert um-alert-error" role="alert" data-testid="error">
+      <p class="text-sm text-red-700">{{ errorMessage() }}</p>
+    </div>
+  }
+
+  <div class="um-card p-6">
+    <h2 class="text-base font-semibold text-um-ink">Buscar asiento</h2>
+    <form class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-12" (submit)="$event.preventDefault(); consultar()">
+      <div class="md:col-span-3">
+        <label for="as-fecha" class="um-label">Fecha</label>
+        <ui-input-fecha
+          class="mt-1 block"
+          inputId="as-fecha"
+          [valor]="dia()"
+          [disabled]="consultando()"
+          (valorChange)="dia.set($event)"
+        ></ui-input-fecha>
+      </div>
+      <div class="md:col-span-2">
+        <label for="as-orden" class="um-label">Número de asiento</label>
+        <input
+          id="as-orden"
+          type="text"
+          inputmode="numeric"
+          class="um-input mt-1 min-h-[44px] w-full"
+          data-testid="orden"
+          [value]="orden()"
+          [disabled]="consultando()"
+          (input)="orden.set(valor($event))"
+        />
+      </div>
+      <div class="flex items-end md:col-span-3">
+        <button
+          type="submit"
+          class="um-btn-primary min-h-[44px]"
+          data-testid="consultar"
+          [disabled]="!puedeConsultar() || consultando()"
+          [attr.aria-busy]="consultando()"
+        >
+          {{ consultando() ? 'Consultando…' : 'Consultar' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  @if (asiento(); as a) {
+    <div class="um-card p-6" data-testid="asiento">
+      <h2 class="text-base font-semibold text-um-ink">
+        Asiento {{ a.ordenContable }} · {{ fecha(a.fechaContable) }}
+        @if (diferencia() !== 0) {
+          <span class="um-badge ml-2 border border-amber-500 bg-amber-50 text-amber-900" data-testid="descuadrado">
+            Descuadrado: diferencia {{ importe(diferencia()) }}
+          </span>
+        }
+      </h2>
+      <div class="mt-4 max-h-[70vh] overflow-auto">
+        <table class="um-table w-full whitespace-nowrap" data-testid="tabla">
+          <caption class="sr-only">Líneas del asiento {{ a.ordenContable }} del {{ fecha(a.fechaContable) }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Ítem</th>
+              <th scope="col">Cuenta</th>
+              <th scope="col">Nombre de cuenta</th>
+              <th scope="col">Comprobante</th>
+              <th scope="col">Proveedor</th>
+              <th scope="col">Concepto</th>
+              <th scope="col" class="text-right">Debe</th>
+              <th scope="col" class="text-right">Haber</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of a.lineas; track $index) {
+              <tr data-testid="linea">
+                <td>{{ l.item }}</td>
+                <td>{{ l.numeroCuenta }}</td>
+                <td>{{ l.nombreCuenta }}</td>
+                <td>{{ l.comprobante }}</td>
+                <td>{{ l.proveedor }}</td>
+                <td>{{ l.concepto }}</td>
+                <td class="text-right tabular-nums">{{ importe(l.debe) }}</td>
+                <td class="text-right tabular-nums">{{ importe(l.haber) }}</td>
+              </tr>
+            }
+            <tr class="font-semibold" data-testid="totales">
+              <td colspan="6" class="border-t border-um-border-strong">Totales del asiento</td>
+              <td class="border-t border-um-border-strong text-right tabular-nums" data-testid="total-debe">
+                {{ importe(a.totalDebe) }}
+              </td>
+              <td class="border-t border-um-border-strong text-right tabular-nums" data-testid="total-haber">
+                {{ importe(a.totalHaber) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

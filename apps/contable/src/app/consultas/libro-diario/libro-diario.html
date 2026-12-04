@@ -158,7 +158,13 @@
             <tbody data-testid="asiento">
               <tr class="bg-um-selected font-semibold hover:bg-um-selected" data-testid="asiento-encabezado">
                 <td colspan="8">
-                  Asiento {{ a.ordenContable }} · {{ fecha(a.fechaContable) }}
+                  <a
+                    class="um-link-btn"
+                    data-testid="abrir-asiento"
+                    [routerLink]="['/consultas/asiento', soloDia(a.fechaContable), a.ordenContable]"
+                  >
+                    Asiento {{ a.ordenContable }} · {{ fecha(a.fechaContable) }}
+                  </a>
                   @if (dif !== 0) {
                     <span class="um-badge ml-2 border border-amber-500 bg-amber-50 text-amber-900" data-testid="descuadrado">
                       Descuadrado: diferencia {{ importe(dif) }}

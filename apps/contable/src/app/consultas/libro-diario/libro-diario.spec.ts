@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import { API_URL } from '@tesoreria/shared-api';
 import { InputFechaComponent } from '@tesoreria/ui-layout';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,7 +85,7 @@ describe('LibroDiarioComponent', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 18, 12, 0, 0));
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_URL, useValue: 'http://localhost/api' }],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: API_URL, useValue: 'http://localhost/api' }],
     });
     fixture = TestBed.createComponent(LibroDiarioComponent);
     c = fixture.componentInstance;
@@ -164,6 +165,14 @@ describe('LibroDiarioComponent', () => {
     expect(filas[0].querySelectorAll('td')[7].textContent?.trim()).toBe(''); // haber vacío
     expect(filas[1].querySelectorAll('td')[7].textContent?.trim()).toBe('100,00');
     expect(primero.querySelector('[data-testid="asiento-totales"]')?.textContent).toContain('Totales del asiento');
+  });
+
+  // protects=el encabezado de cada asiento abre la consulta de asiento con su día y su orden; fails_when=el enlace falta o corre el día; no_claim=no prueba la navegación
+  it('el encabezado del asiento enlaza a la consulta de asiento', () => {
+    consultarConRespuesta(respuesta([asiento(7, 100, 100)], 100, 100));
+    const enlace = q('[data-testid="abrir-asiento"]') as HTMLAnchorElement;
+    expect(enlace.getAttribute('href')).toBe('/consultas/asiento/2026-11-03/7');
+    expect(enlace.textContent?.replace(/\s+/g, ' ').trim()).toBe('Asiento 7 · 03/11/2026');
   });
 
   // protects=nombre, comprobante, proveedor, debe y haber en null no muestran «null»; fails_when=el template imprime null; no_claim=no prueba datos reales

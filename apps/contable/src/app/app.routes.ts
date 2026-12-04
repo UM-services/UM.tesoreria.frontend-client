@@ -44,6 +44,24 @@ export const appRoutes: Route[] = [
       import('./consultas/libro-diario/libro-diario').then(m => m.LibroDiarioComponent),
     canActivate: [authGuard, usuarioInternoGuard],
   },
+  {
+    // Movimientos contables: las líneas de un rango con comprobante, proveedor y CUIT.
+    path: 'consultas/movimientos',
+    loadChildren: () => import('@tesoreria/feature-contable').then(m => m.MOVIMIENTOS_ROUTES),
+    canActivate: [authGuard, usuarioInternoGuard],
+  },
+  {
+    // Diferencia: asientos de un rango cuyo debe no es igual al haber.
+    path: 'consultas/diferencia',
+    loadChildren: () => import('@tesoreria/feature-contable').then(m => m.DIFERENCIA_ROUTES),
+    canActivate: [authGuard, usuarioInternoGuard],
+  },
+  {
+    // Consulta de un asiento por fecha y orden; la abren Libro Diario, Movimientos y Diferencia.
+    path: 'consultas/asiento',
+    loadChildren: () => import('@tesoreria/feature-contable').then(m => m.ASIENTO_ROUTES),
+    canActivate: [authGuard, usuarioInternoGuard],
+  },
     {
     // Ejercicios: alta del siguiente, baja, bloqueo y desbloqueo (las reglas las aplica el core).
     path: 'ejercicios',

@@ -1,0 +1,168 @@
+<div class="space-y-6">
+  <div class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Contabilidad / Consultas / Diferencia</p>
+      <h1 class="um-page-title">Asientos no cuadrados</h1>
+      <p class="um-page-desc">
+        Asientos de un rango de fechas cuyo debe no es igual al haber, con la diferencia de cada uno.
+      </p>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="um-alert um-alert-error" role="alert" data-testid="error">
+      <p class="text-sm text-red-700">{{ errorMessage() }}</p>
+    </div>
+  }
+
+  <div class="um-card p-6">
+    <h2 class="text-base font-semibold text-um-ink">Filtros</h2>
+    <app-filtro-rango
+      class="mt-4 block"
+      prefijo="dif"
+      [(desde)]="desde"
+      [(hasta)]="hasta"
+      [disabled]="consultando()"
+    />
+
+    @if (problemaFechas()) {
+      <p class="mt-3 text-sm text-red-700" role="alert" data-testid="problema-fechas">{{ problemaFechas() }}</p>
+    }
+
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="um-btn-primary min-h-[44px]"
+        data-testid="consultar"
+        [disabled]="!pedido() || consultando()"
+        [attr.aria-busy]="consultando()"
+        (click)="consultar()"
+      >
+        {{ consultando() ? 'Consultando…' : 'Consultar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (consultando()) {
+    @if (rangoPedido(); as rango) {
+      <div class="um-card p-6" role="status" data-testid="consultando">
+        <p class="text-sm text-um-text">
+          Buscando asientos no cuadrados del {{ fecha(rango.desde) }} al {{ fecha(rango.hasta) }}…
+        </p>
+        @if (avisoEspera()) {
+          <p class="mt-2 text-sm text-um-muted" data-testid="aviso-espera">
+            Los rangos largos pueden tardar hasta 20 s.
+          </p>
+        }
+      </div>
+    }
+  }
+
+  @if (resultado(); as r) {
+    @if (r.asientos.length === 0) {
+      <div class="um-alert um-alert-success" role="status" data-testid="sin-diferencias">
+        <p class="text-sm text-green-700">
+          Todos los asientos del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }} cuadran.
+        </p>
+      </div>
+    } @else {
+      <div class="um-card p-6" data-testid="resumen">
+        <h2 class="text-base font-semibold text-um-ink">
+          Asientos no cuadrados del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}
+        </h2>
+        <p class="mt-1 text-sm text-um-muted" data-testid="resumen-cantidad">
+          {{ cantidad() }} {{ cantidad() === 1 ? 'asiento' : 'asientos' }} con debe distinto del haber.
+        </p>
+
+        <div class="mt-4 max-h-[70vh] overflow-auto">
+          <table class="um-table w-full whitespace-nowrap" data-testid="tabla">
+            <caption class="sr-only">
+              Asientos no cuadrados del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Asiento</th>
+                <th scope="col" class="text-right">Líneas</th>
+                <th scope="col" class="text-right">Total debe</th>
+                <th scope="col" class="text-right">Total haber</th>
+                <th scope="col" class="text-right">Diferencia</th>
+                <th scope="col"><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            @for (a of r.asientos; track clave(a)) {
+              <tbody data-testid="asiento">
+                <tr>
+                  <td>{{ fecha(a.fechaContable) }}</td>
+                  <td>
+                    @if (rutaAsiento(a.fechaContable, a.ordenContable); as ruta) {
+                      <a class="um-link-btn" [routerLink]="ruta" data-testid="abrir-asiento">
+                        {{ a.ordenContable }}
+                      </a>
+                    } @else {
+                      {{ a.ordenContable }}
+                    }
+                  </td>
+                  <td class="text-right tabular-nums">{{ a.lineas.length }}</td>
+                  <td class="text-right tabular-nums">{{ importe(a.totalDebe) }}</td>
+                  <td class="text-right tabular-nums">{{ importe(a.totalHaber) }}</td>
+                  <td class="text-right font-semibold tabular-nums" data-testid="diferencia">
+                    {{ importe(a.diferencia) }}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="um-btn-secondary min-h-[44px]"
+                      data-testid="alternar-lineas"
+                      [attr.aria-expanded]="abierto(a)"
+                      (click)="alternar(a)"
+                    >
+                      {{ abierto(a) ? 'Ocultar líneas' : 'Ver líneas' }}
+                    </button>
+                  </td>
+                </tr>
+                @if (abierto(a)) {
+                  <tr>
+                    <td colspan="7" class="bg-um-selected">
+                      <table class="um-table w-full" data-testid="lineas">
+                        <caption class="sr-only">
+                          Líneas del asiento {{ a.ordenContable }} del {{ fecha(a.fechaContable) }}
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Ítem</th>
+                            <th scope="col">Cuenta</th>
+                            <th scope="col">Nombre de cuenta</th>
+                            <th scope="col">Comprobante</th>
+                            <th scope="col">Proveedor</th>
+                            <th scope="col">Concepto</th>
+                            <th scope="col" class="text-right">Debe</th>
+                            <th scope="col" class="text-right">Haber</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (l of a.lineas; track $index) {
+                            <tr data-testid="linea">
+                              <td>{{ l.item }}</td>
+                              <td>{{ l.numeroCuenta }}</td>
+                              <td>{{ l.nombreCuenta }}</td>
+                              <td>{{ l.comprobante }}</td>
+                              <td>{{ l.proveedor }}</td>
+                              <td>{{ l.concepto }}</td>
+                              <td class="text-right tabular-nums">{{ importe(l.debe) }}</td>
+                              <td class="text-right tabular-nums">{{ importe(l.haber) }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>

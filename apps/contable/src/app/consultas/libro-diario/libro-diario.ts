@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { mensajeDeError } from '@tesoreria/shared-api';
 import { InputFechaComponent, StickyFooterDirective } from '@tesoreria/ui-layout';
 import { Ejercicio, EjerciciosService } from '../../ejercicios/ejercicios.service';
@@ -67,7 +68,7 @@ function centavos(n: number | null | undefined): number {
 @Component({
   selector: 'app-libro-diario',
   standalone: true,
-  imports: [InputFechaComponent, StickyFooterDirective],
+  imports: [InputFechaComponent, RouterLink, StickyFooterDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './libro-diario.html',
 })
@@ -152,6 +153,7 @@ export class LibroDiarioComponent implements OnInit {
   /** Formato compartido de las consultas contables (`shared-api`). */
   readonly importe = formatearImporte;
   readonly fecha = formatearFecha;
+  readonly soloDia = soloDia;
 
   /** Diferencia debe − haber del asiento, en importe; 0 si cuadra. Se compara en centavos enteros. */
   diferencia(asiento: LibroDiarioAsiento): number {
