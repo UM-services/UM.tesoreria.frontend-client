@@ -23,7 +23,12 @@
           <p class="text-sm text-um-ink">
             <span class="font-semibold">{{ persona.apellido }}, {{ persona.nombre }}</span>
             <span class="ml-2 text-um-muted">
-              legajo {{ persona.personaId }} · documento {{ persona.documentoId }}
+              Documento
+              <span class="font-medium tabular-nums text-um-ink">{{ persona.personaId }}</span>
+              · CUIT
+              <span class="font-medium tabular-nums text-um-ink">
+                {{ persona.cuit || 'Sin datos' }}
+              </span>
             </span>
           </p>
         } @else {
@@ -220,6 +225,10 @@
           todos ellos.
         </p>
 
+        @if (catalogosError(); as catalogosError) {
+          <div class="um-alert um-alert-warn mt-4">{{ catalogosError }}</div>
+        }
+
         @if (asignados().length > 0) {
           <div class="mt-4 overflow-x-auto">
             <table class="um-table" aria-label="Cursos asignados">
@@ -353,6 +362,7 @@
               *uiPermiso="'contratados.contrato.editar'"
               type="button"
               class="um-btn-primary w-full"
+              [disabled]="catalogosError() !== null"
               (click)="agregarCurso()"
             >
               Agregar curso

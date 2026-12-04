@@ -106,6 +106,8 @@ export class ContratosComponent implements OnInit {
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
+  /** Error propio de los catálogos de cursos/cargos: no bloquea el resto de la pantalla. */
+  readonly catalogosError = signal<string | null>(null);
 
   ngOnInit(): void {
     this.catalogos.facultades().subscribe({
@@ -134,8 +136,15 @@ export class ContratosComponent implements OnInit {
         if (cargos.length > 0 && this.cargoTipoId() === null) {
           this.cargoTipoId.set(cargos[0].cargoTipoId);
         }
+        this.limpiarErrorCatalogos();
       },
-      error: (error: unknown) => this.error.set(mensajeDeError(error, 'No se pudo completar la operación.')),
+      error: (error: unknown) =>
+        this.catalogosError.set(
+          mensajeDeError(
+            error,
+            'No se pudieron cargar los catálogos de cursos. Reintentá en unos minutos.',
+          ),
+        ),
     });
   }
 
@@ -238,9 +247,22 @@ export class ContratosComponent implements OnInit {
       next: (cursos) => {
         this.cursos.set(cursos);
         this.cursoId.set(cursos.length > 0 ? cursos[0].cursoId : null);
+        this.limpiarErrorCatalogos();
       },
-      error: (error: unknown) => this.error.set(mensajeDeError(error, 'No se pudo completar la operación.')),
+      error: (error: unknown) =>
+        this.catalogosError.set(
+          mensajeDeError(
+            error,
+            'No se pudieron cargar los catálogos de cursos. Reintentá en unos minutos.',
+          ),
+        ),
     });
+  }
+
+  private limpiarErrorCatalogos(): void {
+    if (this.cargos().length > 0 && this.cursos().length > 0) {
+      this.catalogosError.set(null);
+    }
   }
 
   agregarCurso(): void {
