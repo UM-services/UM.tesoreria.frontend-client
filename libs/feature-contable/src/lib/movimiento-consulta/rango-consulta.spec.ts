@@ -40,8 +40,16 @@ describe('rango-consulta', () => {
 
   // protects=la ruta del asiento usa el día de la fecha del core sin pasar por Date; fails_when=se corre el día por zona horaria o se arma una ruta sin orden; no_claim=no prueba la navegación
   it('arma la ruta del asiento con el día y el orden', () => {
-    expect(rutaAsiento('2025-03-03T00:00:00Z', 5)).toEqual(['/consultas/asiento', '2025-03-03', '5']);
-    expect(rutaAsiento('2025-03-03T00:00:00+0000', 1)).toEqual(['/consultas/asiento', '2025-03-03', '1']);
+    expect(rutaAsiento('2025-03-03T00:00:00Z', 5)).toEqual([
+      '/consultas/asiento',
+      '2025-03-03',
+      '5',
+    ]);
+    expect(rutaAsiento('2025-03-03T00:00:00+0000', 1)).toEqual([
+      '/consultas/asiento',
+      '2025-03-03',
+      '1',
+    ]);
     expect(rutaAsiento(null, 5)).toBeNull();
     expect(rutaAsiento('2025-03-03T00:00:00Z', null)).toBeNull();
   });

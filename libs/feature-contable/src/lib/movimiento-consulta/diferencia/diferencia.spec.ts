@@ -4,24 +4,65 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { API_URL } from '@tesoreria/shared-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AsientoNoCuadrado, AsientosNoCuadradosResponse, EjercicioContable } from '../movimiento-consulta.service';
+import {
+  AsientoNoCuadrado,
+  AsientosNoCuadradosResponse,
+  EjercicioContable,
+} from '../movimiento-consulta.service';
 import { DiferenciaComponent } from './diferencia';
 
 const CONSULTA = 'http://localhost/api/movimientoConsulta/noCuadrados';
 const EJERCICIOS = 'http://localhost/api/ejercicio/';
 
 const EJERCICIOS_CORE: EjercicioContable[] = [
-  { ejercicioId: 25, nombre: 'Ejercicio Económico 2025', fechaInicio: '2025-03-01T00:00:00+0000', fechaFinal: '2026-02-28T00:00:00+0000' },
-  { ejercicioId: 26, nombre: 'Ejercicio Económico 2026', fechaInicio: '2026-03-01T00:00:00+0000', fechaFinal: '2027-02-28T00:00:00+0000' },
+  {
+    ejercicioId: 25,
+    nombre: 'Ejercicio Económico 2025',
+    fechaInicio: '2025-03-01T00:00:00+0000',
+    fechaFinal: '2026-02-28T00:00:00+0000',
+  },
+  {
+    ejercicioId: 26,
+    nombre: 'Ejercicio Económico 2026',
+    fechaInicio: '2026-03-01T00:00:00+0000',
+    fechaFinal: '2027-02-28T00:00:00+0000',
+  },
 ];
 
-function noCuadrado(orden: number, debe: number, haber: number, diferencia: number): AsientoNoCuadrado {
+function noCuadrado(
+  orden: number,
+  debe: number,
+  haber: number,
+  diferencia: number,
+): AsientoNoCuadrado {
   return {
     fechaContable: '2017-12-07T00:00:00Z',
     ordenContable: orden,
     lineas: [
-      { fechaContable: '2017-12-07T00:00:00Z', ordenContable: orden, item: 1, numeroCuenta: 11101010001, nombreCuenta: 'Caja Mendoza', comprobante: null, proveedor: null, concepto: 'Ajuste', debe, haber: null },
-      { fechaContable: '2017-12-07T00:00:00Z', ordenContable: orden, item: 2, numeroCuenta: 21101010001, nombreCuenta: 'Proveedores', comprobante: 'Factura A', proveedor: 'Proveedor SA', concepto: 'Ajuste', debe: null, haber },
+      {
+        fechaContable: '2017-12-07T00:00:00Z',
+        ordenContable: orden,
+        item: 1,
+        numeroCuenta: 11101010001,
+        nombreCuenta: 'Caja Mendoza',
+        comprobante: null,
+        proveedor: null,
+        concepto: 'Ajuste',
+        debe,
+        haber: null,
+      },
+      {
+        fechaContable: '2017-12-07T00:00:00Z',
+        ordenContable: orden,
+        item: 2,
+        numeroCuenta: 21101010001,
+        nombreCuenta: 'Proveedores',
+        comprobante: 'Factura A',
+        proveedor: 'Proveedor SA',
+        concepto: 'Ajuste',
+        debe: null,
+        haber,
+      },
     ],
     totalDebe: debe,
     totalHaber: haber,
@@ -84,7 +125,9 @@ describe('DiferenciaComponent', () => {
   it('contrato de UI: ejercicio en un select alimentado por GET /ejercicio/', () => {
     const select = q('[data-testid="ejercicio"]') as HTMLSelectElement;
     expect(select.tagName).toBe('SELECT');
-    const opciones = Array.from(select.options).filter((o) => o.value !== '').map((o) => o.value);
+    const opciones = Array.from(select.options)
+      .filter((o) => o.value !== '')
+      .map((o) => o.value);
     expect(opciones).toEqual(['26', '25']);
     expect(qa('ui-input-fecha')).toHaveLength(2);
     select.value = '25';
@@ -98,7 +141,10 @@ describe('DiferenciaComponent', () => {
   it('consulta con el rango a medianoche UTC', () => {
     c.consultar();
     const req = http.expectOne(CONSULTA);
-    expect(req.request.body).toEqual({ desde: '2017-12-01T00:00:00Z', hasta: '2017-12-31T00:00:00Z' });
+    expect(req.request.body).toEqual({
+      desde: '2017-12-01T00:00:00Z',
+      hasta: '2017-12-31T00:00:00Z',
+    });
     req.flush(respuesta([]));
   });
 
@@ -120,8 +166,12 @@ describe('DiferenciaComponent', () => {
     const asientos = qa('[data-testid="asiento"]');
     expect(asientos).toHaveLength(2);
     expect(asientos[0].textContent).toContain('07/12/2017');
-    expect(asientos[0].querySelector('[data-testid="diferencia"]')?.textContent?.trim()).toBe('14.000,00');
-    expect(asientos[1].querySelector('[data-testid="diferencia"]')?.textContent?.trim()).toBe('-0,01');
+    expect(asientos[0].querySelector('[data-testid="diferencia"]')?.textContent?.trim()).toBe(
+      '14.000,00',
+    );
+    expect(asientos[1].querySelector('[data-testid="diferencia"]')?.textContent?.trim()).toBe(
+      '-0,01',
+    );
     const enlace = asientos[0].querySelector('[data-testid="abrir-asiento"]') as HTMLAnchorElement;
     expect(enlace.getAttribute('href')).toBe('/consultas/asiento/2017-12-07/5');
   });
@@ -152,12 +202,21 @@ describe('DiferenciaComponent', () => {
   it('muestra el message del rechazo del core', () => {
     consultarCon(respuesta([noCuadrado(5, 1, 2, -1)]));
     c.consultar();
-    http.expectOne(CONSULTA).flush(
-      { status: 409, error: 'Conflict', codigo: 'RANGO_DEMASIADO_LARGO', message: 'El rango tiene 500 días y el máximo es 400: acorte el rango' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne(CONSULTA)
+      .flush(
+        {
+          status: 409,
+          error: 'Conflict',
+          codigo: 'RANGO_DEMASIADO_LARGO',
+          message: 'El rango tiene 500 días y el máximo es 400: acorte el rango',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
     fixture.detectChanges();
-    expect(texto('[data-testid="error"]')).toBe('El rango tiene 500 días y el máximo es 400: acorte el rango');
+    expect(texto('[data-testid="error"]')).toBe(
+      'El rango tiene 500 días y el máximo es 400: acorte el rango',
+    );
     expect(q('[data-testid="tabla"]')).toBeNull();
   });
 });

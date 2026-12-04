@@ -151,35 +151,48 @@
         />
       </div>
       <p class="text-sm text-um-muted">{{ visibles().length }} de {{ cuentas().length }} cuentas</p>
-      <button
-        type="button"
-        class="um-btn-secondary ml-auto"
-        [disabled]="exportando() || cargando()"
-        (click)="exportarExcel()"
-      >
-        {{ exportando() ? 'Generando...' : 'Exportar a Excel' }}
-      </button>
-      <button
-        *uiPermiso="permisoRecalcular"
-        type="button"
-        class="um-btn-secondary"
-        data-testid="recalcular-grados"
-        [disabled]="recalculando() || cargando() || confirmandoRecalculo()"
-        (click)="pedirRecalculo()"
-      >
-        Recalcular grados
-      </button>
+      <div class="ml-auto flex flex-wrap gap-3">
+        <button
+          type="button"
+          class="um-btn-secondary"
+          [disabled]="exportando() || cargando()"
+          (click)="exportarExcel()"
+        >
+          {{ exportando() ? 'Generando...' : 'Exportar a Excel' }}
+        </button>
+        <button
+          *uiPermiso="permisoRecalcular"
+          type="button"
+          class="um-btn-secondary"
+          data-testid="recalcular-grados"
+          [disabled]="recalculando() || cargando() || confirmandoRecalculo()"
+          (click)="pedirRecalculo()"
+        >
+          Recalcular grados
+        </button>
+      </div>
     </div>
 
     @if (confirmandoRecalculo()) {
-      <div class="um-alert um-alert-warn mt-4" role="alertdialog" aria-label="Confirmar recálculo de grados" data-testid="confirmar-recalculo">
+      <div
+        class="um-alert um-alert-warn mt-4"
+        role="alertdialog"
+        aria-label="Confirmar recálculo de grados"
+        data-testid="confirmar-recalculo"
+      >
         <p class="text-sm text-amber-800">
-          Se recalculan el grado y las cuentas superiores de <strong>todas las cuentas del plan</strong> a partir de su
-          número, y se quitan los saltos de línea de los nombres. Modifica las cuentas guardadas y no se puede deshacer desde esta
+          Se recalculan el grado y las cuentas superiores de
+          <strong>todas las cuentas del plan</strong> a partir de su número, y se quitan los saltos
+          de línea de los nombres. Modifica las cuentas guardadas y no se puede deshacer desde esta
           pantalla. ¿Continuar?
         </p>
         <div class="mt-3 flex justify-end gap-3">
-          <button type="button" class="um-btn-secondary" [disabled]="recalculando()" (click)="cancelarRecalculo()">
+          <button
+            type="button"
+            class="um-btn-secondary"
+            [disabled]="recalculando()"
+            (click)="cancelarRecalculo()"
+          >
             Cancelar
           </button>
           <button

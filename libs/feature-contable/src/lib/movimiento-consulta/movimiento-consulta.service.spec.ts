@@ -49,7 +49,13 @@ describe('MovimientoConsultaService', () => {
     servicio.asiento('2025-03-03', 5).subscribe();
     const req = http.expectOne(`${CORE}/movimientoConsulta/asiento/2025-03-03T00:00:00Z/5`);
     expect(req.request.method).toBe('GET');
-    req.flush({ fechaContable: '2025-03-03T00:00:00Z', ordenContable: 5, lineas: [], totalDebe: 0, totalHaber: 0 });
+    req.flush({
+      fechaContable: '2025-03-03T00:00:00Z',
+      ordenContable: 5,
+      lineas: [],
+      totalDebe: 0,
+      totalHaber: 0,
+    });
   });
 
   // protects=el catálogo de ejercicios sale de GET /ejercicio/; fails_when=se usa otra ruta; no_claim=no prueba el orden

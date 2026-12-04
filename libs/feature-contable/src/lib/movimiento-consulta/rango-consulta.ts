@@ -41,18 +41,27 @@ export function problemaDelRango(desde: string, hasta: string): string {
 }
 
 /** Pedido al core con las fechas a medianoche UTC, como el Libro Diario; `null` si el rango no sirve. */
-export function pedidoDelRango(desde: string, hasta: string): { desde: string; hasta: string } | null {
+export function pedidoDelRango(
+  desde: string,
+  hasta: string,
+): { desde: string; hasta: string } | null {
   if (!desde || !hasta || problemaDelRango(desde, hasta)) return null;
   return { desde: `${desde}T00:00:00Z`, hasta: `${hasta}T00:00:00Z` };
 }
 
 /** Diferencia debe − haber en importe, comparada en centavos enteros; 0 si cuadra. */
-export function diferenciaEnCentavos(debe: number | null | undefined, haber: number | null | undefined): number {
+export function diferenciaEnCentavos(
+  debe: number | null | undefined,
+  haber: number | null | undefined,
+): number {
   return (Math.round((debe ?? 0) * 100) - Math.round((haber ?? 0) * 100)) / 100;
 }
 
 /** Ruta de la consulta de un asiento: día `yyyy-MM-dd` y orden. */
-export function rutaAsiento(fechaContable: string | null | undefined, orden: number | null | undefined): string[] | null {
+export function rutaAsiento(
+  fechaContable: string | null | undefined,
+  orden: number | null | undefined,
+): string[] | null {
   const dia = /^(\d{4}-\d{2}-\d{2})/.exec(fechaContable ?? '')?.[1];
   return dia && orden ? ['/consultas/asiento', dia, String(orden)] : null;
 }

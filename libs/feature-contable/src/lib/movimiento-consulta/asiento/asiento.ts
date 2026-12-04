@@ -12,7 +12,11 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { fecha as formatearFecha, importe as formatearImporte, mensajeDeError } from '@tesoreria/shared-api';
+import {
+  fecha as formatearFecha,
+  importe as formatearImporte,
+  mensajeDeError,
+} from '@tesoreria/shared-api';
 import { InputFechaComponent } from '@tesoreria/ui-layout';
 import { AsientoResponse, MovimientoConsultaService } from '../movimiento-consulta.service';
 import { diferenciaEnCentavos } from '../rango-consulta';
@@ -47,7 +51,8 @@ export class AsientoComponent implements OnInit {
   readonly consultando = signal(false);
   readonly errorMessage = signal('');
   /** Se llegó desde otra pantalla de la app: «Volver» regresa a ella con sus filtros. */
-  readonly puedeVolver = ((globalThis.history?.state as { navigationId?: number } | null)?.navigationId ?? 1) > 1;
+  readonly puedeVolver =
+    ((globalThis.history?.state as { navigationId?: number } | null)?.navigationId ?? 1) > 1;
 
   readonly puedeConsultar = computed(() => DIA.test(this.dia()) && ORDEN.test(this.orden().trim()));
   readonly diferencia = computed(() => {
@@ -70,7 +75,9 @@ export class AsientoComponent implements OnInit {
       }
       if (!DIA.test(dia) || !ORDEN.test(orden)) {
         this.asiento.set(null);
-        this.errorMessage.set('La dirección no indica un asiento válido: elija la fecha y el número de asiento.');
+        this.errorMessage.set(
+          'La dirección no indica un asiento válido: elija la fecha y el número de asiento.',
+        );
         return;
       }
       this.cargar(dia, Number(orden));

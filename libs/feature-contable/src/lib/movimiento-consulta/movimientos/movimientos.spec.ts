@@ -4,7 +4,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { API_URL } from '@tesoreria/shared-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LineaMovimientoContable, MovimientosContablesResponse } from '../movimiento-consulta.service';
+import {
+  LineaMovimientoContable,
+  MovimientosContablesResponse,
+} from '../movimiento-consulta.service';
 import { MovimientosComponent, TAMANO_INICIAL } from './movimientos';
 
 const CONSULTA = 'http://localhost/api/movimientoConsulta/movimientos';
@@ -83,7 +86,10 @@ describe('MovimientosComponent', () => {
     http.expectNone(CONSULTA);
     c.consultar();
     const req = http.expectOne(CONSULTA);
-    expect(req.request.body).toEqual({ desde: '2025-03-01T00:00:00Z', hasta: '2025-03-31T00:00:00Z' });
+    expect(req.request.body).toEqual({
+      desde: '2025-03-01T00:00:00Z',
+      hasta: '2025-03-31T00:00:00Z',
+    });
     req.flush(respuesta(0));
     fixture.detectChanges();
     expect(texto('[data-testid="sin-movimientos"]')).toContain('No hay movimientos');
@@ -95,9 +101,21 @@ describe('MovimientosComponent', () => {
     expect(texto('[data-testid="resumen-lineas"]')).toBe('2');
     expect(texto('[data-testid="resumen-debe"]')).toBe('1.234.567,89');
     expect(texto('[data-testid="resumen-haber"]')).toBe('1.234.567,89');
-    const celdas = Array.from(qa('[data-testid="linea"]')[0].querySelectorAll('td')).map((td) => td.textContent?.trim());
+    const celdas = Array.from(qa('[data-testid="linea"]')[0].querySelectorAll('td')).map((td) =>
+      td.textContent?.trim(),
+    );
     expect(celdas).toEqual([
-      '03/03/2025', '1', '1', '11101010001', 'Caja Mendoza', 'Factura A', 'Proveedor SA', '30-12345678-9', 'Concepto 0', '100,00', '',
+      '03/03/2025',
+      '1',
+      '1',
+      '11101010001',
+      'Caja Mendoza',
+      'Factura A',
+      'Proveedor SA',
+      '30-12345678-9',
+      'Concepto 0',
+      '100,00',
+      '',
     ]);
     const enlace = qa('[data-testid="abrir-asiento"]')[0] as HTMLAnchorElement;
     expect(enlace.getAttribute('href')).toBe('/consultas/asiento/2025-03-03/1');
@@ -123,10 +141,17 @@ describe('MovimientosComponent', () => {
   // protects=el rechazo del core (409 DEMASIADOS_MOVIMIENTOS) muestra su message; fails_when=sale un texto genérico; no_claim=no prueba el tope real
   it('muestra el message del rechazo del core', () => {
     c.consultar();
-    http.expectOne(CONSULTA).flush(
-      { status: 409, error: 'Conflict', codigo: 'DEMASIADOS_MOVIMIENTOS', message: 'El rango tiene 120000 movimientos y el máximo es 100000: acorte el rango' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne(CONSULTA)
+      .flush(
+        {
+          status: 409,
+          error: 'Conflict',
+          codigo: 'DEMASIADOS_MOVIMIENTOS',
+          message: 'El rango tiene 120000 movimientos y el máximo es 100000: acorte el rango',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
     fixture.detectChanges();
     expect(texto('[data-testid="error"]')).toContain('120000 movimientos');
     expect(q('[data-testid="resumen"]')).toBeNull();

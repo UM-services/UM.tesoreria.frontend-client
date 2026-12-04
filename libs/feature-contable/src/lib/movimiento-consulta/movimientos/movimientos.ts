@@ -11,7 +11,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { fecha as formatearFecha, importe as formatearImporte, mensajeDeError } from '@tesoreria/shared-api';
+import {
+  fecha as formatearFecha,
+  importe as formatearImporte,
+  mensajeDeError,
+} from '@tesoreria/shared-api';
 import { StickyFooterDirective } from '@tesoreria/ui-layout';
 import { FiltroRangoComponent } from '../filtro-rango';
 import {
@@ -19,7 +23,14 @@ import {
   MovimientoConsultaService,
   MovimientosContablesResponse,
 } from '../movimiento-consulta.service';
-import { AVISO_DIAS, diasDelRango, mesActual, pedidoDelRango, problemaDelRango, rutaAsiento } from '../rango-consulta';
+import {
+  AVISO_DIAS,
+  diasDelRango,
+  mesActual,
+  pedidoDelRango,
+  problemaDelRango,
+  rutaAsiento,
+} from '../rango-consulta';
 
 export const TAMANOS_PAGINA = [100, 250, 500] as const;
 export const TAMANO_INICIAL = 100;
@@ -61,7 +72,9 @@ export class MovimientosComponent {
   });
 
   readonly cantidadLineas = computed(() => this.resultado()?.lineas.length ?? 0);
-  readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.cantidadLineas() / this.tamano())));
+  readonly totalPaginas = computed(() =>
+    Math.max(1, Math.ceil(this.cantidadLineas() / this.tamano())),
+  );
   readonly lineasPagina = computed<LineaMovimientoContable[]>(() => {
     const lineas = this.resultado()?.lineas ?? [];
     const inicio = this.pagina() * this.tamano();
@@ -94,7 +107,9 @@ export class MovimientosComponent {
           this.consultando.set(false);
         },
         error: (e: HttpErrorResponse) => {
-          this.errorMessage.set(mensajeDeError(e, 'No se pudieron consultar los movimientos contables.'));
+          this.errorMessage.set(
+            mensajeDeError(e, 'No se pudieron consultar los movimientos contables.'),
+          );
           this.consultando.set(false);
         },
       });

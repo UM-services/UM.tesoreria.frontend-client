@@ -17,8 +17,30 @@ function asiento(debe: number, haber: number): AsientoResponse {
     fechaContable: '2025-03-03T00:00:00Z',
     ordenContable: 5,
     lineas: [
-      { fechaContable: '2025-03-03T00:00:00Z', ordenContable: 5, item: 1, numeroCuenta: 11101010001, nombreCuenta: 'Caja Mendoza', comprobante: null, proveedor: null, concepto: 'Cobranza', debe, haber: null },
-      { fechaContable: '2025-03-03T00:00:00Z', ordenContable: 5, item: 2, numeroCuenta: 41101010001, nombreCuenta: 'Aranceles', comprobante: 'Recibo', proveedor: 'Proveedor SA', concepto: 'Cobranza', debe: null, haber },
+      {
+        fechaContable: '2025-03-03T00:00:00Z',
+        ordenContable: 5,
+        item: 1,
+        numeroCuenta: 11101010001,
+        nombreCuenta: 'Caja Mendoza',
+        comprobante: null,
+        proveedor: null,
+        concepto: 'Cobranza',
+        debe,
+        haber: null,
+      },
+      {
+        fechaContable: '2025-03-03T00:00:00Z',
+        ordenContable: 5,
+        item: 2,
+        numeroCuenta: 41101010001,
+        nombreCuenta: 'Aranceles',
+        comprobante: 'Recibo',
+        proveedor: 'Proveedor SA',
+        concepto: 'Cobranza',
+        debe: null,
+        haber,
+      },
     ],
     totalDebe: debe,
     totalHaber: haber,
@@ -89,10 +111,17 @@ describe('AsientoComponent', () => {
   // protects=el 404 ASIENTO_INEXISTENTE del core se muestra con su message; fails_when=sale un texto genérico o queda un asiento anterior; no_claim=no prueba otros códigos
   it('muestra el 404 del core', async () => {
     await harness.navigateByUrl('/consultas/asiento/2025-03-03/9999', AsientoComponent);
-    http.expectOne(`${CORE}/2025-03-03T00:00:00Z/9999`).flush(
-      { status: 404, error: 'Not Found', codigo: 'ASIENTO_INEXISTENTE', message: 'No hay líneas para el asiento 2025-03-03 / 9999' },
-      { status: 404, statusText: 'Not Found' },
-    );
+    http
+      .expectOne(`${CORE}/2025-03-03T00:00:00Z/9999`)
+      .flush(
+        {
+          status: 404,
+          error: 'Not Found',
+          codigo: 'ASIENTO_INEXISTENTE',
+          message: 'No hay líneas para el asiento 2025-03-03 / 9999',
+        },
+        { status: 404, statusText: 'Not Found' },
+      );
     harness.detectChanges();
     expect(texto('[data-testid="error"]')).toBe('No hay líneas para el asiento 2025-03-03 / 9999');
     expect(q('[data-testid="asiento"]')).toBeNull();

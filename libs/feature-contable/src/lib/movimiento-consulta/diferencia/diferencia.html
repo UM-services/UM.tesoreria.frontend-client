@@ -4,7 +4,8 @@
       <p class="um-eyebrow">Contabilidad / Consultas / Diferencia</p>
       <h1 class="um-page-title">Asientos no cuadrados</h1>
       <p class="um-page-desc">
-        Asientos de un rango de fechas cuyo debe no es igual al haber, con la diferencia de cada uno.
+        Asientos de un rango de fechas cuyo debe no es igual al haber, con la diferencia de cada
+        uno.
       </p>
     </div>
   </div>
@@ -26,7 +27,9 @@
     />
 
     @if (problemaFechas()) {
-      <p class="mt-3 text-sm text-red-700" role="alert" data-testid="problema-fechas">{{ problemaFechas() }}</p>
+      <p class="mt-3 text-sm text-red-700" role="alert" data-testid="problema-fechas">
+        {{ problemaFechas() }}
+      </p>
     }
 
     <div class="mt-4 flex flex-wrap gap-2">
@@ -71,13 +74,21 @@
           Asientos no cuadrados del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}
         </h2>
         <p class="mt-1 text-sm text-um-muted" data-testid="resumen-cantidad">
-          {{ cantidad() }} {{ cantidad() === 1 ? 'asiento' : 'asientos' }} con debe distinto del haber.
+          {{ cantidad() }} {{ cantidad() === 1 ? 'asiento' : 'asientos' }} con debe distinto del
+          haber.
         </p>
 
         <div class="mt-4 max-h-[70vh] overflow-auto">
           <table class="um-table w-full whitespace-nowrap" data-testid="tabla">
             <caption class="sr-only">
-              Asientos no cuadrados del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}
+              Asientos no cuadrados del
+              {{
+                fecha(r.desde)
+              }}
+              al
+              {{
+                fecha(r.hasta)
+              }}
             </caption>
             <thead>
               <tr>
@@ -126,7 +137,14 @@
                     <td colspan="7" class="bg-um-selected">
                       <table class="um-table w-full" data-testid="lineas">
                         <caption class="sr-only">
-                          Líneas del asiento {{ a.ordenContable }} del {{ fecha(a.fechaContable) }}
+                          Líneas del asiento
+                          {{
+                            a.ordenContable
+                          }}
+                          del
+                          {{
+                            fecha(a.fechaContable)
+                          }}
                         </caption>
                         <thead>
                           <tr>

@@ -9,14 +9,25 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { fecha as formatearFecha, importe as formatearImporte, mensajeDeError } from '@tesoreria/shared-api';
+import {
+  fecha as formatearFecha,
+  importe as formatearImporte,
+  mensajeDeError,
+} from '@tesoreria/shared-api';
 import { FiltroRangoComponent } from '../filtro-rango';
 import {
   AsientoNoCuadrado,
   AsientosNoCuadradosResponse,
   MovimientoConsultaService,
 } from '../movimiento-consulta.service';
-import { AVISO_DIAS, diasDelRango, mesActual, pedidoDelRango, problemaDelRango, rutaAsiento } from '../rango-consulta';
+import {
+  AVISO_DIAS,
+  diasDelRango,
+  mesActual,
+  pedidoDelRango,
+  problemaDelRango,
+  rutaAsiento,
+} from '../rango-consulta';
 
 /**
  * Diferencia: asientos de un rango cuyo debe no es igual al haber, con sus totales y la diferencia
@@ -72,7 +83,9 @@ export class DiferenciaComponent {
           this.consultando.set(false);
         },
         error: (e: HttpErrorResponse) => {
-          this.errorMessage.set(mensajeDeError(e, 'No se pudieron consultar los asientos no cuadrados.'));
+          this.errorMessage.set(
+            mensajeDeError(e, 'No se pudieron consultar los asientos no cuadrados.'),
+          );
           this.consultando.set(false);
         },
       });
