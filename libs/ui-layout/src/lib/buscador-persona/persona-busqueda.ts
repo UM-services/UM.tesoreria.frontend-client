@@ -4,8 +4,12 @@
 
 /**
  * Fila del buscador. Proyección (lista blanca) de `PersonaKey`: la respuesta cruda del
- * core trae además `cuit`, `cbu`, `password` y el campo `search`, que no deben llegar
- * al estado ni a la UI.
+ * core trae además `cbu`, `password` y el campo `search`, que no deben llegar al estado
+ * ni a la UI. `cuit` sí se proyecta porque varias pantallas lo muestran (p. ej. la ficha
+ * de la persona en Contratados).
+ *
+ * Ojo con la nomenclatura de tesorería: `personaId` es el número de documento y
+ * `documentoId` es el tipo (DNI, LC…).
  */
 export interface PersonaBusqueda {
   uniqueId: number;
@@ -13,6 +17,7 @@ export interface PersonaBusqueda {
   documentoId: number;
   apellido: string;
   nombre: string;
+  cuit: string;
 }
 
 /** "apellido, nombre" → términos de búsqueda (sin comas, mínimo 2 letras, máximo 4). */
@@ -89,6 +94,7 @@ function proyectarPersona(fila: Record<string, unknown>): PersonaBusqueda | null
     documentoId,
     apellido: String(fila['apellido'] ?? ''),
     nombre: String(fila['nombre'] ?? ''),
+    cuit: String(fila['cuit'] ?? ''),
   };
 }
 

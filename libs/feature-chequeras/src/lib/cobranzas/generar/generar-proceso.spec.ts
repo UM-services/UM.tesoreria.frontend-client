@@ -139,6 +139,7 @@ describe('GenerarProcesoComponent', () => {
       documentoId: 1,
       apellido: 'Pérez',
       nombre: 'Juan',
+      cuit: '20457193651',
     });
 
     fixture.componentInstance.previsualizar();

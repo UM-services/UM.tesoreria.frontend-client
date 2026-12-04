@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.68.0] - 2026-12-03
+
+### Added
+
+- feat(contratados): **Facturación** identifica a la persona por **documento** y **CUIT** en lugar del legajo, suma la búsqueda exacta por documento (`<ui-persona-exacta>`) junto al buscador por apellido y nombre, y lista los contratos apilados con selección por radio, estado derivado de las fechas (**Vigente**, **Finalizado** o **Próximo**), cargo, facultad, sede y meses ([facturas.ts], [facturas.html]).
+- feat(ui-layout): `PersonaBusqueda` proyecta **`cuit`** además de `uniqueId`, `personaId`, `documentoId`, `apellido` y `nombre`; el buscador de persona y `ui-persona-exacta` lo entregan a las pantallas que muestran la ficha de la persona ([persona-busqueda.ts]).
+
+### Changed
+
+- feat(contratados): los catálogos de **cursos** y **tipos de cargo** pasan a consultarse contra tesorería-core (`GET /contratado/catalogo/curso/{facultadId}/{geograficaId}`, `POST /contratado/catalogo/curso/{facultadId}/{geograficaId}/buscar` y `GET /contratado/catalogo/cargotipo`) en lugar de haberes-core; la app contratados ya no provee `HABERES_API_URL` y `CursoService` no depende de un servicio ajeno ([curso.service.ts], [api.tokens.ts], [app.config.ts]).
+- fix(contratados): si falla la carga de los catálogos de cursos o cargos, **Contratos** muestra un aviso propio y deshabilita **Agregar curso**, sin bloquear el resto de la pantalla ni perder el formulario ([contratos.ts], [contratos.html]).
+- fix(contratados): la ficha de persona del alta de contratos muestra **Documento** y **CUIT** (con «Sin datos» cuando falta) en lugar de rotular el número como legajo ([contratos.html]).
+- fix(shared-api): `errorInterceptor` sólo cierra la sesión o reporta acceso denegado cuando la respuesta 401/403 proviene de una API de Tesorería; un error de un servicio ajeno (por ejemplo haberes) queda para la pantalla que hizo la llamada ([error.interceptor.ts]).
+
+### Tests
+
+- test(contratados): `facturas.spec.ts` verifica la búsqueda exacta por documento, la ficha con documento y CUIT sin legajo, y la lista apilada de contratos con estado, facultad y sede; `contratos.spec.ts` cubre los catálogos desde tesorería-core y el aviso que deshabilita **Agregar curso**; `curso.service.spec.ts` fija los endpoints de `/contratado/catalogo`.
+- test(shared-api): `error.interceptor.spec.ts` verifica que un 401 y un 403 de un servicio ajeno no cierran la sesión ni se reportan como permiso de Tesorería.
+- test(ui-layout): los specs de `buscador-persona`, `persona-busqueda` y `persona-exacta` incluyen `cuit` en las personas proyectadas.
+
+### Requisitos
+
+- Core con `GET /contratado/catalogo/curso/{facultadId}/{geograficaId}`, `POST /contratado/catalogo/curso/{facultadId}/{geograficaId}/buscar` y `GET /contratado/catalogo/cargotipo`. La app contratados deja de proveer el token `HABERES_API_URL`, que permanece en `@tesoreria/shared-api` sin uso desde esta app. Sin permisos nuevos.
+
 ## [0.67.0] - 2026-12-03
 
 ### Added

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AccesoDenegadoService } from './acceso-denegado.service';
 import { AuthService } from './auth.service';
+import { API_URL } from './tokens';
 
 /** No se reporta como "acceso denegado" lo que forma parte del flujo de sesión. */
 const RUTAS_EXCLUIDAS = ['/auth/login', '/permisoEfectivo/'];
@@ -11,6 +12,25 @@ const RUTAS_EXCLUIDAS = ['/auth/login', '/permisoEfectivo/'];
 function esRutaExcluida(url: string): boolean {
   const limpia = url.split('?')[0].replace(/\/+$/, '');
   return RUTAS_EXCLUIDAS.some(ruta => limpia.includes(ruta));
+}
+
+/**
+ * Una respuesta sólo puede cerrar la sesión de Tesorería si vino de una API de Tesorería.
+ * Un 401/403 de un servicio ajeno (p. ej. Haberes) no dice nada de la sesión local: lo
+ * resuelve la pantalla que hizo la llamada.
+ */
+function esApiDeTesoreria(url: string, apiUrl: string): boolean {
+  try {
+    const peticion = new URL(url, 'http://tesoreria.local');
+    if (peticion.pathname.startsWith('/api/tesoreria/')) {
+      return true;
+    }
+    const api = new URL(apiUrl, 'http://tesoreria.local');
+    const base = api.pathname.replace(/\/auth\/?$/, '');
+    return base !== '' && peticion.origin === api.origin && peticion.pathname.startsWith(base);
+  } catch {
+    return false;
+  }
 }
 
 function mensajeDelCuerpo(error: HttpErrorResponse, fallback: string): string {
@@ -51,12 +71,14 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
   const accesoDenegado = inject(AccesoDenegadoService);
+  const apiUrl = inject(API_URL);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
       const enLogin = req.url.split('?')[0].replace(/\/+$/, '').endsWith('/auth/login');
+      const deTesoreria = esApiDeTesoreria(req.url, apiUrl);
 
-      if (error.status === 401 && !enLogin) {
+      if (error.status === 401 && !enLogin && deTesoreria) {
         const returnUrl = router.url;
         authService.logout();
         if (!returnUrl.startsWith('/login')) {
@@ -67,7 +89,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         }
       }
 
-      if (error.status === 403 && !enLogin && !esRutaExcluida(req.url)) {
+      if (error.status === 403 && !enLogin && deTesoreria && !esRutaExcluida(req.url)) {
         const mensaje = mensajeDelCuerpo(
           error,
           'No tenés autorización para realizar esta acción.',

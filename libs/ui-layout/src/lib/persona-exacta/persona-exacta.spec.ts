@@ -87,6 +87,7 @@ describe('PersonaExactaComponent', () => {
         documentoId: 1,
         apellido: 'AMICI PEREZ DELLEPIANE',
         nombre: 'Bruno William',
+        cuit: '20-35512369-4',
       },
     ]);
     expect(entrada(fixture).value).toBe('35512369');
@@ -183,6 +184,7 @@ describe('PersonaExactaComponent', () => {
         documentoId: 1,
         apellido: 'PEREZ',
         nombre: 'Bruno William',
+        cuit: '20-35512369-4',
       },
     ]);
     expect(entrada(fixture).value).toBe('30123456');
@@ -196,6 +198,7 @@ describe('PersonaExactaComponent', () => {
       documentoId: 1,
       apellido: 'González',
       nombre: 'Manuel',
+      cuit: '20490247301',
     });
     fixture.detectChanges();
 
