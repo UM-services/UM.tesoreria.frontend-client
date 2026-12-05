@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { API_URL } from '@tesoreria/shared-api';
 import { InputFechaComponent } from '@tesoreria/ui-layout';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -472,5 +473,47 @@ describe('LibroDiarioComponent', () => {
     expect(q('input[type="number"]')).toBeNull();
     const nativos = qa('input[type="date"]').filter((i) => !i.closest('ui-input-fecha'));
     expect(nativos.length).toBe(0);
+  });
+});
+
+describe('LibroDiarioComponent: rango en la dirección', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'consultas/libro-diario', component: LibroDiarioComponent }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: 'http://localhost/api' },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => http.verify());
+
+  // protects=«Volver» desde un asiento recupera la consulta del Libro Diario: el rango queda en la dirección y se vuelve a pedir al abrir; fails_when=al volver queda el mes actual sin resultados; no_claim=no prueba el historial real del navegador
+  it('consulta el rango de la dirección al abrir y lo deja en la dirección al consultar', async () => {
+    const c = await harness.navigateByUrl('/consultas/libro-diario?desde=2025-03-03&hasta=2025-03-09', LibroDiarioComponent);
+    const req = http.expectOne(CONSULTA);
+    expect(req.request.body).toEqual({ desde: '2025-03-03T00:00:00Z', hasta: '2025-03-09T00:00:00Z' });
+    req.flush(respuesta([]));
+    http.expectOne(EJERCICIOS).flush([]);
+    c.desde.set('2025-03-10');
+    c.hasta.set('2025-03-12');
+    c.consultar();
+    http.expectOne(CONSULTA).flush(respuesta([]));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/consultas/libro-diario?desde=2025-03-10&hasta=2025-03-12');
+  });
+
+  // protects=una dirección sin rango o mal formada no consulta sola; fails_when=se pide al core al abrir; no_claim=none beyond protects
+  it('sin rango válido en la dirección no consulta', async () => {
+    await harness.navigateByUrl('/consultas/libro-diario?desde=2025-3-3&hasta=2025-03-09', LibroDiarioComponent);
+    http.expectOne(EJERCICIOS).flush([]);
+    http.expectNone(CONSULTA);
   });
 });

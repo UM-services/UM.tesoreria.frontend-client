@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '@tesoreria/shared-api';
 import { InputFechaComponent, StickyFooterDirective } from '@tesoreria/ui-layout';
 import { Ejercicio, EjerciciosService } from '../../ejercicios/ejercicios.service';
@@ -76,6 +76,8 @@ export class LibroDiarioComponent implements OnInit {
   private readonly servicio = inject(LibroDiarioService);
   private readonly ejerciciosService = inject(EjerciciosService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly contenedor = viewChild<ElementRef<HTMLElement>>('contenedor');
 
   readonly tamanosPagina = TAMANOS_PAGINA;
@@ -160,7 +162,16 @@ export class LibroDiarioComponent implements OnInit {
     return (centavos(asiento.totalDebe) - centavos(asiento.totalHaber)) / 100;
   }
 
+  /** Un rango en la dirección (`?desde=…&hasta=…`) se consulta al abrir: «Volver» desde un asiento recupera la consulta. */
   ngOnInit(): void {
+    const q = this.route.snapshot.queryParamMap;
+    const desde = q.get('desde') ?? '';
+    const hasta = q.get('hasta') ?? '';
+    if (FECHA_ISO.test(desde) && FECHA_ISO.test(hasta)) {
+      this.desde.set(desde);
+      this.hasta.set(hasta);
+      this.consultar();
+    }
     this.ejerciciosService
       .ejercicios()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -188,6 +199,11 @@ export class LibroDiarioComponent implements OnInit {
     this.resultado.set(null); // suelta la respuesta anterior antes de pedir otra
     this.pagina.set(0);
     this.rangoPedido.set({ desde: this.desde(), hasta: this.hasta() });
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { desde: this.desde(), hasta: this.hasta() },
+      replaceUrl: true,
+    });
     this.consultando.set(true);
     this.servicio
       .consultar(pedido)
