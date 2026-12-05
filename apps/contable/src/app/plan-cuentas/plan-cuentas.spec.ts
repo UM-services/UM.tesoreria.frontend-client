@@ -481,6 +481,50 @@ describe('PlanCuentasComponent', () => {
       expect(componente.nombre()).toBe('Caja nueva');
     });
 
+    // protects=una recarga vieja (de un grabado que terminó durante el recálculo) no pisa el plan recalculado; fails_when=vuelve la lista con el nombre anterior; no_claim=no prueba la red real
+    it('ignora la respuesta de una recarga anterior', () => {
+      componente.seleccionar(CAJA_MZA);
+      componente.nombre.set('Caja\r\nMendoza');
+      componente.grabar();
+      http.expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`).flush({ ...CAJA_MZA, nombre: 'Caja\r\nMendoza' });
+      const recargaDelGrabado = http.expectOne(`${BASE}/`);
+      componente.confirmarRecalculo();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 1 });
+      const recargaDelRecalculo = http.expectOne(`${BASE}/`);
+      recargaDelRecalculo.flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
+      recargaDelGrabado.flush([PASIVO, { ...CAJA_MZA, nombre: 'Caja\r\nMendoza' }, ACTIVO, CAJA]);
+      fixture.detectChanges();
+      expect(componente.cuentas().find((c) => c.numeroCuenta === CAJA_MZA.numeroCuenta)?.nombre).toBe('CajaMendoza');
+      expect(componente.nombre()).toBe('CajaMendoza');
+    });
+
+    // protects=si mientras recarga el plan se empieza a escribir otra cuenta, la recarga no la pisa; fails_when=se reabre la cuenta anterior sobre lo escrito; no_claim=no prueba el teclado
+    it('no pisa una cuenta que se empezó a escribir durante la recarga', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 0 });
+      componente.alCambiarNumero('11010000099');
+      componente.nombre.set('Caja nueva');
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(componente.numero()).toBe('11010000099');
+      expect(componente.nombre()).toBe('Caja nueva');
+    });
+
+    // protects=no se puede recalcular mientras se graba una cuenta; fails_when=el botón queda habilitado y los dos pedidos se cruzan; no_claim=no prueba el core
+    it('deshabilita Recalcular mientras se graba', () => {
+      componente.seleccionar(CAJA_MZA);
+      componente.grabar();
+      fixture.detectChanges();
+      expect(botonRecalcular()?.disabled).toBe(true);
+      http.expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`).flush(CAJA_MZA);
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(botonRecalcular()?.disabled).toBe(false);
+    });
+
     // protects=la confirmación recibe el foco al abrirse y lo devuelve al botón al cancelar; fails_when=el foco queda en body y el lector no anuncia el diálogo; no_claim=no prueba lectores de pantalla reales
     it('mueve el foco a la confirmación y lo devuelve al cancelar', async () => {
       botonRecalcular()?.click();

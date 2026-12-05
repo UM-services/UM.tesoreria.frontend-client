@@ -166,7 +166,7 @@
           type="button"
           class="um-btn-secondary"
           data-testid="recalcular-grados"
-          [disabled]="recalculando() || cargando() || confirmandoRecalculo()"
+          [disabled]="recalculando() || cargando() || guardando() || confirmandoRecalculo()"
           (click)="pedirRecalculo()"
         >
           Recalcular grados

@@ -68,6 +68,7 @@ export class PlanCuentasComponent implements OnInit {
   readonly confirmandoRecalculo = signal(false);
   readonly recalculando = signal(false);
   readonly permisoRecalcular = PERMISO_RECALCULAR_GRADOS;
+  private ultimaCarga = 0;
 
   /** '' = todas, SIN_SEDE = sin sede, o el id de la sede. */
   readonly filtroSede = signal('');
@@ -228,7 +229,7 @@ export class PlanCuentasComponent implements OnInit {
             this.sedeId.set('');
           }
           this.cuentas.set([]);
-          this.recargar(abierta);
+          this.recargar(abierta, true);
           this.devolverFoco();
         },
         error: (err: unknown) => {
@@ -359,19 +360,31 @@ export class PlanCuentasComponent implements OnInit {
   }
 
   /** Vuelve a leer el plan; el core pudo cambiar integradoras de las cuentas superiores. */
-  private recargar(seleccionar?: number): void {
+  /**
+   * Pide el plan completo. Solo aplica la respuesta del último pedido: una recarga vieja (por
+   * ejemplo, la de un grabado que terminó durante un recálculo) no pisa el plan más nuevo.
+   * Con `siFormularioVacio` reabre la cuenta solo si nadie empezó a escribir otra mientras tanto.
+   */
+  private recargar(seleccionar?: number, siFormularioVacio = false): void {
+    const carga = ++this.ultimaCarga;
     this.cargando.set(true);
     this.service.cuentas().subscribe({
       next: (cuentas) => {
+        if (carga !== this.ultimaCarga) {
+          return;
+        }
         const ordenadas = [...(cuentas ?? [])].sort((a, b) => a.numeroCuenta - b.numeroCuenta);
         this.cuentas.set(ordenadas);
         this.cargando.set(false);
         const cuenta = seleccionar ? ordenadas.find((c) => c.numeroCuenta === seleccionar) : null;
-        if (cuenta) {
+        if (cuenta && (!siFormularioVacio || this.numero() === '')) {
           this.seleccionar(cuenta);
         }
       },
       error: () => {
+        if (carga !== this.ultimaCarga) {
+          return;
+        }
         this.cargando.set(false);
         this.errorMessage.set('No se pudo cargar el plan de cuentas.');
       },
