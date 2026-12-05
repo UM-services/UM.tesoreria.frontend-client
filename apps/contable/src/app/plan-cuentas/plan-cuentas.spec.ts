@@ -642,6 +642,26 @@ describe('PlanCuentasComponent', () => {
       expect(componente.nombre()).toBe('Otro nombre');
     });
 
+    // protects=si la carga del plan falla hay un «Reintentar carga» que lo vuelve a pedir y habilita Grabar al llegar; fails_when=queda bloqueado hasta recargar la página; no_claim=no prueba la red real
+    it('ofrece reintentar la carga del plan', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      http.expectOne(`${BASE}/`).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      fixture.detectChanges();
+      const reintentar = fixture.nativeElement.querySelector('[data-testid="reintentar-carga"]') as HTMLButtonElement;
+      expect(reintentar).not.toBeNull();
+      reintentar.click();
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid="reintentar-carga"]')).toBeNull();
+      componente.alCambiarNumero(String(CAJA_MZA.numeroCuenta));
+      componente.nombre.set('Caja Mendoza');
+      expect(componente.puedeGrabar()).toBe(true);
+    });
+
     // protects=si el plan no se pudo recargar después de un error ambiguo no se puede grabar: sin plan una cuenta existente parecería nueva y se mandaría un alta; fails_when=Grabar queda habilitado con el plan vacío; no_claim=no prueba el core
     it('no deja grabar si el plan no se pudo recargar', () => {
       componente.seleccionar(CAJA_MZA);

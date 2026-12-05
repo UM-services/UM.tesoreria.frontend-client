@@ -15,6 +15,22 @@
     </div>
   }
 
+  @if (!planCargado() && !cargando()) {
+    <div class="um-alert um-alert-warn" role="alert" data-testid="plan-sin-cargar">
+      <p class="text-sm text-amber-800">
+        El plan de cuentas no está cargado: no se puede grabar hasta que se cargue.
+      </p>
+      <button
+        type="button"
+        class="um-btn-secondary mt-2"
+        data-testid="reintentar-carga"
+        (click)="reintentarCarga()"
+      >
+        Reintentar carga
+      </button>
+    </div>
+  }
+
   @if (successMessage()) {
     <div class="um-alert um-alert-success" role="status">
       <p class="text-sm text-green-700">{{ successMessage() }}</p>
@@ -276,7 +292,7 @@
               </td>
             </tr>
           } @empty {
-            @if (!cargando()) {
+            @if (!cargando() && planCargado()) {
               <tr>
                 <td colspan="5" class="py-8 text-center text-sm text-um-muted">
                   No hay cuentas para el filtro elegido.

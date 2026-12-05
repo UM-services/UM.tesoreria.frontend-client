@@ -292,6 +292,12 @@ export class PlanCuentasComponent implements OnInit {
     });
   }
 
+  /** Vuelve a pedir el plan cuando su carga falló; mientras no llega no se puede grabar. */
+  reintentarCarga(): void {
+    this.errorMessage.set('');
+    this.recargar();
+  }
+
   limpiar(): void {
     if (this.edicionBloqueada()) return;
     this.numero.set('');
@@ -441,6 +447,7 @@ export class PlanCuentasComponent implements OnInit {
           return;
         }
         this.cargando.set(false);
+        this.planCargado.set(false);
         this.focoTrasCargar();
         const actual = this.errorMessage();
         this.errorMessage.set(
