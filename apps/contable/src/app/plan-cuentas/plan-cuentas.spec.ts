@@ -57,7 +57,10 @@ describe('PlanCuentasComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_URL, useValue: 'http://localhost/api' },
-        { provide: PermisosService, useValue: { hasPermiso: (clave: string) => permisos().has(clave) } },
+        {
+          provide: PermisosService,
+          useValue: { hasPermiso: (clave: string) => permisos().has(clave) },
+        },
       ],
     }).compileComponents();
 
@@ -282,8 +285,9 @@ describe('PlanCuentasComponent', () => {
     const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
     const boton = () =>
-      Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-        .find((b) => /Exportar a Excel|Generando/.test(b.textContent ?? ''));
+      Array.from(
+        fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+      ).find((b) => /Exportar a Excel|Generando/.test(b.textContent ?? ''));
     let clicks: HTMLAnchorElement[];
 
     beforeEach(() => {
@@ -341,7 +345,9 @@ describe('PlanCuentasComponent', () => {
     // protects=si report falla se avisa, no se descarga nada y se puede reintentar; fails_when=no hay aviso, el botón queda trabado o el reintento no vuelve a pedir; no_claim=no define el texto de error del servidor
     it('si falla muestra el aviso y permite reintentar', () => {
       boton()?.click();
-      http.expectOne(EXCEL_URL).flush(new Blob(['error']), { status: 500, statusText: 'Server Error' });
+      http
+        .expectOne(EXCEL_URL)
+        .flush(new Blob(['error']), { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
       expect(componente.errorMessage()).toBe('No se pudo generar el Excel del plan de cuentas.');
@@ -376,11 +382,17 @@ describe('PlanCuentasComponent', () => {
   describe('recalcular grados', () => {
     const RECALCULO = `${BASE}/recalcularGrados`;
     const botonRecalcular = () =>
-      fixture.nativeElement.querySelector('[data-testid="recalcular-grados"]') as HTMLButtonElement | null;
+      fixture.nativeElement.querySelector(
+        '[data-testid="recalcular-grados"]',
+      ) as HTMLButtonElement | null;
     const confirmacion = () =>
-      fixture.nativeElement.querySelector('[data-testid="confirmar-recalculo"]') as HTMLElement | null;
+      fixture.nativeElement.querySelector(
+        '[data-testid="confirmar-recalculo"]',
+      ) as HTMLElement | null;
     const confirmar = () =>
-      fixture.nativeElement.querySelector('[data-testid="confirmar-recalculo-si"]') as HTMLButtonElement;
+      fixture.nativeElement.querySelector(
+        '[data-testid="confirmar-recalculo-si"]',
+      ) as HTMLButtonElement;
 
     // protects=la acción que escribe solo aparece con contable.recalcular_grados; fails_when=se muestra sin el permiso o no aparece con él; no_claim=el backend también lo exige
     it('solo se ve con el permiso contable.recalcular_grados', () => {
@@ -486,7 +498,9 @@ describe('PlanCuentasComponent', () => {
       componente.seleccionar(CAJA_MZA);
       componente.nombre.set('Caja\r\nMendoza');
       componente.grabar();
-      http.expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`).flush({ ...CAJA_MZA, nombre: 'Caja\r\nMendoza' });
+      http
+        .expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`)
+        .flush({ ...CAJA_MZA, nombre: 'Caja\r\nMendoza' });
       const recargaDelGrabado = http.expectOne(`${BASE}/`);
       componente.confirmarRecalculo();
       http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 1 });
@@ -494,7 +508,9 @@ describe('PlanCuentasComponent', () => {
       recargaDelRecalculo.flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
       recargaDelGrabado.flush([PASIVO, { ...CAJA_MZA, nombre: 'Caja\r\nMendoza' }, ACTIVO, CAJA]);
       fixture.detectChanges();
-      expect(componente.cuentas().find((c) => c.numeroCuenta === CAJA_MZA.numeroCuenta)?.nombre).toBe('CajaMendoza');
+      expect(
+        componente.cuentas().find((c) => c.numeroCuenta === CAJA_MZA.numeroCuenta)?.nombre,
+      ).toBe('CajaMendoza');
       expect(componente.nombre()).toBe('CajaMendoza');
     });
 
@@ -592,17 +608,68 @@ describe('PlanCuentasComponent', () => {
       botonRecalcular()?.click();
       fixture.detectChanges();
       confirmar().click();
-      http.expectOne(RECALCULO).flush(
-        { status: 409, error: 'Conflict', message: 'Conflicto concurrente al recalcular los grados del plan de cuentas' },
-        { status: 409, statusText: 'Conflict' },
-      );
+      http
+        .expectOne(RECALCULO)
+        .flush(
+          {
+            status: 409,
+            error: 'Conflict',
+            message: 'Conflicto concurrente al recalcular los grados del plan de cuentas',
+          },
+          { status: 409, statusText: 'Conflict' },
+        );
       fixture.detectChanges();
       expect(componente.errorMessage()).toBe(
         'No se pudo recalcular los grados: Conflicto concurrente al recalcular los grados del plan de cuentas',
       );
       expect(confirmacion()).toBeNull();
       expect(componente.recalculando()).toBe(false);
-      http.expectOne(`${BASE}/`).flush(PLAN);
+    });
+
+    // protects=un rechazo 4xx del core (no grabó nada) no descarta la cuenta abierta ni recarga el plan; fails_when=se pierden las ediciones sin grabar por un 403/409; no_claim=no prueba el core
+    it('ante un rechazo 4xx conserva la cuenta abierta', () => {
+      componente.seleccionar(CAJA_MZA);
+      componente.nombre.set('Otro nombre');
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http
+        .expectOne(RECALCULO)
+        .flush({ message: 'Sin permiso' }, { status: 403, statusText: 'Forbidden' });
+      fixture.detectChanges();
+      http.expectNone(`${BASE}/`);
+      expect(componente.numero()).toBe(String(CAJA_MZA.numeroCuenta));
+      expect(componente.nombre()).toBe('Otro nombre');
+    });
+
+    // protects=si el plan no se pudo recargar después de un error ambiguo no se puede grabar: sin plan una cuenta existente parecería nueva y se mandaría un alta; fails_when=Grabar queda habilitado con el plan vacío; no_claim=no prueba el core
+    it('no deja grabar si el plan no se pudo recargar', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      http.expectOne(`${BASE}/`).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      fixture.detectChanges();
+      componente.alCambiarNumero(String(CAJA_MZA.numeroCuenta));
+      componente.nombre.set('Caja Mendoza');
+      expect(componente.puedeGrabar()).toBe(false);
+      expect(componente.errorMessage()).toContain('No se pudo recalcular los grados');
+      expect(componente.errorMessage()).toContain('No se pudo cargar el plan de cuentas');
+    });
+
+    // protects=mientras un cambio de visibilidad está en curso no se puede recalcular ni editar; fails_when=el PUT de visibilidad y el POST de recálculo corren en paralelo; no_claim=no prueba el orden en el core
+    it('bloquea la edición mientras se cambia la visibilidad', () => {
+      const casilla = document.createElement('input');
+      casilla.type = 'checkbox';
+      componente.alternarVisible(CAJA_MZA, { target: casilla } as unknown as Event);
+      fixture.detectChanges();
+      expect(componente.edicionBloqueada()).toBe(true);
+      expect(botonRecalcular()?.disabled).toBe(true);
+      http.expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`).flush({ ...CAJA_MZA, visible: 0 });
+      fixture.detectChanges();
+      expect(componente.edicionBloqueada()).toBe(false);
+      expect(botonRecalcular()?.disabled).toBe(false);
     });
 
     // protects=si el recálculo falla (o se pierde la respuesta) igual se descarta la cuenta abierta y se recarga el plan; fails_when=«Regrabar» reenvía el nombre anterior aunque el core ya lo limpió; no_claim=no prueba un corte de red real
@@ -617,7 +684,9 @@ describe('PlanCuentasComponent', () => {
       expect(componente.numero()).toBe('');
       expect(componente.nombre()).toBe('');
       expect(componente.puedeGrabar()).toBe(false);
-      http.expectOne(`${BASE}/`).flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
+      http
+        .expectOne(`${BASE}/`)
+        .flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
       fixture.detectChanges();
       expect(componente.nombre()).toBe('CajaMendoza');
     });

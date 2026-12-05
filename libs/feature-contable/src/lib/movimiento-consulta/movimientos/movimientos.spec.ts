@@ -96,6 +96,33 @@ describe('MovimientosComponent', () => {
     expect(texto('[data-testid="sin-movimientos"]')).toContain('No hay movimientos');
   });
 
+  // protects=un rango invertido o de más de 400 días no se pide al core; fails_when=sale el POST y el core responde 409; no_claim=no prueba el aviso en pantalla
+  it('no consulta con un rango inválido', () => {
+    c.desde.set('2025-03-10');
+    c.hasta.set('2025-03-01');
+    c.consultar();
+    c.desde.set('2024-01-01');
+    c.hasta.set('2025-03-01');
+    c.consultar();
+    http.expectNone(CONSULTA);
+  });
+
+  // protects=el aviso de espera aparece solo con más de 31 días; fails_when=falta el aviso en un rango largo o aparece en uno corto; no_claim=no prueba el tiempo real del core
+  it('avisa que el rango largo puede demorar', () => {
+    c.desde.set('2025-03-01');
+    c.hasta.set('2025-04-01');
+    c.consultar();
+    fixture.detectChanges();
+    expect(q('[data-testid="aviso-espera"]')).not.toBeNull();
+    http.expectOne(CONSULTA).flush(respuesta(0));
+    fixture.detectChanges();
+    c.hasta.set('2025-03-31');
+    c.consultar();
+    fixture.detectChanges();
+    expect(q('[data-testid="aviso-espera"]')).toBeNull();
+    http.expectOne(CONSULTA).flush(respuesta(0));
+  });
+
   // protects=cada línea muestra comprobante, proveedor y CUIT, y los totales son los del core; fails_when=falta una columna o se recalculan los totales; no_claim=no prueba el estilo
   it('muestra las columnas de la línea y los totales del core', () => {
     consultarCon(respuesta(2));

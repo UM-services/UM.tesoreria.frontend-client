@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Cuenta, CuentaCambios, PlanCuentasService, Sede } from '@tesoreria/shared-api';
 import { PermisoDirective } from '@tesoreria/ui-layout';
@@ -67,7 +68,12 @@ export class PlanCuentasComponent implements OnInit {
   readonly exportando = signal(false);
   readonly confirmandoRecalculo = signal(false);
   readonly recalculando = signal(false);
-  readonly edicionBloqueada = computed(() => this.recalculando() || this.cargando());
+  /** Falso desde que se descarta el plan hasta que llega el nuevo: sin plan no se sabe si una cuenta existe. */
+  readonly planCargado = signal(false);
+  private readonly visibilidadesPendientes = signal(0);
+  readonly edicionBloqueada = computed(
+    () => this.recalculando() || this.cargando() || this.visibilidadesPendientes() > 0,
+  );
   readonly permisoRecalcular = PERMISO_RECALCULAR_GRADOS;
   private ultimaCarga = 0;
   /** Tras recalcular, el botón queda deshabilitado mientras recarga: el foco vuelve cuando termina. */
@@ -98,6 +104,7 @@ export class PlanCuentasComponent implements OnInit {
       this.formatoValido() &&
       this.nombre().trim() !== '' &&
       !this.guardando() &&
+      this.planCargado() &&
       !this.edicionBloqueada(),
   );
 
@@ -209,7 +216,7 @@ export class PlanCuentasComponent implements OnInit {
    * desharía la limpieza.
    */
   confirmarRecalculo(): void {
-    if (this.recalculando() || this.guardando()) {
+    if (this.recalculando() || this.guardando() || this.visibilidadesPendientes() > 0) {
       return;
     }
     this.recalculando.set(true);
@@ -229,9 +236,16 @@ export class PlanCuentasComponent implements OnInit {
           this.recalculando.set(false);
           this.confirmandoRecalculo.set(false);
           this.errorMessage.set(this.mensaje(err, 'recalcular los grados'));
-          // Un error no prueba que el core no haya grabado (p. ej. respuesta perdida por un corte):
-          // se descarta igual el plan en pantalla para que «Regrabar» no reenvíe el nombre anterior.
-          this.descartarPlanYRecargar();
+          // Un rechazo 4xx garantiza que el core no grabó. Cualquier otro error (corte de red,
+          // timeout, 5xx) no prueba que no haya grabado: se descarta el plan en pantalla para que
+          // «Regrabar» no reenvíe el nombre anterior.
+          const rechazado =
+            err instanceof HttpErrorResponse && err.status >= 400 && err.status < 500;
+          if (rechazado) {
+            this.devolverFoco();
+          } else {
+            this.descartarPlanYRecargar();
+          }
         },
       });
   }
@@ -249,6 +263,7 @@ export class PlanCuentasComponent implements OnInit {
       this.sedeId.set('');
     }
     this.cuentas.set([]);
+    this.planCargado.set(false);
     this.focoAlCargar = true;
     this.recargar(abierta, true);
   }
@@ -356,20 +371,24 @@ export class PlanCuentasComponent implements OnInit {
       return;
     }
     this.limpiarMensajes();
-    this.service.editar(cuenta.numeroCuenta, { visible: cuenta.visible === 1 ? 0 : 1 }).subscribe({
-      next: (guardada) =>
-        this.cuentas.update((lista) =>
-          lista.map((otra) =>
-            otra.numeroCuenta === cuenta.numeroCuenta
-              ? { ...otra, visible: guardada.visible }
-              : otra,
+    this.visibilidadesPendientes.update((n) => n + 1);
+    this.service
+      .editar(cuenta.numeroCuenta, { visible: cuenta.visible === 1 ? 0 : 1 })
+      .pipe(finalize(() => this.visibilidadesPendientes.update((n) => n - 1)))
+      .subscribe({
+        next: (guardada) =>
+          this.cuentas.update((lista) =>
+            lista.map((otra) =>
+              otra.numeroCuenta === cuenta.numeroCuenta
+                ? { ...otra, visible: guardada.visible }
+                : otra,
+            ),
           ),
-        ),
-      error: (err: unknown) => {
-        casilla.checked = cuenta.visible === 1;
-        this.errorMessage.set(this.mensaje(err, 'cambiar la visibilidad'));
-      },
-    });
+        error: (err: unknown) => {
+          casilla.checked = cuenta.visible === 1;
+          this.errorMessage.set(this.mensaje(err, 'cambiar la visibilidad'));
+        },
+      });
   }
 
   private cargarCampos(cuenta: Cuenta): void {
@@ -394,7 +413,6 @@ export class PlanCuentasComponent implements OnInit {
     });
   }
 
-  /** Vuelve a leer el plan; el core pudo cambiar integradoras de las cuentas superiores. */
   /**
    * Pide el plan completo. Solo aplica la respuesta del último pedido: una recarga vieja (por
    * ejemplo, la de un grabado que terminó durante un recálculo) no pisa el plan más nuevo.
@@ -410,6 +428,7 @@ export class PlanCuentasComponent implements OnInit {
         }
         const ordenadas = [...(cuentas ?? [])].sort((a, b) => a.numeroCuenta - b.numeroCuenta);
         this.cuentas.set(ordenadas);
+        this.planCargado.set(true);
         this.cargando.set(false);
         this.focoTrasCargar();
         const cuenta = seleccionar ? ordenadas.find((c) => c.numeroCuenta === seleccionar) : null;
@@ -423,7 +442,12 @@ export class PlanCuentasComponent implements OnInit {
         }
         this.cargando.set(false);
         this.focoTrasCargar();
-        this.errorMessage.set('No se pudo cargar el plan de cuentas.');
+        const actual = this.errorMessage();
+        this.errorMessage.set(
+          actual
+            ? `${actual} No se pudo cargar el plan de cuentas.`
+            : 'No se pudo cargar el plan de cuentas.',
+        );
       },
     });
   }
