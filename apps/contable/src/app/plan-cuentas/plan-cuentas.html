@@ -207,7 +207,7 @@
             type="button"
             class="um-btn-primary"
             data-testid="confirmar-recalculo-si"
-            [disabled]="recalculando()"
+            [disabled]="recalculando() || guardando()"
             [attr.aria-busy]="recalculando()"
             (click)="confirmarRecalculo()"
           >

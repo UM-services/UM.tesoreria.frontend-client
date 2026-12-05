@@ -207,7 +207,7 @@ export class PlanCuentasComponent implements OnInit {
    * desharía la limpieza.
    */
   confirmarRecalculo(): void {
-    if (this.recalculando()) {
+    if (this.recalculando() || this.guardando()) {
       return;
     }
     this.recalculando.set(true);

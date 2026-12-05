@@ -525,6 +525,22 @@ describe('PlanCuentasComponent', () => {
       expect(botonRecalcular()?.disabled).toBe(false);
     });
 
+    // protects=con la confirmación ya abierta, un grabado en curso impide confirmar el recálculo; fails_when=salen el PUT y el POST cruzados y el grabado restaura el nombre viejo; no_claim=no prueba el orden real en el core
+    it('no confirma el recálculo mientras se graba con la confirmación abierta', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      componente.grabar();
+      fixture.detectChanges();
+      expect(confirmar().disabled).toBe(true);
+      componente.confirmarRecalculo();
+      http.expectNone(RECALCULO);
+      http.expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`).flush(CAJA_MZA);
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(confirmar().disabled).toBe(false);
+    });
+
     // protects=la confirmación recibe el foco al abrirse y lo devuelve al botón al cancelar; fails_when=el foco queda en body y el lector no anuncia el diálogo; no_claim=no prueba lectores de pantalla reales
     it('mueve el foco a la confirmación y lo devuelve al cancelar', async () => {
       botonRecalcular()?.click();
