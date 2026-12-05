@@ -67,6 +67,7 @@ export class PlanCuentasComponent implements OnInit {
   readonly exportando = signal(false);
   readonly confirmandoRecalculo = signal(false);
   readonly recalculando = signal(false);
+  readonly edicionBloqueada = computed(() => this.recalculando() || this.cargando());
   readonly permisoRecalcular = PERMISO_RECALCULAR_GRADOS;
   private ultimaCarga = 0;
   /** Tras recalcular, el botón queda deshabilitado mientras recarga: el foco vuelve cuando termina. */
@@ -97,8 +98,7 @@ export class PlanCuentasComponent implements OnInit {
       this.formatoValido() &&
       this.nombre().trim() !== '' &&
       !this.guardando() &&
-      !this.recalculando() &&
-      !this.cargando(),
+      !this.edicionBloqueada(),
   );
 
   readonly visibles = computed(() => {
@@ -149,6 +149,7 @@ export class PlanCuentasComponent implements OnInit {
   }
 
   seleccionar(cuenta: Cuenta): void {
+    if (this.edicionBloqueada()) return;
     this.confirmandoBaja.set(false);
     this.numero.set(String(cuenta.numeroCuenta));
     this.cargarCampos(cuenta);
@@ -277,6 +278,7 @@ export class PlanCuentasComponent implements OnInit {
   }
 
   limpiar(): void {
+    if (this.edicionBloqueada()) return;
     this.numero.set('');
     this.nombre.set('');
     this.sedeId.set('');
@@ -313,7 +315,7 @@ export class PlanCuentasComponent implements OnInit {
   }
 
   pedirBaja(): void {
-    if (this.existente()) {
+    if (!this.edicionBloqueada() && this.existente()) {
       this.limpiarMensajes();
       this.confirmandoBaja.set(true);
     }
@@ -325,7 +327,7 @@ export class PlanCuentasComponent implements OnInit {
 
   confirmarBaja(): void {
     const cuenta = this.existente();
-    if (!cuenta) {
+    if (!cuenta || this.guardando() || this.edicionBloqueada()) {
       return;
     }
     this.guardando.set(true);
@@ -349,6 +351,10 @@ export class PlanCuentasComponent implements OnInit {
 
   alternarVisible(cuenta: Cuenta, evento: Event): void {
     const casilla = evento.target as HTMLInputElement;
+    if (this.edicionBloqueada()) {
+      casilla.checked = cuenta.visible === 1;
+      return;
+    }
     this.limpiarMensajes();
     this.service.editar(cuenta.numeroCuenta, { visible: cuenta.visible === 1 ? 0 : 1 }).subscribe({
       next: (guardada) =>

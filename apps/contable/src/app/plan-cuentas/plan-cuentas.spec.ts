@@ -622,6 +622,30 @@ describe('PlanCuentasComponent', () => {
       expect(componente.nombre()).toBe('CajaMendoza');
     });
 
+    it('no deja editar ni seleccionar otra cuenta mientras el recálculo está pendiente', async () => {
+      componente.seleccionar(CAJA_MZA);
+      fixture.detectChanges();
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      const post = http.expectOne(RECALCULO);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const campo = fixture.nativeElement.querySelector('#plan-nombre') as HTMLInputElement;
+      expect(campo.disabled).toBe(true);
+      const fila = filas().find((f) => f.textContent?.includes(String(PASIVO.numeroCuenta)));
+      expect(fila?.getAttribute('aria-disabled')).toBe('true');
+      fila?.click();
+      expect(componente.numero()).toBe(String(CAJA_MZA.numeroCuenta));
+      post.flush({ gradosActualizados: 0, nombresLimpiados: 0 });
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(campo.disabled).toBe(false);
+    });
+
     // protects=mientras se recarga el plan el formulario está deshabilitado: no se puede escribir una cuenta sin sus datos (sede) ni grabarla; fails_when=se escribe un número existente durante la recarga y «Regrabar» manda geograficaId 0; no_claim=no prueba el teclado real
     it('deshabilita el formulario mientras recarga el plan', () => {
       componente.seleccionar(CAJA_MZA);

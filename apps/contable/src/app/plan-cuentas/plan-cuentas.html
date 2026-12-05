@@ -28,7 +28,7 @@
         <label for="plan-numero" class="um-label">Número de cuenta</label>
         <input
           id="plan-numero"
-          [disabled]="cargando()"
+          [disabled]="edicionBloqueada()"
           name="numero"
           type="text"
           inputmode="numeric"
@@ -49,7 +49,7 @@
         <label for="plan-nombre" class="um-label">Nombre</label>
         <input
           id="plan-nombre"
-          [disabled]="cargando()"
+          [disabled]="edicionBloqueada()"
           name="nombre"
           type="text"
           class="um-input mt-1 w-full"
@@ -63,7 +63,7 @@
         <label for="plan-sede" class="um-label">Sede</label>
         <select
           id="plan-sede"
-          [disabled]="cargando()"
+          [disabled]="edicionBloqueada()"
           name="sede"
           class="um-input mt-1 w-full"
           [ngModel]="sedeId()"
@@ -91,11 +91,18 @@
         <button type="submit" class="um-btn-primary" [disabled]="!puedeGrabar()">
           {{ existente() ? 'Regrabar' : 'Grabar' }}
         </button>
-        <button type="button" class="um-btn-secondary" (click)="limpiar()">Limpiar</button>
         <button
           type="button"
           class="um-btn-secondary"
-          [disabled]="!existente() || guardando()"
+          [disabled]="edicionBloqueada()"
+          (click)="limpiar()"
+        >
+          Limpiar
+        </button>
+        <button
+          type="button"
+          class="um-btn-secondary"
+          [disabled]="!existente() || guardando() || edicionBloqueada()"
           (click)="pedirBaja()"
         >
           Eliminar
@@ -114,7 +121,7 @@
           <button
             type="button"
             class="um-btn-primary"
-            [disabled]="guardando()"
+            [disabled]="guardando() || edicionBloqueada()"
             (click)="confirmarBaja()"
           >
             Confirmar baja
@@ -242,7 +249,8 @@
           @for (cuenta of visibles(); track cuenta.numeroCuenta) {
             <tr
               class="cursor-pointer"
-              tabindex="0"
+              [attr.tabindex]="edicionBloqueada() ? -1 : 0"
+              [attr.aria-disabled]="edicionBloqueada() ? true : null"
               [class.bg-um-selected]="existente()?.numeroCuenta === cuenta.numeroCuenta"
               (click)="seleccionar(cuenta)"
               (keydown.enter)="seleccionar(cuenta)"
@@ -253,6 +261,7 @@
                   class="h-4 w-4 rounded border-um-border text-um-primary"
                   [attr.aria-label]="'Visible ' + cuenta.numeroCuenta"
                   [checked]="cuenta.visible === 1"
+                  [disabled]="edicionBloqueada()"
                   (click)="$event.stopPropagation()"
                   (change)="alternarVisible(cuenta, $event)"
                 />
