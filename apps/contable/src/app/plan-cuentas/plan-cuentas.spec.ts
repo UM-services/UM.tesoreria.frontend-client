@@ -554,6 +554,23 @@ describe('PlanCuentasComponent', () => {
       expect(document.activeElement).toBe(botonRecalcular());
     });
 
+    // protects=si durante la recarga se pasó a otro campo, el foco no se le quita al terminar; fails_when=el foco salta al botón mientras se escribe; no_claim=no prueba el teclado real
+    it('no quita el foco de un campo elegido durante la recarga', async () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 1, nombresLimpiados: 0 });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const numero = fixture.nativeElement.querySelector('#plan-numero') as HTMLInputElement;
+      numero.focus();
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(numero);
+    });
+
     // protects=el rechazo del core (409 por conflicto concurrente) se muestra con su motivo; fails_when=se traga el error o queda la confirmación abierta; no_claim=no prueba el bloqueo real
     it('muestra el rechazo del core', () => {
       botonRecalcular()?.click();

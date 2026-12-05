@@ -243,11 +243,22 @@ export class PlanCuentasComponent implements OnInit {
       });
   }
 
+  /** Solo recupera el foco perdido: si mientras recargaba se pasó a otro campo, no se lo quita. */
   private focoTrasCargar(): void {
-    if (this.focoAlCargar) {
-      this.focoAlCargar = false;
-      this.devolverFoco();
+    if (!this.focoAlCargar) {
+      return;
     }
+    this.focoAlCargar = false;
+    afterNextRender(
+      () => {
+        const boton = this.recalcularBoton()?.nativeElement;
+        const activo = boton?.ownerDocument.activeElement;
+        if (boton && (!activo || activo === boton.ownerDocument.body)) {
+          boton.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   private devolverFoco(): void {
