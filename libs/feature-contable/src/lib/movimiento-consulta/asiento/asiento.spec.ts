@@ -173,6 +173,12 @@ describe('AsientoComponent', () => {
     expect(c.puedeConsultar()).toBe(true);
   });
 
+  // protects=el campo no deja escribir más de 9 cifras, así «Consultar» no queda deshabilitado sin explicación; fails_when=se quita el tope del campo; no_claim=no prueba el tope del core
+  it('el campo del número no admite más de 9 cifras', async () => {
+    await harness.navigateByUrl('/consultas/asiento', AsientoComponent);
+    expect(q('[data-testid="orden"]')?.getAttribute('maxlength')).toBe('9');
+  });
+
   // protects=una dirección mal formada no llega al core; fails_when=se pide al core y responde 400; no_claim=no prueba fechas imposibles como 31/02
   it('no pide al core con una dirección inválida', async () => {
     await harness.navigateByUrl('/consultas/asiento/03-03-2025/0', AsientoComponent);

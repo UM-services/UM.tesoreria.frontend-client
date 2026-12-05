@@ -69,6 +69,8 @@ export class PlanCuentasComponent implements OnInit {
   readonly recalculando = signal(false);
   readonly permisoRecalcular = PERMISO_RECALCULAR_GRADOS;
   private ultimaCarga = 0;
+  /** Tras recalcular, el botón queda deshabilitado mientras recarga: el foco vuelve cuando termina. */
+  private focoAlCargar = false;
 
   /** '' = todas, SIN_SEDE = sin sede, o el id de la sede. */
   readonly filtroSede = signal('');
@@ -229,8 +231,8 @@ export class PlanCuentasComponent implements OnInit {
             this.sedeId.set('');
           }
           this.cuentas.set([]);
+          this.focoAlCargar = true;
           this.recargar(abierta, true);
-          this.devolverFoco();
         },
         error: (err: unknown) => {
           this.recalculando.set(false);
@@ -239,6 +241,13 @@ export class PlanCuentasComponent implements OnInit {
           this.devolverFoco();
         },
       });
+  }
+
+  private focoTrasCargar(): void {
+    if (this.focoAlCargar) {
+      this.focoAlCargar = false;
+      this.devolverFoco();
+    }
   }
 
   private devolverFoco(): void {
@@ -376,6 +385,7 @@ export class PlanCuentasComponent implements OnInit {
         const ordenadas = [...(cuentas ?? [])].sort((a, b) => a.numeroCuenta - b.numeroCuenta);
         this.cuentas.set(ordenadas);
         this.cargando.set(false);
+        this.focoTrasCargar();
         const cuenta = seleccionar ? ordenadas.find((c) => c.numeroCuenta === seleccionar) : null;
         if (cuenta && (!siFormularioVacio || this.numero() === '')) {
           this.seleccionar(cuenta);
@@ -386,6 +396,7 @@ export class PlanCuentasComponent implements OnInit {
           return;
         }
         this.cargando.set(false);
+        this.focoTrasCargar();
         this.errorMessage.set('No se pudo cargar el plan de cuentas.');
       },
     });

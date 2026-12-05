@@ -537,6 +537,23 @@ describe('PlanCuentasComponent', () => {
       expect(document.activeElement).toBe(botonRecalcular());
     });
 
+    // protects=después de recalcular el foco vuelve al botón cuando termina la recarga (antes quedaba en body porque el botón estaba deshabilitado); fails_when=el foco queda en body; no_claim=no prueba lectores de pantalla reales
+    it('devuelve el foco al botón después de recalcular', async () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 1, nombresLimpiados: 0 });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(botonRecalcular()?.disabled).toBe(true);
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(botonRecalcular()?.disabled).toBe(false);
+      expect(document.activeElement).toBe(botonRecalcular());
+    });
+
     // protects=el rechazo del core (409 por conflicto concurrente) se muestra con su motivo; fails_when=se traga el error o queda la confirmación abierta; no_claim=no prueba el bloqueo real
     it('muestra el rechazo del core', () => {
       botonRecalcular()?.click();
