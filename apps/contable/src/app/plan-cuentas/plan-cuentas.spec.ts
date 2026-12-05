@@ -579,12 +579,12 @@ describe('PlanCuentasComponent', () => {
       http.expectOne(RECALCULO).flush({ gradosActualizados: 1, nombresLimpiados: 0 });
       fixture.detectChanges();
       await fixture.whenStable();
-      const numero = fixture.nativeElement.querySelector('#plan-numero') as HTMLInputElement;
-      numero.focus();
+      const filtro = fixture.nativeElement.querySelector('#plan-filtro-texto') as HTMLInputElement;
+      filtro.focus();
       http.expectOne(`${BASE}/`).flush(PLAN);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(document.activeElement).toBe(numero);
+      expect(document.activeElement).toBe(filtro);
     });
 
     // protects=el rechazo del core (409 por conflicto concurrente) se muestra con su motivo; fails_when=se traga el error o queda la confirmación abierta; no_claim=no prueba el bloqueo real
@@ -602,6 +602,50 @@ describe('PlanCuentasComponent', () => {
       );
       expect(confirmacion()).toBeNull();
       expect(componente.recalculando()).toBe(false);
+      http.expectOne(`${BASE}/`).flush(PLAN);
+    });
+
+    // protects=si el recálculo falla (o se pierde la respuesta) igual se descarta la cuenta abierta y se recarga el plan; fails_when=«Regrabar» reenvía el nombre anterior aunque el core ya lo limpió; no_claim=no prueba un corte de red real
+    it('ante un error descarta la cuenta abierta y recarga el plan', () => {
+      componente.seleccionar({ ...CAJA_MZA, nombre: 'Caja\r\nMendoza' });
+      fixture.detectChanges();
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      fixture.detectChanges();
+      expect(componente.numero()).toBe('');
+      expect(componente.nombre()).toBe('');
+      expect(componente.puedeGrabar()).toBe(false);
+      http.expectOne(`${BASE}/`).flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
+      fixture.detectChanges();
+      expect(componente.nombre()).toBe('CajaMendoza');
+    });
+
+    // protects=mientras se recarga el plan el formulario está deshabilitado: no se puede escribir una cuenta sin sus datos (sede) ni grabarla; fails_when=se escribe un número existente durante la recarga y «Regrabar» manda geograficaId 0; no_claim=no prueba el teclado real
+    it('deshabilita el formulario mientras recarga el plan', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 0 });
+      fixture.detectChanges();
+      const campo = (id: string) => fixture.nativeElement.querySelector(id) as HTMLInputElement;
+      return fixture.whenStable().then(() => {
+        fixture.detectChanges();
+        expect(campo('#plan-numero').disabled).toBe(true);
+        expect(campo('#plan-nombre').disabled).toBe(true);
+        expect(campo('#plan-sede').disabled).toBe(true);
+        componente.alCambiarNumero(String(CAJA_MZA.numeroCuenta));
+        componente.nombre.set('Otro nombre');
+        expect(componente.puedeGrabar()).toBe(false);
+        http.expectOne(`${BASE}/`).flush(PLAN);
+        fixture.detectChanges();
+        return fixture.whenStable().then(() => {
+          fixture.detectChanges();
+          expect(campo('#plan-numero').disabled).toBe(false);
+        });
+      });
     });
   });
 });

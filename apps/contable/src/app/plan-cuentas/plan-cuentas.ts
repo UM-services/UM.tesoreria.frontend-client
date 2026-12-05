@@ -97,7 +97,8 @@ export class PlanCuentasComponent implements OnInit {
       this.formatoValido() &&
       this.nombre().trim() !== '' &&
       !this.guardando() &&
-      !this.recalculando(),
+      !this.recalculando() &&
+      !this.cargando(),
   );
 
   readonly visibles = computed(() => {
@@ -221,26 +222,34 @@ export class PlanCuentasComponent implements OnInit {
           this.successMessage.set(
             `Plan recalculado: ${r.gradosActualizados} ${r.gradosActualizados === 1 ? 'cuenta' : 'cuentas'} con grados actualizados y ${r.nombresLimpiados} ${r.nombresLimpiados === 1 ? 'nombre limpiado' : 'nombres limpiados'}.`,
           );
-          // El plan en pantalla y la cuenta abierta quedaron viejos: se descartan ya, así mientras
-          // llega el plan nuevo (o si no llega) no hay fila ni formulario con el nombre anterior
-          // que «Regrabar» pueda enviar. Un borrador de cuenta nueva no lo toca el recálculo.
-          const abierta = this.existente()?.numeroCuenta;
-          if (abierta !== undefined) {
-            this.numero.set('');
-            this.nombre.set('');
-            this.sedeId.set('');
-          }
-          this.cuentas.set([]);
-          this.focoAlCargar = true;
-          this.recargar(abierta, true);
+          this.descartarPlanYRecargar();
         },
         error: (err: unknown) => {
           this.recalculando.set(false);
           this.confirmandoRecalculo.set(false);
           this.errorMessage.set(this.mensaje(err, 'recalcular los grados'));
-          this.devolverFoco();
+          // Un error no prueba que el core no haya grabado (p. ej. respuesta perdida por un corte):
+          // se descarta igual el plan en pantalla para que «Regrabar» no reenvíe el nombre anterior.
+          this.descartarPlanYRecargar();
         },
       });
+  }
+
+  /**
+   * El plan en pantalla y la cuenta abierta quedaron viejos: se descartan ya, así mientras llega el
+   * plan nuevo (o si no llega) no hay fila ni formulario con el nombre anterior que «Regrabar» pueda
+   * enviar; el formulario queda deshabilitado hasta que llegue. Un borrador de cuenta nueva se conserva.
+   */
+  private descartarPlanYRecargar(): void {
+    const abierta = this.existente()?.numeroCuenta;
+    if (abierta !== undefined) {
+      this.numero.set('');
+      this.nombre.set('');
+      this.sedeId.set('');
+    }
+    this.cuentas.set([]);
+    this.focoAlCargar = true;
+    this.recargar(abierta, true);
   }
 
   /** Solo recupera el foco perdido: si mientras recargaba se pasó a otro campo, no se lo quita. */
