@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '@tesoreria/shared-api';
 import { InputFechaComponent, StickyFooterDirective } from '@tesoreria/ui-layout';
@@ -68,7 +69,7 @@ function centavos(n: number | null | undefined): number {
 @Component({
   selector: 'app-libro-diario',
   standalone: true,
-  imports: [InputFechaComponent, RouterLink, StickyFooterDirective],
+  imports: [FormsModule, InputFechaComponent, RouterLink, StickyFooterDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './libro-diario.html',
 })

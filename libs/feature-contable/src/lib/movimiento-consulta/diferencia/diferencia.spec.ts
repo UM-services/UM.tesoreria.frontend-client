@@ -139,6 +139,24 @@ describe('DiferenciaComponent', () => {
     expect(c.hasta()).toBe('2026-02-28');
   });
 
+  it('conserva el primer dígito al reemplazar una fecha prellenada', async () => {
+    await fixture.whenStable();
+    const campo = q('#dif-desde') as HTMLInputElement;
+    expect(campo.value).toBe('01/12/2017');
+
+    campo.value = '0';
+    campo.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(c.desde()).toBe('');
+    expect(campo.value).toBe('0');
+
+    campo.value = '01/03/2017';
+    campo.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(c.desde()).toBe('2017-03-01');
+  });
+
   // protects=el pedido lleva {desde, hasta} a medianoche UTC; fails_when=cambia el cuerpo o se corre el día; no_claim=no prueba el cálculo del core
   it('consulta con el rango a medianoche UTC', () => {
     c.consultar();

@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {
@@ -33,7 +34,7 @@ const ORDEN = /^[1-9]\d{0,8}$/;
 @Component({
   selector: 'app-asiento',
   standalone: true,
-  imports: [InputFechaComponent],
+  imports: [FormsModule, InputFechaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './asiento.html',
 })

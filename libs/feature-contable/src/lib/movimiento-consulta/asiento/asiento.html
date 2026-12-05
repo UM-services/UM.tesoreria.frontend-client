@@ -36,9 +36,10 @@
         <ui-input-fecha
           class="mt-1 block"
           inputId="as-fecha"
-          [valor]="dia()"
+          [ngModel]="dia()"
+          [ngModelOptions]="{ standalone: true }"
           [disabled]="consultando()"
-          (valorChange)="dia.set($event)"
+          (ngModelChange)="dia.set($event)"
         ></ui-input-fecha>
       </div>
       <div class="md:col-span-2">

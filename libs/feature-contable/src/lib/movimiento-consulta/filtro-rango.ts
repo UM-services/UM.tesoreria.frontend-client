@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { fecha as formatearFecha, soloDia } from '@tesoreria/shared-api';
 import { InputFechaComponent } from '@tesoreria/ui-layout';
 import { EjercicioContable, MovimientoConsultaService } from './movimiento-consulta.service';
@@ -21,7 +22,7 @@ import { EjercicioContable, MovimientoConsultaService } from './movimiento-consu
 @Component({
   selector: 'app-filtro-rango',
   standalone: true,
-  imports: [InputFechaComponent],
+  imports: [FormsModule, InputFechaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
@@ -50,9 +51,10 @@ import { EjercicioContable, MovimientoConsultaService } from './movimiento-consu
         <ui-input-fecha
           class="mt-1 block"
           [inputId]="prefijo() + '-desde'"
-          [valor]="desde()"
+          [ngModel]="desde()"
+          [ngModelOptions]="{ standalone: true }"
           [disabled]="disabled()"
-          (valorChange)="desde.set($event)"
+          (ngModelChange)="desde.set($event)"
         ></ui-input-fecha>
       </div>
       <div class="md:col-span-3">
@@ -60,9 +62,10 @@ import { EjercicioContable, MovimientoConsultaService } from './movimiento-consu
         <ui-input-fecha
           class="mt-1 block"
           [inputId]="prefijo() + '-hasta'"
-          [valor]="hasta()"
+          [ngModel]="hasta()"
+          [ngModelOptions]="{ standalone: true }"
           [disabled]="disabled()"
-          (valorChange)="hasta.set($event)"
+          (ngModelChange)="hasta.set($event)"
         ></ui-input-fecha>
       </div>
     </div>

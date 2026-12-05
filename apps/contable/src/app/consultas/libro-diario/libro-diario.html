@@ -44,9 +44,10 @@
         <ui-input-fecha
           class="mt-1 block"
           inputId="ld-desde"
-          [valor]="desde()"
+          [ngModel]="desde()"
+          [ngModelOptions]="{ standalone: true }"
           [disabled]="consultando()"
-          (valorChange)="desde.set($event)"
+          (ngModelChange)="desde.set($event)"
         ></ui-input-fecha>
       </div>
       <div class="md:col-span-3">
@@ -54,9 +55,10 @@
         <ui-input-fecha
           class="mt-1 block"
           inputId="ld-hasta"
-          [valor]="hasta()"
+          [ngModel]="hasta()"
+          [ngModelOptions]="{ standalone: true }"
           [disabled]="consultando()"
-          (valorChange)="hasta.set($event)"
+          (ngModelChange)="hasta.set($event)"
         ></ui-input-fecha>
       </div>
     </div>
