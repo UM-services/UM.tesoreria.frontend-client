@@ -65,6 +65,11 @@ export class InputFechaComponent implements ControlValueAccessor, Validator {
    */
   @Input()
   set valor(valor: string | null | undefined) {
+    // El padre devuelve el valor que acaba de emitir este campo (p. ej. '' mientras la fecha está
+    // incompleta): no se reescribe el texto, así no se borra lo que se está escribiendo.
+    if ((valor ?? '') === this.valorIso) {
+      return;
+    }
     this.writeValue(valor);
   }
 

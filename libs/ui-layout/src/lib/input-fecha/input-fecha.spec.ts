@@ -90,6 +90,25 @@ describe('InputFechaComponent', () => {
     expect(emitidos).toEqual(['2027-02-01']);
   });
 
+  it('no borra lo que se escribe cuando el padre devuelve el valor emitido', () => {
+    component.valorChange.subscribe((valor) => (component.valor = valor));
+    component.valor = '2026-12-01';
+
+    // Se selecciona todo y se escribe encima: la primera tecla deja una fecha incompleta.
+    component.alEscribir(eventoInput('0'));
+
+    expect(component.valorIso).toBe('');
+    expect(component.texto).toBe('0');
+  });
+
+  it('un valor nuevo del padre reemplaza el texto', () => {
+    component.valor = '2026-12-01';
+    component.alEscribir(eventoInput('0'));
+    component.valor = '2025-03-01';
+
+    expect(component.texto).toBe('01/03/2025');
+  });
+
   it('propaga el estado deshabilitado', () => {
     component.disabled = true;
     expect(component.deshabilitado).toBe(true);
