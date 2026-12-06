@@ -158,7 +158,7 @@ export class PlanCuentasComponent implements OnInit {
   }
 
   seleccionar(cuenta: Cuenta): void {
-    if (this.edicionBloqueada()) return;
+    if (this.formularioBloqueado()) return;
     this.confirmandoBaja.set(false);
     this.numero.set(String(cuenta.numeroCuenta));
     this.cargarCampos(cuenta);

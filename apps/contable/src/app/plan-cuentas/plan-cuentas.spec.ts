@@ -688,6 +688,16 @@ describe('PlanCuentasComponent', () => {
       }
     });
 
+    // protects=con el plan sin cargar no se puede abrir una fila vieja: Reintentar carga dejaría el formulario con datos anteriores; fails_when=seleccionar abre la cuenta con planCargado en false; no_claim=no prueba el core
+    it('no abre una cuenta mientras el plan no está cargado', () => {
+      componente.planCargado.set(false);
+      componente.seleccionar(CAJA_MZA);
+      expect(componente.numero()).toBe('');
+      componente.planCargado.set(true);
+      componente.seleccionar(CAJA_MZA);
+      expect(componente.numero()).toBe(String(CAJA_MZA.numeroCuenta));
+    });
+
     // protects=si el plan no se pudo recargar después de un error ambiguo no se puede grabar: sin plan una cuenta existente parecería nueva y se mandaría un alta; fails_when=Grabar queda habilitado con el plan vacío; no_claim=no prueba el core
     it('no deja grabar si el plan no se pudo recargar', () => {
       componente.seleccionar(CAJA_MZA);
