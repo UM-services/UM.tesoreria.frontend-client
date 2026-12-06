@@ -74,6 +74,8 @@ export class PlanCuentasComponent implements OnInit {
   readonly edicionBloqueada = computed(
     () => this.recalculando() || this.cargando() || this.visibilidadesPendientes() > 0,
   );
+  /** Sin plan cargado no se sabe si una cuenta existe ni cuál es su sede: el formulario queda deshabilitado. */
+  readonly formularioBloqueado = computed(() => this.edicionBloqueada() || !this.planCargado());
   readonly permisoRecalcular = PERMISO_RECALCULAR_GRADOS;
   private ultimaCarga = 0;
   /** Tras recalcular, el botón queda deshabilitado mientras recarga: el foco vuelve cuando termina. */

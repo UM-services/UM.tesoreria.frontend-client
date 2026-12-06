@@ -608,16 +608,14 @@ describe('PlanCuentasComponent', () => {
       botonRecalcular()?.click();
       fixture.detectChanges();
       confirmar().click();
-      http
-        .expectOne(RECALCULO)
-        .flush(
-          {
-            status: 409,
-            error: 'Conflict',
-            message: 'Conflicto concurrente al recalcular los grados del plan de cuentas',
-          },
-          { status: 409, statusText: 'Conflict' },
-        );
+      http.expectOne(RECALCULO).flush(
+        {
+          status: 409,
+          error: 'Conflict',
+          message: 'Conflicto concurrente al recalcular los grados del plan de cuentas',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
       fixture.detectChanges();
       expect(componente.errorMessage()).toBe(
         'No se pudo recalcular los grados: Conflicto concurrente al recalcular los grados del plan de cuentas',
@@ -651,7 +649,9 @@ describe('PlanCuentasComponent', () => {
       http.expectOne(RECALCULO).flush(null, { status: 504, statusText: 'Gateway Timeout' });
       http.expectOne(`${BASE}/`).flush(null, { status: 503, statusText: 'Service Unavailable' });
       fixture.detectChanges();
-      const reintentar = fixture.nativeElement.querySelector('[data-testid="reintentar-carga"]') as HTMLButtonElement;
+      const reintentar = fixture.nativeElement.querySelector(
+        '[data-testid="reintentar-carga"]',
+      ) as HTMLButtonElement;
       expect(reintentar).not.toBeNull();
       reintentar.click();
       http.expectOne(`${BASE}/`).flush(PLAN);
@@ -660,6 +660,32 @@ describe('PlanCuentasComponent', () => {
       componente.alCambiarNumero(String(CAJA_MZA.numeroCuenta));
       componente.nombre.set('Caja Mendoza');
       expect(componente.puedeGrabar()).toBe(true);
+    });
+
+    // protects=con el plan sin cargar el formulario está deshabilitado, así reintentar la carga no puede dejar grabar una cuenta sin su sede cargada; fails_when=se puede escribir una cuenta existente sin plan y Regrabar manda geograficaId 0; no_claim=no prueba el teclado
+    it('deshabilita el formulario mientras el plan no está cargado', async () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      http.expectOne(`${BASE}/`).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      for (const id of ['#plan-numero', '#plan-nombre', '#plan-sede']) {
+        expect((fixture.nativeElement.querySelector(id) as HTMLInputElement).disabled).toBe(true);
+      }
+      (
+        fixture.nativeElement.querySelector('[data-testid="reintentar-carga"]') as HTMLButtonElement
+      ).click();
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      for (const id of ['#plan-numero', '#plan-nombre', '#plan-sede']) {
+        expect((fixture.nativeElement.querySelector(id) as HTMLInputElement).disabled).toBe(false);
+      }
     });
 
     // protects=si el plan no se pudo recargar después de un error ambiguo no se puede grabar: sin plan una cuenta existente parecería nueva y se mandaría un alta; fails_when=Grabar queda habilitado con el plan vacío; no_claim=no prueba el core

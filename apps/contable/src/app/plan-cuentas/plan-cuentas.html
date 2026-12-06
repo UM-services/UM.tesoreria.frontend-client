@@ -44,7 +44,7 @@
         <label for="plan-numero" class="um-label">Número de cuenta</label>
         <input
           id="plan-numero"
-          [disabled]="edicionBloqueada()"
+          [disabled]="formularioBloqueado()"
           name="numero"
           type="text"
           inputmode="numeric"
@@ -65,7 +65,7 @@
         <label for="plan-nombre" class="um-label">Nombre</label>
         <input
           id="plan-nombre"
-          [disabled]="edicionBloqueada()"
+          [disabled]="formularioBloqueado()"
           name="nombre"
           type="text"
           class="um-input mt-1 w-full"
@@ -79,7 +79,7 @@
         <label for="plan-sede" class="um-label">Sede</label>
         <select
           id="plan-sede"
-          [disabled]="edicionBloqueada()"
+          [disabled]="formularioBloqueado()"
           name="sede"
           class="um-input mt-1 w-full"
           [ngModel]="sedeId()"
@@ -110,7 +110,7 @@
         <button
           type="button"
           class="um-btn-secondary"
-          [disabled]="edicionBloqueada()"
+          [disabled]="formularioBloqueado()"
           (click)="limpiar()"
         >
           Limpiar
@@ -277,7 +277,7 @@
                   class="h-4 w-4 rounded border-um-border text-um-primary"
                   [attr.aria-label]="'Visible ' + cuenta.numeroCuenta"
                   [checked]="cuenta.visible === 1"
-                  [disabled]="edicionBloqueada()"
+                  [disabled]="formularioBloqueado()"
                   (click)="$event.stopPropagation()"
                   (change)="alternarVisible(cuenta, $event)"
                 />
