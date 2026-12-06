@@ -499,13 +499,24 @@
                     <button type="button" class="um-link-btn" (click)="seleccionarCuota(cuota)">
                       Editar
                     </button>
+                  } @else if (cuota.politicaAplicable) {
+                    <button
+                      type="button"
+                      class="um-link-btn"
+                      [attr.data-testid]="
+                        'cuota-' + cuota.productoId + '-' + cuota.alternativaId + '-' + cuota.cuotaId + '-aplicar-politica'
+                      "
+                      (click)="aplicarPolitica(cuota)"
+                    >
+                      Aplicar P.A.
+                    </button>
                   } @else {
                     <span
                       class="text-sm text-um-muted"
                       [attr.data-testid]="
                         'cuota-' + cuota.productoId + '-' + cuota.alternativaId + '-' + cuota.cuotaId + '-no-editable'
                       "
-                      title="Cuota pagada, de baja, compensada o manual: no se puede modificar"
+                      title="Cuota pagada, de baja o compensada: no se puede modificar"
                     >
                       No modificable
                     </span>
@@ -761,4 +772,11 @@
       </p>
     </div>
   }
+
+  <app-aplicar-politica-modal
+    [abierto]="politicaPendiente() !== null"
+    [detalle]="politicaDetalle()"
+    (confirmado)="confirmarPolitica()"
+    (cancelado)="cancelarPolitica()"
+  />
 </section>

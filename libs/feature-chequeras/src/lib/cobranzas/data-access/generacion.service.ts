@@ -3,7 +3,11 @@ import { Injectable, inject } from '@angular/core';
 import { API_URL } from '@tesoreria/shared-api';
 import { Observable } from 'rxjs';
 import {
+  CuotaActualizarRequest,
+  CuotaDetalle,
+  InconsistenciaGeneracion,
   PreviewGeneracion,
+  RecalcularBarrasLoteResponse,
   ResultadoOperacionDebito,
   SolicitudGeneracion,
 } from '../models/generacion.models';
@@ -23,6 +27,50 @@ export class GeneracionService {
     return this.http.post<PreviewGeneracion>(
       `${this.base}/cobranza/generacion/${canal}/preview`,
       solicitud,
+    );
+  }
+
+  /**
+   * Inconsistencias de un período bajo el modelo enriquecido (código de barras, importes y
+   * vencimientos), independiente del canal.
+   */
+  inconsistencias(desde: string, hasta: string): Observable<InconsistenciaGeneracion[]> {
+    const desdeIso = desde.includes('T') ? desde : `${desde}T00:00:00Z`;
+    const hastaIso = hasta.includes('T') ? hasta : `${hasta}T23:59:59Z`;
+    return this.http.get<InconsistenciaGeneracion[]>(
+      `${this.base}/cobranza/generacion/inconsistencias/${desdeIso}/${hastaIso}`,
+    );
+  }
+
+  /** Cuota completa para editar importes/vencimientos desde una inconsistencia. */
+  obtenerCuota(chequeraCuotaId: number): Observable<CuotaDetalle> {
+    return this.http.get<CuotaDetalle>(`${this.base}/chequeraCuota/${chequeraCuotaId}`);
+  }
+
+  /** Guarda importes/vencimientos; el backend recalcula el código de barras. */
+  actualizarCuota(
+    chequeraCuotaId: number,
+    request: CuotaActualizarRequest,
+  ): Observable<CuotaDetalle> {
+    return this.http.put<CuotaDetalle>(
+      `${this.base}/chequeraCuota/${chequeraCuotaId}`,
+      request,
+    );
+  }
+
+  /** Recalcula el código de barras desde los datos actuales, sin tocarlos. */
+  recalcularBarras(chequeraCuotaId: number): Observable<CuotaDetalle> {
+    return this.http.post<CuotaDetalle>(
+      `${this.base}/chequeraCuota/${chequeraCuotaId}/recalcular-barras`,
+      {},
+    );
+  }
+
+  /** Recalcula en lote sólo las cuotas indicadas (las inconsistentes de un período). */
+  recalcularBarrasLote(chequeraCuotaIds: number[]): Observable<RecalcularBarrasLoteResponse> {
+    return this.http.post<RecalcularBarrasLoteResponse>(
+      `${this.base}/chequeraCuota/recalcular-barras/lote`,
+      { chequeraCuotaIds },
     );
   }
 
