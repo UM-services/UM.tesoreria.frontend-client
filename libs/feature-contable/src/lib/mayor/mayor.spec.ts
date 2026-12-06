@@ -10,6 +10,7 @@ const CONSULTA = 'http://localhost/api/balance/mayor/consulta';
 const EXCEL = 'http://localhost/api/report/contable/mayor/excel';
 const CUENTAS = 'http://localhost/api/cuenta/';
 const PDF = 'http://localhost/api/report/contable/mayor/pdf';
+const FAVORITOS = 'http://localhost/api/balance/mayor/favorito';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 const RESPUESTA: MayorResponse = {
@@ -57,6 +58,7 @@ describe('MayorComponent', () => {
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne(CUENTAS).flush([]);
+    http.expectOne(FAVORITOS).flush([]);
     c.desde.set('2026-03-01');
     c.hasta.set('2026-04-30');
   });
@@ -165,6 +167,110 @@ describe('MayorComponent', () => {
     fixture.detectChanges();
     expect(el().textContent).toContain('Ejercicios no consecutivos');
     expect(c.resultado()).toBeNull();
+  });
+
+  describe('Favoritos', () => {
+    const CAJA = 11010000000;
+    const BANCO = 11020000000;
+    const GRUPO = { favoritoId: 4, nombre: 'Disponibilidades', cuentas: [CAJA, BANCO] };
+
+    // protects=al iniciar se piden los favoritos del usuario y se muestran; fails_when=no se cargan o se pierden al fallar el pedido; no_claim=no prueba que el core filtre por usuario
+    it('carga los favoritos y, si falla, la pantalla sigue sin ellos', () => {
+      c.cargarFavoritos();
+      http.expectOne(FAVORITOS).flush([GRUPO]);
+      expect(c.favoritos()).toEqual([GRUPO]);
+
+      c.cargarFavoritos();
+      http.expectOne(FAVORITOS).flush({ message: 'boom' }, { status: 500, statusText: 'Error' });
+      expect(c.favoritos()).toEqual([]);
+    });
+
+    // protects=guardar manda el nombre sin espacios y las cuentas elegidas, y deja el favorito en la lista ordenada; fails_when=se manda otro cuerpo o no se agrega
+    it('guarda las cuentas elegidas con un nombre', () => {
+      c.favoritos.set([{ favoritoId: 9, nombre: 'Zeta', cuentas: [CAJA] }]);
+      c.elegidas.set([CAJA, BANCO]);
+      c.nombreFavorito.set('  Disponibilidades ');
+
+      c.guardarFavorito();
+
+      const req = http.expectOne(FAVORITOS);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ nombre: 'Disponibilidades', cuentas: [CAJA, BANCO] });
+      req.flush(GRUPO);
+      expect(c.favoritos().map((f) => f.nombre)).toEqual(['Disponibilidades', 'Zeta']);
+      expect(c.nombreFavorito()).toBe('');
+      expect(c.guardandoFavorito()).toBe(false);
+    });
+
+    // protects=sin cuentas o sin nombre no se pide nada; fails_when=se guarda un favorito vacío
+    it('no guarda sin cuentas elegidas o sin nombre', () => {
+      c.nombreFavorito.set('Grupo');
+      expect(c.puedeGuardarFavorito()).toBe(false);
+      c.guardarFavorito();
+
+      c.elegidas.set([CAJA]);
+      c.nombreFavorito.set('   ');
+      expect(c.puedeGuardarFavorito()).toBe(false);
+      c.guardarFavorito();
+      // http.verify() del afterEach confirma que no salió ningún pedido
+    });
+
+    // protects=un nombre repetido (409) se avisa y no se pierde lo escrito; fails_when=queda mudo o se borra el nombre
+    it('avisa cuando el nombre ya existe', () => {
+      c.elegidas.set([CAJA]);
+      c.nombreFavorito.set('Grupo');
+
+      c.guardarFavorito();
+      http.expectOne(FAVORITOS).flush({ message: 'dup' }, { status: 409, statusText: 'Conflict' });
+
+      expect(c.errorMessage()).toBe('Ya tenés un favorito con ese nombre.');
+      expect(c.nombreFavorito()).toBe('Grupo');
+      expect(c.guardandoFavorito()).toBe(false);
+    });
+
+    // protects=usar un favorito reemplaza las cuentas elegidas y limpia el resultado anterior; fails_when=se suman a las anteriores o queda el resultado viejo
+    it('usar un favorito carga sus cuentas', () => {
+      c.elegidas.set([11030000000]);
+      c.resultado.set(RESPUESTA);
+
+      c.usarFavorito(GRUPO);
+
+      expect(c.elegidas()).toEqual([CAJA, BANCO]);
+      expect(c.resultado()).toBeNull();
+      expect(c.pedido()?.cuentas).toBeUndefined(); // el modo sigue siendo "una cuenta"
+      c.cambiarModo('varias');
+      expect(c.pedido()?.cuentas).toEqual([CAJA, BANCO]);
+    });
+
+    // protects=eliminar pide el borrado y saca el favorito de la lista; fails_when=queda en pantalla o se borra otro
+    it('elimina un favorito', () => {
+      c.favoritos.set([GRUPO, { favoritoId: 9, nombre: 'Zeta', cuentas: [CAJA] }]);
+
+      c.eliminarFavorito(GRUPO);
+
+      const req = http.expectOne(`${FAVORITOS}/4`);
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null);
+      expect(c.favoritos().map((f) => f.favoritoId)).toEqual([9]);
+    });
+
+    // protects=los favoritos sólo aparecen en "Cuentas elegidas"; fails_when=se ven en otros modos
+    it('muestra los favoritos sólo en cuentas elegidas', () => {
+      c.favoritos.set([GRUPO]);
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="favoritos"]')).toBeNull();
+
+      c.cambiarModo('varias');
+      fixture.detectChanges();
+      const seccion = el().querySelector('[data-testid="favoritos"]') as HTMLElement;
+      expect(seccion.textContent).toContain('Disponibilidades (2)');
+      expect(boton(/Guardar favorito/).disabled).toBe(true);
+
+      c.elegidas.set([CAJA]);
+      c.nombreFavorito.set('Nuevo');
+      fixture.detectChanges();
+      expect(boton(/Guardar favorito/).disabled).toBe(false);
+    });
   });
 
   describe('Excel', () => {
