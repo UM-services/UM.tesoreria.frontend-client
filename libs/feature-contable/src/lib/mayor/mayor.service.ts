@@ -53,6 +53,13 @@ export interface MayorResponse {
   cuentas: MayorCuenta[];
 }
 
+/** Grupo de cuentas que un usuario guardó con un nombre para volver a elegirlo. */
+export interface FavoritoMayor {
+  favoritoId: number;
+  nombre: string;
+  cuentas: number[];
+}
+
 /** Consulta de mayor. Todo el cálculo lo hace el core; acá solo se pide y se muestra. */
 @Injectable({ providedIn: 'root' })
 export class MayorService {
@@ -62,6 +69,19 @@ export class MayorService {
 
   consultar(pedido: MayorRequest): Observable<MayorResponse> {
     return this.http.post<MayorResponse>(`${this.coreUrl}/balance/mayor/consulta`, pedido);
+  }
+
+  /** Favoritos del usuario (el core los identifica por el header `X-User-Id` del `authInterceptor`). */
+  favoritos(): Observable<FavoritoMayor[]> {
+    return this.http.get<FavoritoMayor[]>(`${this.coreUrl}/balance/mayor/favorito`);
+  }
+
+  guardarFavorito(nombre: string, cuentas: number[]): Observable<FavoritoMayor> {
+    return this.http.post<FavoritoMayor>(`${this.coreUrl}/balance/mayor/favorito`, { nombre, cuentas });
+  }
+
+  eliminarFavorito(favoritoId: number): Observable<void> {
+    return this.http.delete<void>(`${this.coreUrl}/balance/mayor/favorito/${favoritoId}`);
   }
 
   /** El Excel lo arma report con el mismo pedido. */

@@ -476,6 +476,15 @@ describe('ChequerasBusquedaStore', () => {
   describe('búsqueda por número de chequera', () => {
     beforeEach(() => store.cargarCatalogos());
 
+    it('prefiltrarPorNumero arma el número y resuelve persona y lectivo de la chequera', () => {
+      store.prefiltrarPorNumero(1, 2, 100);
+
+      expect(store.numeroChequera()).toBe('1/2/100');
+      expect(servicio.chequeraPorNumero).toHaveBeenCalledWith(1, 2, 100);
+      expect(store.dni()).toBe('30123456');
+      expect(store.lectivoId()).toBe(31);
+    });
+
     it('con facultad/tipo/serie usa la persona y el lectivo de la chequera', () => {
       store.numeroChequera.set('1/2/100');
       store.buscarPorNumero();
