@@ -206,22 +206,139 @@
           </div>
         </dl>
 
-        @if (preview.inconsistencias.length > 0) {
+        @if (inconsistencias().length > 0) {
           <div class="um-alert um-alert-warn mt-4">
-            <p class="font-semibold">Inconsistencias detectadas</p>
-            <ul class="mt-1 list-disc pl-5">
-              @for (inconsistencia of preview.inconsistencias; track $index) {
-                <li>
-                  {{ inconsistencia.descripcion }}
-                  @if (inconsistencia.chequeraCuotaId) {
-                    (cuota {{ inconsistencia.chequeraCuotaId }})
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p class="font-semibold">
+                  Inconsistencias detectadas ({{ inconsistencias().length }})
+                  @if (bloqueantes() > 0) {
+                    <span class="ml-1 text-sm font-normal">· {{ bloqueantes() }} bloqueante(s)</span>
                   }
-                  @if (inconsistencia.debitoId) {
-                    (débito {{ inconsistencia.debitoId }})
+                </p>
+                <p class="mt-1 text-xs text-um-muted">
+                  Filtrá por persona, documento, facultad, chequera, producto o detalle.
+                </p>
+              </div>
+              <div class="flex w-full max-w-sm flex-col gap-2">
+                <input
+                  type="search"
+                  class="um-input"
+                  placeholder="Filtrar inconsistencias…"
+                  [value]="filtroInconsistencias()"
+                  (input)="filtroInconsistencias.set($any($event.target).value)"
+                />
+                <button
+                  type="button"
+                  class="um-btn-secondary"
+                  [disabled]="cargando() || cuotasParaRecalcular().length === 0"
+                  (click)="recalcularLote()"
+                >
+                  Recalcular códigos del período ({{ cuotasParaRecalcular().length }})
+                </button>
+              </div>
+            </div>
+            <div class="mt-3 overflow-x-auto">
+              <table class="um-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Facultad</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Chequera</th>
+                    <th scope="col">Lugar</th>
+                    <th scope="col">Lectivo</th>
+                    <th scope="col">Persona</th>
+                    <th scope="col">Documento</th>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Cuota</th>
+                    <th scope="col">Venc.</th>
+                    <th scope="col">Importe</th>
+                    <th scope="col">Problema</th>
+                    <th scope="col">Detalle</th>
+                    <th scope="col"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (inconsistencia of inconsistenciasVisibles(); track $index) {
+                    <tr [class.font-semibold]="esBloqueante(inconsistencia)">
+                      <td>
+                        {{
+                          inconsistencia.referencia?.facultadNombre ??
+                            numero(inconsistencia.referencia?.facultadId ?? null)
+                        }}
+                      </td>
+                      <td>
+                        {{
+                          inconsistencia.referencia?.tipoChequeraNombre ??
+                            numero(inconsistencia.referencia?.tipoChequeraId ?? null)
+                        }}
+                      </td>
+                      <td class="font-mono">
+                        {{ numero(inconsistencia.referencia?.chequeraSerieId ?? null) }}
+                      </td>
+                      <td>{{ inconsistencia.referencia?.geograficaNombre ?? '—' }}</td>
+                      <td>{{ inconsistencia.referencia?.lectivoNombre ?? '—' }}</td>
+                      <td>{{ inconsistencia.referencia?.personaNombre ?? '—' }}</td>
+                      <td class="font-mono">{{ documento(inconsistencia.referencia) }}</td>
+                      <td>
+                        {{
+                          inconsistencia.referencia?.productoNombre ??
+                            numero(inconsistencia.referencia?.productoId ?? null)
+                        }}
+                      </td>
+                      <td>{{ numero(inconsistencia.referencia?.cuotaId ?? null) }}</td>
+                      <td>{{ fecha(inconsistencia.referencia?.vencimiento1 ?? null) }}</td>
+                      <td class="font-mono tabular-nums">
+                        {{ importe(inconsistencia.referencia?.importe1 ?? null) }}
+                      </td>
+                      <td>{{ causaEtiqueta(inconsistencia.causa) }}</td>
+                      <td>
+                        @if (esBloqueante(inconsistencia)) {
+                          <span class="font-semibold">Bloqueante:</span>
+                        }
+                        {{ inconsistencia.descripcion }}
+                      </td>
+                      <td>
+                        <div class="flex flex-wrap gap-2">
+                          @if (puedeRecalcular(inconsistencia)) {
+                            <button
+                              type="button"
+                              class="um-link-btn whitespace-nowrap"
+                              [disabled]="cargando()"
+                              (click)="recalcularBarras(inconsistencia)"
+                            >
+                              Recalcular código
+                            </button>
+                          }
+                          <button
+                            type="button"
+                            class="um-link-btn whitespace-nowrap"
+                            [disabled]="cargando() || !inconsistencia.chequeraCuotaId"
+                            (click)="abrirEdicion(inconsistencia)"
+                          >
+                            Editar cuota
+                          </button>
+                          <button
+                            type="button"
+                            class="um-link-btn whitespace-nowrap"
+                            [disabled]="!inconsistencia.referencia?.personaId"
+                            (click)="verChequera(inconsistencia.referencia)"
+                          >
+                            Ver chequera
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="14" class="text-center text-um-muted">
+                        Ninguna inconsistencia coincide con el filtro.
+                      </td>
+                    </tr>
                   }
-                </li>
-              }
-            </ul>
+                </tbody>
+              </table>
+            </div>
           </div>
         }
 
@@ -273,5 +390,92 @@
     }
 
     <a class="um-link-btn mt-6 inline-block" routerLink="/cobranzas/generar">Volver a Generar</a>
+
+    @if (cuotaEnEdicion(); as cuota) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+          <h2 class="text-lg font-semibold text-um-ink">Editar cuota</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            Chequera {{ cuota.facultadId }}/{{ cuota.tipoChequeraId }}/{{ cuota.chequeraSerieId }} ·
+            Cuota {{ cuota.cuotaId }}@if (cuota.mes && cuota.anho) { ({{ cuota.mes }}/{{ cuota.anho }}) }.
+            Al guardar se recalcula el código de barras.
+          </p>
+          <div class="mt-4 grid gap-4 md:grid-cols-3">
+            <label class="block">
+              <span class="um-label">1er vencimiento</span>
+              <ui-input-fecha
+                class="mt-1 block"
+                [valor]="editVencimiento1()"
+                (valorChange)="editVencimiento1.set($event)"
+              ></ui-input-fecha>
+            </label>
+            <label class="block">
+              <span class="um-label">2do vencimiento</span>
+              <ui-input-fecha
+                class="mt-1 block"
+                [valor]="editVencimiento2()"
+                (valorChange)="editVencimiento2.set($event)"
+              ></ui-input-fecha>
+            </label>
+            <label class="block">
+              <span class="um-label">3er vencimiento</span>
+              <ui-input-fecha
+                class="mt-1 block"
+                [valor]="editVencimiento3()"
+                (valorChange)="editVencimiento3.set($event)"
+              ></ui-input-fecha>
+            </label>
+            <label class="block">
+              <span class="um-label">1er importe</span>
+              <input
+                type="number"
+                class="um-input mt-1"
+                [value]="editImporte1()"
+                (input)="editImporte1.set(+$any($event.target).value)"
+              />
+            </label>
+            <label class="block">
+              <span class="um-label">2do importe</span>
+              <input
+                type="number"
+                class="um-input mt-1"
+                [value]="editImporte2()"
+                (input)="editImporte2.set(+$any($event.target).value)"
+              />
+            </label>
+            <label class="block">
+              <span class="um-label">3er importe</span>
+              <input
+                type="number"
+                class="um-input mt-1"
+                [value]="editImporte3()"
+                (input)="editImporte3.set(+$any($event.target).value)"
+              />
+            </label>
+          </div>
+          @if (errorEdicion(); as error) {
+            <div class="um-alert um-alert-error mt-3">{{ error }}</div>
+          }
+          <div class="mt-5 flex justify-end gap-3">
+            <button
+              type="button"
+              class="um-btn-secondary"
+              [disabled]="guardandoCuota()"
+              (click)="cancelarEdicion()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="um-btn-primary"
+              [disabled]="guardandoCuota()"
+              (click)="guardarEdicion()"
+            >
+              Guardar y recalcular
+            </button>
+          </div>
+        </div>
+      </div>
+    }
   }
 </section>

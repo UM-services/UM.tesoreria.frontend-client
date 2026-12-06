@@ -204,6 +204,10 @@ export interface BorradorCuota {
   bloqueado: number;
   /** false cuando la cuota viene pagada, de baja, compensada o manual de la chequera real. */
   editable: boolean;
+  /** true salvo que esté pagada, de baja o compensada: permite Aplicar P.A. */
+  politicaAplicable: boolean;
+  /** true para cuotas manuales o bloqueadas por origen: la UI pide confirmación antes de P.A. */
+  politicaRequiereConfirmacion: boolean;
 }
 
 export interface BorradorChequera {
