@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.69.1] - 2026-12-06
+
+### Changed
+
+- chore(ci): `ci.yml`, `deploy-pipeline.yml` y `generate-docs.yml` pasan a `actions/checkout@v7` y `actions/setup-node@v7`, y el pipeline de documentación a `actions/upload-pages-artifact@v5` y `actions/deploy-pages@v5`. Sin cambios de código, dependencias ni contratos de la aplicación.
+
+### Requisitos
+
+- Sin cambios de endpoints, permisos ni versiones de dependencias del proyecto; sólo se actualizan las actions de GitHub Actions.
+
 ## [0.69.0] - 2026-12-06
 
 ### Added
