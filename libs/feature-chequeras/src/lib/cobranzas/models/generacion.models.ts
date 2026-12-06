@@ -83,10 +83,91 @@ export interface SolicitudGeneracion {
   tipoPublicacion?: TipoPublicacionSantander | null;
 }
 
+export type SeveridadInconsistencia = 'BLOQUEANTE' | 'ADVERTENCIA';
+
+export type CausaInconsistencia = 'CODIGO_BARRAS' | 'DATOS_CUOTA' | 'EXCLUSION';
+
+/** Datos identificatorios de la cuota/chequera para ubicar el problema. */
+export interface CuotaReferencia {
+  chequeraId: number | null;
+  facultadId: number | null;
+  facultadNombre: string | null;
+  tipoChequeraId: number | null;
+  tipoChequeraNombre: string | null;
+  chequeraSerieId: number | null;
+  geograficaNombre: string | null;
+  lectivoNombre: string | null;
+  personaId: number | null;
+  documentoId: number | null;
+  personaNombre: string | null;
+  productoId: number | null;
+  productoNombre: string | null;
+  alternativaId: number | null;
+  cuotaId: number | null;
+  mes: number | null;
+  anho: number | null;
+  vencimiento1: string | null;
+  importe1: number | null;
+  codigoBarras: string | null;
+}
+
 export interface InconsistenciaGeneracion {
   chequeraCuotaId: number | null;
   debitoId: number | null;
   descripcion: string;
+  severidad: SeveridadInconsistencia | null;
+  causa: CausaInconsistencia | null;
+  referencia: CuotaReferencia | null;
+}
+
+/** Cuota completa para editar importes/vencimientos (GET /chequeraCuota/{id}). */
+export interface CuotaDetalle {
+  chequeraCuotaId: number;
+  chequeraId: number | null;
+  facultadId: number;
+  tipoChequeraId: number;
+  chequeraSerieId: number;
+  productoId: number;
+  alternativaId: number;
+  cuotaId: number;
+  mes: number | null;
+  anho: number | null;
+  arancelTipoId: number | null;
+  vencimiento1: string | null;
+  importe1: number | null;
+  importe1Original: number | null;
+  vencimiento2: string | null;
+  importe2: number | null;
+  importe2Original: number | null;
+  vencimiento3: string | null;
+  importe3: number | null;
+  importe3Original: number | null;
+  codigoBarras: string | null;
+  i2Of5: string | null;
+  pagado: number | null;
+  baja: number | null;
+  manual: number | null;
+  compensada: number | null;
+  tramoId: number | null;
+}
+
+export type CuotaActualizarRequest = Omit<CuotaDetalle, 'chequeraCuotaId'> & {
+  chequeraCuotaId?: number;
+};
+
+export interface RecalcularBarrasLoteResponse {
+  procesadas: number;
+  recalculadas: number;
+  omitidas: { chequeraCuotaId: number; motivo: string }[];
+}
+
+/** Cuerpo del 422 cuando la generación se bloquea por códigos de barras. */
+export interface InconsistenciasBloqueoResponse {
+  status: number;
+  message: string;
+  total: number;
+  truncado: boolean;
+  inconsistencias: InconsistenciaGeneracion[];
 }
 
 export interface LineaGeneracion {

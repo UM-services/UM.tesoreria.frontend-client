@@ -119,6 +119,11 @@ export class ChequerasBusquedaStore {
 
   readonly busqueda = signal<EstadoBusqueda>({ tipo: 'inicial' });
 
+  /** Precarga pedida por query params (por ejemplo, desde una inconsistencia de generación). */
+  private prefill: { dni: string; documentoId: number | null; facultadId: number | null } | null = null;
+  /** Precarga por número de chequera: no depende del lectivo vigente ni del buscador de personas. */
+  private prefillNumero: { facultadId: number; tipoChequeraId: number | null; chequeraSerieId: number } | null = null;
+
   readonly nombre = signal('');
 
   readonly numeroChequera = signal('');
@@ -267,6 +272,8 @@ export class ChequerasBusquedaStore {
               ? { tipo: 'listo' }
               : { tipo: 'sinAsignaciones', dimension: faltante },
           );
+          this.aplicarPrefill();
+          this.aplicarPrefillNumero();
         },
         error: (error: unknown) => {
           this.catalogos.set({
@@ -278,6 +285,55 @@ export class ChequerasBusquedaStore {
           });
         },
       });
+  }
+
+  /**
+   * Deja preparada una búsqueda por persona para cuando terminen de cargar los catálogos.
+   * La usa la generación de archivos para "Buscar chequera" desde una inconsistencia.
+   */
+  prefiltrar(dni: string, documentoId: number | null, facultadId: number | null): void {
+    this.prefill = { dni: soloDigitos(dni), documentoId, facultadId };
+    this.aplicarPrefill();
+  }
+
+  private aplicarPrefill(): void {
+    if (!this.prefill || this.catalogos().tipo !== 'listo') {
+      return;
+    }
+    const { dni, documentoId, facultadId } = this.prefill;
+    this.prefill = null;
+    this.dni.set(dni);
+    if (documentoId !== null && this.documentos().some((documento) => documento.documentoId === documentoId)) {
+      this.documentoId.set(documentoId);
+    }
+    if (facultadId !== null && this.facultades().some((facultad) => facultad.facultadId === facultadId)) {
+      this.facultadFiltro.set(facultadId);
+    }
+    this.buscar();
+  }
+
+  /**
+   * Precarga una chequera puntual por su número (facultad/tipo/serie). Es la vía robusta desde una
+   * inconsistencia: resuelve persona y lectivo desde la propia chequera, sin depender del lectivo
+   * vigente ni de que la persona figure en la búsqueda por documento.
+   */
+  prefiltrarPorNumero(facultadId: number, tipoChequeraId: number | null, chequeraSerieId: number): void {
+    this.prefillNumero = { facultadId, tipoChequeraId, chequeraSerieId };
+    this.aplicarPrefillNumero();
+  }
+
+  private aplicarPrefillNumero(): void {
+    if (!this.prefillNumero || this.catalogos().tipo !== 'listo') {
+      return;
+    }
+    const { facultadId, tipoChequeraId, chequeraSerieId } = this.prefillNumero;
+    this.prefillNumero = null;
+    this.numeroChequera.set(
+      tipoChequeraId === null
+        ? `${facultadId}/${chequeraSerieId}`
+        : `${facultadId}/${tipoChequeraId}/${chequeraSerieId}`,
+    );
+    this.buscarPorNumero();
   }
 
   actualizarDni(valor: string): void {

@@ -32,7 +32,25 @@ export class ChequerasComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const facultadId = this.numeroQuery(params?.get('facultadId') ?? null);
+    const tipoChequeraId = this.numeroQuery(params?.get('tipoChequeraId') ?? null);
+    const chequeraSerieId = this.numeroQuery(params?.get('chequeraSerieId') ?? null);
+    const dni = params?.get('dni') ?? null;
+    if (facultadId !== null && chequeraSerieId !== null) {
+      this.store.prefiltrarPorNumero(facultadId, tipoChequeraId, chequeraSerieId);
+    } else if (dni) {
+      this.store.prefiltrar(dni, this.numeroQuery(params?.get('documentoId') ?? null), facultadId);
+    }
     this.store.cargarCatalogos();
+  }
+
+  private numeroQuery(valor: string | null): number | null {
+    if (valor === null || valor.trim() === '') {
+      return null;
+    }
+    const numero = Number(valor);
+    return Number.isFinite(numero) ? numero : null;
   }
 
   alEscribirDni(evento: Event): void {

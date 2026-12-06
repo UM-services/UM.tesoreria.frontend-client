@@ -111,6 +111,8 @@ const cuotaEditable: BorradorCuota = {
   modificado: 0,
   bloqueado: 0,
   editable: true,
+  politicaAplicable: true,
+  politicaRequiereConfirmacion: false,
 };
 
 const cuotaPagada: BorradorCuota = {
@@ -121,6 +123,19 @@ const cuotaPagada: BorradorCuota = {
   pagado: 1,
   bloqueado: 1,
   editable: false,
+  politicaAplicable: false,
+  politicaRequiereConfirmacion: false,
+};
+
+const cuotaManual: BorradorCuota = {
+  ...cuotaEditable,
+  borradorCuotaId: 3,
+  cuotaId: 3,
+  manual: 1,
+  bloqueado: 1,
+  editable: false,
+  politicaAplicable: true,
+  politicaRequiereConfirmacion: true,
 };
 
 const borrador: BorradorChequera = {
@@ -171,6 +186,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     of([{ tipoChequeraId: 2, nombre: 'Cuota', claseChequeraId: 1, geograficaId: 1 }]),
   );
   const crear = vi.fn(() => of(borrador));
+  const politica = vi.fn(() => of(borrador));
   const contextoEmision = vi.fn(() => of(contexto));
   const enviarCorreo = vi.fn(() =>
     of({
@@ -189,6 +205,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     facultadesDisenho.mockClear();
     tiposChequeraDisenho.mockClear();
     crear.mockClear();
+    politica.mockClear();
     contextoEmision.mockClear();
     enviarCorreo.mockClear();
 
@@ -205,6 +222,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
           tiposChequeraDisenho,
           contexto: contextoEmision,
           crear,
+          politica,
         } },
         { provide: EntregaService, useValue: { enviarCorreo } },
         {
@@ -426,6 +444,85 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
 
     expect(component.cuotaSeleccionada()).toBeNull();
     expect(component.error()).toContain('no se puede modificar');
+  });
+
+  it('ofrece aplicar P.A. en una cuota manual no editable', () => {
+    component.paso.set(2);
+    component.borrador.set({ ...borrador, cuotas: [cuotaEditable, cuotaManual] });
+    fixture.detectChanges();
+
+    const accion = fixture.nativeElement.querySelector(
+      '[data-testid="cuota-1-1-3-aplicar-politica"]',
+    );
+    expect(accion).not.toBeNull();
+    expect(accion?.textContent).toContain('Aplicar P.A.');
+    expect(fixture.nativeElement.querySelector('[data-testid="cuota-1-1-3-no-editable"]')).toBeNull();
+  });
+
+  it('no ofrece aplicar P.A. en una cuota pagada', () => {
+    component.paso.set(2);
+    component.borrador.set({ ...borrador, cuotas: [cuotaPagada] });
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="cuota-1-1-2-aplicar-politica"]'),
+    ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="cuota-1-1-2-no-editable"]'),
+    ).not.toBeNull();
+  });
+
+  it('abre el modal de confirmación al aplicar P.A. sobre una cuota manual', () => {
+    component.borrador.set({ ...borrador, cuotas: [cuotaManual] });
+
+    component.aplicarPolitica(cuotaManual);
+
+    expect(component.politicaPendiente()).toBe(cuotaManual);
+    expect(politica).not.toHaveBeenCalled();
+  });
+
+  it('no aplica P.A. si se cancela la confirmación', () => {
+    component.borrador.set({ ...borrador, cuotas: [cuotaManual] });
+    component.aplicarPolitica(cuotaManual);
+
+    component.cancelarPolitica();
+
+    expect(component.politicaPendiente()).toBeNull();
+    expect(politica).not.toHaveBeenCalled();
+  });
+
+  it('aplica P.A. al confirmar una cuota manual', () => {
+    component.borrador.set({ ...borrador, cuotas: [cuotaManual] });
+    component.aplicarPolitica(cuotaManual);
+
+    component.confirmarPolitica();
+
+    expect(component.politicaPendiente()).toBeNull();
+    expect(politica).toHaveBeenCalledWith(1, 1, 1, 3);
+  });
+
+  it('aplica P.A. sin confirmación en una cuota no manual', () => {
+    component.borrador.set({ ...borrador, cuotas: [cuotaEditable] });
+
+    component.aplicarPolitica(cuotaEditable);
+
+    expect(component.politicaPendiente()).toBeNull();
+    expect(politica).toHaveBeenCalledWith(1, 1, 1, 1);
+  });
+
+  it('arma el detalle del modal con importe y vencimientos', () => {
+    component.borrador.set({ ...borrador, cuotas: [cuotaManual] });
+    component.aplicarPolitica(cuotaManual);
+
+    expect(component.politicaDetalle()).toEqual(
+      expect.objectContaining({
+        clave: '1.1.3',
+        periodo: '3/2026',
+        importe3: '1.200,00',
+        vencimiento3: '2026-03-26',
+      }),
+    );
+    expect(component.politicaDetalle()?.nuevoVencimiento3).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('arranca con el código de barras destildado', () => {
