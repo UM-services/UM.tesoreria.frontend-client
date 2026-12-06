@@ -8,13 +8,16 @@ import {
   InputFechaComponent,
   PermisoDirective,
   PersonaBusqueda,
+  PersonaExactaComponent,
 } from '@tesoreria/ui-layout';
 import {
   Comprobante,
   Contrato,
   ContratoFactura,
   ContratoPeriodo,
+  Facultad,
   PersonaBeneficiario,
+  Sede,
 } from '../models/contratados.models';
 import { CatalogosService } from '../data-access/catalogos.service';
 import { ContratoService } from '../data-access/contrato.service';
@@ -44,6 +47,7 @@ interface FilaPeriodo {
   standalone: true,
   imports: [
     BuscadorPersonaComponent,
+    PersonaExactaComponent,
     InputFechaComponent,
     FechaPipe,
     DecimalPipe,
@@ -64,6 +68,8 @@ export class FacturasComponent {
   readonly periodos = signal<FilaPeriodo[]>([]);
   readonly facturas = signal<ContratoFactura[]>([]);
   readonly comprobantes = signal<Comprobante[]>([]);
+  readonly facultades = signal<Facultad[]>([]);
+  readonly sedes = signal<Sede[]>([]);
 
   readonly comprobanteId = signal<number | null>(null);
   readonly prefijo = signal<number | null>(0);
@@ -98,10 +104,51 @@ export class FacturasComponent {
       },
       error: (error: unknown) => this.error.set(mensajeDeError(error, 'No se pudo completar la operación.')),
     });
+    this.catalogos.facultades().subscribe({
+      next: (facultades) => this.facultades.set(facultades),
+      error: (error: unknown) => this.error.set(mensajeDeError(error, 'No se pudo completar la operación.')),
+    });
+    this.catalogos.sedes().subscribe({
+      next: (sedes) => this.sedes.set(sedes),
+      error: (error: unknown) => this.error.set(mensajeDeError(error, 'No se pudo completar la operación.')),
+    });
   }
 
   formato(valor: number | null | undefined): string {
     return NUMERO.format(valor ?? 0);
+  }
+
+  nombreFacultad(facultadId: number): string {
+    return this.facultades().find((facultad) => facultad.facultadId === facultadId)?.nombre ?? '';
+  }
+
+  nombreSede(geograficaId: number): string {
+    return this.sedes().find((sede) => sede.geograficaId === geograficaId)?.nombre ?? '';
+  }
+
+  /** Estado del contrato derivado de sus fechas; es sólo presentación. */
+  estadoContrato(contrato: Contrato): 'Vigente' | 'Finalizado' | 'Próximo' {
+    const dia = hoy();
+    const desde = contrato.desde.slice(0, 10);
+    const hasta = contrato.hasta.slice(0, 10);
+    if (hasta < dia) {
+      return 'Finalizado';
+    }
+    if (desde > dia) {
+      return 'Próximo';
+    }
+    return 'Vigente';
+  }
+
+  claseEstadoContrato(contrato: Contrato): string {
+    switch (this.estadoContrato(contrato)) {
+      case 'Vigente':
+        return 'bg-green-100 text-green-800';
+      case 'Próximo':
+        return 'bg-amber-100 text-amber-800';
+      default:
+        return 'bg-um-canvas text-um-muted';
+    }
   }
 
   elegirPersona(persona: PersonaBusqueda): void {

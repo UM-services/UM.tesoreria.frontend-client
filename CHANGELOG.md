@@ -1,11 +1,88 @@
 # Changelog
 
-## [0.64.0] - 2026-12-03
- 
+## [0.70.0] - 2026-12-06
+
 ### Added
- 
-- **feat(contable/mayor)**: favoritos de grupos de cuentas en la pantalla del Mayor. En el modo "Cuentas elegidas" se puede guardar el grupo armado con un nombre, volver a cargarlo tocando su chip y borrarlo con la ×. Los favoritos son de cada usuario y se guardan en el core (`GET/POST /balance/mayor/favorito`, `DELETE /balance/mayor/favorito/{id}`).
-- `MayorService`: `favoritos()`, `guardarFavorito()` y `eliminarFavorito()`.
+
+- feat(contable): favoritos de grupos de cuentas en **Mayor**. En el modo «Cuentas elegidas» se puede guardar el grupo armado con un nombre, volver a cargarlo tocando su chip y borrarlo con la ×. Los favoritos son de cada usuario y se guardan en el core (`GET/POST /balance/mayor/favorito`, `DELETE /balance/mayor/favorito/{id}`).
+- feat(contable): `MayorService` suma `favoritos()`, `guardarFavorito()` y `eliminarFavorito()`.
+
+### Tests
+
+- test(contable): `mayor.spec.ts` cubre la carga de favoritos (con la pantalla operativa si falla), el guardado con nombre, la validación sin cuentas o sin nombre, el aviso de nombre duplicado, el uso y la eliminación de un favorito y su visibilidad sólo en «Cuentas elegidas».
+
+### Requisitos
+
+- Core con `GET/POST /balance/mayor/favorito` y `DELETE /balance/mayor/favorito/{id}`, y el script V449 aplicado. Sin permisos nuevos.
+
+## [0.69.1] - 2026-12-06
+
+### Changed
+
+- chore(ci): `ci.yml`, `deploy-pipeline.yml` y `generate-docs.yml` pasan a `actions/checkout@v7` y `actions/setup-node@v7`, y el pipeline de documentación a `actions/upload-pages-artifact@v5` y `actions/deploy-pages@v5`. Sin cambios de código, dependencias ni contratos de la aplicación.
+
+### Requisitos
+
+- Sin cambios de endpoints, permisos ni versiones de dependencias del proyecto; sólo se actualizan las actions de GitHub Actions.
+
+## [0.69.0] - 2026-12-06
+
+### Added
+
+- feat(chequeras): **Generar archivos** (Cobranzas) muestra las **inconsistencias de la generación** como tabla operativa con facultad, tipo, chequera, lugar, lectivo, persona, documento, producto, cuota, vencimiento e importe, más la **causa** (`Código de barras`, `Datos de la cuota` o `Exclusión`), la **severidad** (`BLOQUEANTE`/`ADVERTENCIA`), el contador de bloqueantes y un **filtro** por persona, documento, facultad, chequera, producto o detalle. Las inconsistencias se toman de la vista previa y también del cuerpo del **422** que bloquea la generación ([generacion.models.ts], [generar-proceso.ts], [generar-proceso.html]).
+- feat(chequeras): desde esa tabla se puede **recalcular el código de barras** de una cuota (`POST /chequeraCuota/{chequeraCuotaId}/recalcular-barras`), **recalcular en lote** las cuotas distintas con causa `CODIGO_BARRAS` (`POST /chequeraCuota/recalcular-barras/lote`, con confirmación y resumen de procesadas, recalculadas y omitidas), **editar la cuota** con sus tres vencimientos y tres importes (`GET` y `PUT /chequeraCuota/{chequeraCuotaId}`, el backend recalcula el código de barras al guardar) y **ver la chequera** con la persona y el número precargados ([generacion.service.ts], [generar-proceso.ts], [generar-proceso.html]).
+- feat(chequeras): la consulta de chequeras (`/chequeras` del portal externo y de sede) acepta `facultadId`, `tipoChequeraId`, `chequeraSerieId`, `dni` y `documentoId` por query params. Con la terna de la chequera busca por **número**, resolviendo persona y lectivo desde la propia chequera; sin esa terna precarga la búsqueda **por documento** y la ejecuta cuando terminan de cargar los catálogos ([chequeras-busqueda.store.ts], [chequeras.component.ts]).
+- feat(chequeras): la **Emisión individual** ofrece **Aplicar P.A.** sobre cuotas **manuales** o bloqueadas por origen y pide confirmación en un modal propio (`app-aplicar-politica-modal`) que muestra clave, período, 3er importe y 3er vencimiento actuales y el nuevo 3er vencimiento a 10 días; las cuotas pagadas, de baja o compensadas siguen sin acción ([emision-individual.ts], [emision-individual.html], [aplicar-politica-modal.ts], [emision.models.ts]).
+
+### Changed
+
+- feat(chequeras): `BorradorCuota` suma `politicaAplicable` (false sólo para cuotas pagadas, de baja o compensadas) y `politicaRequiereConfirmacion` (true para cuotas manuales), que la emisión individual usa para habilitar **Aplicar P.A.** y decidir si pide confirmación ([emision.models.ts], [emision-individual.ts]).
+- fix(chequeras): el mensaje de cuota «No modificable» de la emisión individual ya no incluye a las cuotas manuales, porque esas ahora admiten **Aplicar P.A.** ([emision-individual.html]).
+
+### Tests
+
+- test(chequeras): `generar-proceso.spec.ts` cubre el 422 con inconsistencias estructuradas (dueño, chequera y acciones), el filtro por persona, la causa y la disponibilidad del recálculo, el recálculo unitario y el recálculo en lote de las cuotas distintas.
+- test(chequeras): `emision-individual.spec.ts` cubre Aplicar P.A. en cuota manual y su ausencia en cuota pagada, el modal de confirmación, la cancelación y el detalle de importe y vencimientos; `aplicar-politica-modal.spec.ts` cubre el modal cerrado, el detalle y sus eventos de confirmar y cancelar.
+- test(externo-consulta): `chequeras-busqueda.store.spec.ts` verifica que `prefiltrarPorNumero` arma el número y resuelve persona y lectivo de la chequera.
+
+### Requisitos
+
+- Core con `GET /cobranza/generacion/inconsistencias/{desde}/{hasta}`, `GET` y `PUT /chequeraCuota/{chequeraCuotaId}`, `POST /chequeraCuota/{chequeraCuotaId}/recalcular-barras` y `POST /chequeraCuota/recalcular-barras/lote`, y el cuerpo `422` con `inconsistencias` tipadas. Sin permisos nuevos.
+
+## [0.68.1] - 2026-12-03
+
+### Fixed
+
+- fix(chequeras): la **emisión individual** vuelve a tipar la persona al retomar un borrador: `abrirBorrador` completa `cuit: ''` en `PersonaBusqueda`, campo que el contexto de emisión no trae y esta pantalla no muestra, y que la proyección con CUIT de 0.68.0 volvió obligatorio ([emision-individual.ts]).
+- fix(ui-layout): el aviso de **sin acceso** lee `detalle.clave` dentro del bloque ya protegido por `@if (detalle?.clave)`, sin el encadenamiento opcional redundante ([no-acceso.ts]).
+
+### Requisitos
+
+- Sin cambios de endpoints ni de permisos: se corrigen tipos y template con los contratos de 0.68.0.
+
+## [0.68.0] - 2026-12-03
+
+### Added
+
+- feat(contratados): **Facturación** identifica a la persona por **documento** y **CUIT** en lugar del legajo, suma la búsqueda exacta por documento (`<ui-persona-exacta>`) junto al buscador por apellido y nombre, y lista los contratos apilados con selección por radio, estado derivado de las fechas (**Vigente**, **Finalizado** o **Próximo**), cargo, facultad, sede y meses ([facturas.ts], [facturas.html]).
+- feat(ui-layout): `PersonaBusqueda` proyecta **`cuit`** además de `uniqueId`, `personaId`, `documentoId`, `apellido` y `nombre`; el buscador de persona y `ui-persona-exacta` lo entregan a las pantallas que muestran la ficha de la persona ([persona-busqueda.ts]).
+
+### Changed
+
+- feat(contratados): los catálogos de **cursos** y **tipos de cargo** pasan a consultarse contra tesorería-core (`GET /contratado/catalogo/curso/{facultadId}/{geograficaId}`, `POST /contratado/catalogo/curso/{facultadId}/{geograficaId}/buscar` y `GET /contratado/catalogo/cargotipo`) en lugar de haberes-core; la app contratados ya no provee `HABERES_API_URL` y `CursoService` no depende de un servicio ajeno ([curso.service.ts], [api.tokens.ts], [app.config.ts]).
+- fix(contratados): si falla la carga de los catálogos de cursos o cargos, **Contratos** muestra un aviso propio y deshabilita **Agregar curso**, sin bloquear el resto de la pantalla ni perder el formulario ([contratos.ts], [contratos.html]).
+- fix(contratados): la ficha de persona del alta de contratos muestra **Documento** y **CUIT** (con «Sin datos» cuando falta) en lugar de rotular el número como legajo ([contratos.html]).
+- fix(shared-api): `errorInterceptor` sólo cierra la sesión o reporta acceso denegado cuando la respuesta 401/403 proviene de una API de Tesorería; un error de un servicio ajeno (por ejemplo haberes) queda para la pantalla que hizo la llamada ([error.interceptor.ts]).
+
+### Tests
+
+- test(contratados): `facturas.spec.ts` verifica la búsqueda exacta por documento, la ficha con documento y CUIT sin legajo, y la lista apilada de contratos con estado, facultad y sede; `contratos.spec.ts` cubre los catálogos desde tesorería-core y el aviso que deshabilita **Agregar curso**; `curso.service.spec.ts` fija los endpoints de `/contratado/catalogo`.
+- test(shared-api): `error.interceptor.spec.ts` verifica que un 401 y un 403 de un servicio ajeno no cierran la sesión ni se reportan como permiso de Tesorería.
+- test(ui-layout): los specs de `buscador-persona`, `persona-busqueda` y `persona-exacta` incluyen `cuit` en las personas proyectadas.
+
+### Requisitos
+
+- Core con `GET /contratado/catalogo/curso/{facultadId}/{geograficaId}`, `POST /contratado/catalogo/curso/{facultadId}/{geograficaId}/buscar` y `GET /contratado/catalogo/cargotipo`. La app contratados deja de proveer el token `HABERES_API_URL`, que permanece en `@tesoreria/shared-api` sin uso desde esta app. Sin permisos nuevos.
 
 ## [0.67.0] - 2026-12-03
 

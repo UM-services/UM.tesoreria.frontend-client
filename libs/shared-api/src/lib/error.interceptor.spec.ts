@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { AccesoDenegadoService } from './acceso-denegado.service';
 import { AuthService } from './auth.service';
 import { errorInterceptor } from './error.interceptor';
+import { API_URL } from './tokens';
 
 describe('errorInterceptor', () => {
   let http: HttpClient;
@@ -23,6 +24,7 @@ describe('errorInterceptor', () => {
         provideHttpClientTesting(),
         { provide: AuthService, useValue: authService },
         { provide: Router, useValue: router },
+        { provide: API_URL, useValue: '/api/tesoreria/core/auth' },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -89,6 +91,31 @@ describe('errorInterceptor', () => {
       .expectOne('/api/tesoreria/core/permisoEfectivo/usuario/7')
       .flush({}, { status: 403, statusText: 'Forbidden' });
 
+    expect(accesoDenegado.detalle()).toBeNull();
+  });
+
+  it('un 401 de un servicio ajeno no cierra la sesión de Tesorería', () => {
+    http.get('/api/haberes/core/cargotipo/').subscribe({ error: () => undefined });
+    requests
+      .expectOne('/api/haberes/core/cargotipo/')
+      .flush({ detail: 'Token mal formado' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(authService.logout).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(accesoDenegado.detalle()).toBeNull();
+  });
+
+  it('un 403 de un servicio ajeno no se reporta como permiso de Tesorería', () => {
+    http.get('/api/haberes/core/curso/1/2').subscribe({ error: () => undefined });
+    requests
+      .expectOne('/api/haberes/core/curso/1/2')
+      .flush(
+        { detail: 'Permiso requerido: novedades.asig_cursos.gestionar' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+
+    expect(authService.logout).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
     expect(accesoDenegado.detalle()).toBeNull();
   });
 });

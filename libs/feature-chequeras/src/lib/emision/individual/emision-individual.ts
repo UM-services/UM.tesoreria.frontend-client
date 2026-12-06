@@ -36,6 +36,7 @@ import {
   SerieEmision,
   TipoChequeraDisenho,
 } from '../models/emision.models';
+import { AplicarPoliticaModalComponent, PoliticaManualDetalle } from './aplicar-politica-modal';
 
 /**
  * Wizard de emisión individual de chequeras (migración de frmImpChequera).
@@ -46,7 +47,13 @@ import {
 @Component({
   selector: 'app-emision-individual',
   standalone: true,
-  imports: [RouterModule, BuscadorPersonaComponent, PersonaExactaComponent, InputFechaComponent],
+  imports: [
+    RouterModule,
+    BuscadorPersonaComponent,
+    PersonaExactaComponent,
+    InputFechaComponent,
+    AplicarPoliticaModalComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './emision-individual.html',
 })
@@ -98,6 +105,20 @@ export class EmisionIndividualComponent implements OnInit {
   readonly copiaFacultad = signal(false);
 
   readonly cuotaSeleccionada = signal<BorradorCuota | null>(null);
+  readonly politicaPendiente = signal<BorradorCuota | null>(null);
+  readonly politicaDetalle = computed<PoliticaManualDetalle | null>(() => {
+    const cuota = this.politicaPendiente();
+    if (!cuota) {
+      return null;
+    }
+    return {
+      clave: clave(cuota),
+      periodo: `${cuota.mes ?? '—'}/${cuota.anio ?? '—'}`,
+      importe3: this.formatoNumero(cuota.importe3Borrador),
+      vencimiento3: this.fechaVisible(cuota.vencimiento3),
+      nuevoVencimiento3: sumarDias(hoyLocal(), PLAZO_POLITICA_DIAS),
+    };
+  });
   readonly editVenc1 = signal('');
   readonly editVenc2 = signal('');
   readonly editVenc3 = signal('');
@@ -311,11 +332,34 @@ export class EmisionIndividualComponent implements OnInit {
     });
   }
 
-  aplicarPolitica(): void {
+  aplicarPolitica(cuota: BorradorCuota | null = this.cuotaSeleccionada()): void {
     const borrador = this.borrador();
-    const cuota = this.cuotaSeleccionada();
     if (!borrador || !cuota) {
       this.error.set('Seleccione una cuota para aplicar la política arancelaria');
+      return;
+    }
+    if (cuota.politicaRequiereConfirmacion) {
+      this.politicaPendiente.set(cuota);
+      return;
+    }
+    this.ejecutarPolitica(cuota);
+  }
+
+  confirmarPolitica(): void {
+    const cuota = this.politicaPendiente();
+    this.politicaPendiente.set(null);
+    if (cuota) {
+      this.ejecutarPolitica(cuota);
+    }
+  }
+
+  cancelarPolitica(): void {
+    this.politicaPendiente.set(null);
+  }
+
+  private ejecutarPolitica(cuota: BorradorCuota): void {
+    const borrador = this.borrador();
+    if (!borrador) {
       return;
     }
     this.cargando.set(true);
@@ -543,6 +587,8 @@ export class EmisionIndividualComponent implements OnInit {
                 documentoId: borrador.documentoId,
                 apellido: contexto.persona.apellido,
                 nombre: contexto.persona.nombre,
+                // El contexto de emisión no trae CUIT y esta pantalla no lo muestra.
+                cuit: '',
               });
               this.lectivoId.set(borrador.lectivoId);
               this.aplicarBorrador(borrador, 2);
@@ -767,6 +813,22 @@ function clave(cuota: BorradorCuota): string {
 
 function hoy(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+function hoyLocal(): string {
+  const ahora = new Date();
+  const anio = ahora.getFullYear();
+  const mes = String(ahora.getMonth() + 1).padStart(2, '0');
+  const dia = String(ahora.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+}
+
+const PLAZO_POLITICA_DIAS = 10;
+
+function sumarDias(fecha: string, dias: number): string {
+  const base = new Date(`${fecha}T00:00:00Z`);
+  base.setUTCDate(base.getUTCDate() + dias);
+  return base.toISOString().slice(0, 10);
 }
 
 function fechaCorta(valor: string | null | undefined): string {

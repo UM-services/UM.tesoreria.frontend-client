@@ -151,7 +151,14 @@ describe('BuscadorPersonaComponent', () => {
     // Con el término "pere" el orden local queda PEREYRA, PEREZ (empate por prefijo,
     // desempate alfabético); la segunda flecha resalta la fila 1: PEREZ.
     expect(emitidas).toEqual([
-      { uniqueId: 12, personaId: '30123456', documentoId: 1, apellido: 'PEREZ', nombre: 'Juan' },
+      {
+        uniqueId: 12,
+        personaId: '30123456',
+        documentoId: 1,
+        apellido: 'PEREZ',
+        nombre: 'Juan',
+        cuit: '20301234568',
+      },
     ]);
     expect(fixture.componentInstance.texto()).toBe('PEREZ, Juan');
     expect(entrada(fixture).value).toBe('PEREZ, Juan');

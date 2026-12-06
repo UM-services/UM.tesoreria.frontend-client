@@ -4,7 +4,6 @@ import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/ht
 import { appRoutes } from './app.routes';
 import {
   API_URL,
-  HABERES_API_URL,
   authInterceptor,
   errorInterceptor,
   provideAppEnvInfo,
@@ -17,7 +16,6 @@ export const appConfig: ApplicationConfig = {
     provideRouter(appRoutes),
     provideHttpClient(withXhr(), withInterceptors([authInterceptor, errorInterceptor])),
     { provide: API_URL, useValue: environment.apiUrl },
-    { provide: HABERES_API_URL, useValue: environment.haberesApiUrl },
     provideAppEnvInfo({ name: environment.env, version: environment.version })
   ],
 };
