@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.70.0] - 2026-12-06
+
+### Added
+
+- feat(contable): favoritos de grupos de cuentas en **Mayor**. En el modo «Cuentas elegidas» se puede guardar el grupo armado con un nombre, volver a cargarlo tocando su chip y borrarlo con la ×. Los favoritos son de cada usuario y se guardan en el core (`GET/POST /balance/mayor/favorito`, `DELETE /balance/mayor/favorito/{id}`).
+- feat(contable): `MayorService` suma `favoritos()`, `guardarFavorito()` y `eliminarFavorito()`.
+
+### Tests
+
+- test(contable): `mayor.spec.ts` cubre la carga de favoritos (con la pantalla operativa si falla), el guardado con nombre, la validación sin cuentas o sin nombre, el aviso de nombre duplicado, el uso y la eliminación de un favorito y su visibilidad sólo en «Cuentas elegidas».
+
+### Requisitos
+
+- Core con `GET/POST /balance/mayor/favorito` y `DELETE /balance/mayor/favorito/{id}`, y el script V449 aplicado. Sin permisos nuevos.
+
 ## [0.69.1] - 2026-12-06
 
 ### Changed

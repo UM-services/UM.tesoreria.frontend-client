@@ -71,7 +71,25 @@
       }
       @if (modo() === 'varias') {
         <div class="md:col-span-6">
-          <label for="mayor-buscar" class="um-label">Buscar cuenta (número o nombre)</label>
+          <div data-testid="favoritos">
+            <h3 class="um-label">Favoritos</h3>
+            @if (favoritos().length > 0) {
+              <ul class="mt-2 flex flex-wrap gap-2" aria-label="Grupos favoritos">
+                @for (f of favoritos(); track f.favoritoId) {
+                  <li class="inline-flex items-stretch">
+                    <button type="button" class="um-btn-secondary rounded-r-none" [attr.title]="f.cuentas.length + ' cuentas'" (click)="usarFavorito(f)">
+                      {{ f.nombre }} ({{ f.cuentas.length }})
+                    </button>
+                    <button type="button" class="um-btn-secondary rounded-l-none" [attr.aria-label]="'Eliminar favorito ' + f.nombre" (click)="eliminarFavorito(f)">×</button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="mt-1 text-sm text-um-muted">Todavía no guardaste grupos de cuentas.</p>
+            }
+          </div>
+
+          <label for="mayor-buscar" class="um-label mt-4 block">Buscar cuenta (número o nombre)</label>
           <input id="mayor-buscar" type="text" class="um-input mt-1 w-full" [value]="busqueda()"
             (input)="busqueda.set(valor($event))" (keydown.enter)="agregarEscrita()" autocomplete="off" />
           @if (sugerencias().length > 0) {
@@ -95,6 +113,18 @@
               }
             </ul>
           }
+
+          <div class="mt-4 flex flex-wrap items-end gap-2" data-testid="guardar-favorito">
+            <div class="grow">
+              <label for="mayor-favorito-nombre" class="um-label">Guardar las cuentas elegidas como favorito</label>
+              <input id="mayor-favorito-nombre" type="text" maxlength="80" class="um-input mt-1 w-full"
+                placeholder="Nombre del grupo" [value]="nombreFavorito()"
+                (input)="nombreFavorito.set(valor($event))" (keydown.enter)="guardarFavorito()" autocomplete="off" />
+            </div>
+            <button type="button" class="um-btn-secondary" [disabled]="!puedeGuardarFavorito()" (click)="guardarFavorito()">
+              {{ guardandoFavorito() ? 'Guardando…' : 'Guardar favorito' }}
+            </button>
+          </div>
         </div>
       }
 
