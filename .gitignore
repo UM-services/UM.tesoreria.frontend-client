@@ -61,3 +61,7 @@ vitest.config.*.timestamp*
 
 # graphify knowledge graph (local, rebuilt by git hooks)
 /graphify-out/
+
+.nx/polygraph
+.claude/worktrees
+.claude/settings.local.json
