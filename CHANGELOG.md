@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.72.0] - 2026-12-07
+
+### Added
+
+- feat(contable): **Consultas › Movimientos** (`/consultas/movimientos`) lista las líneas contables de un rango de fechas sin agrupar, con comprobante, proveedor, CUIT y los totales del core (`POST /movimientoConsulta/movimientos`). Filtro con selector de **Ejercicio** (`GET /ejercicio/`) y fechas, rango validado antes de pedir (desde posterior a hasta, más de 400 días) y paginación de líneas en el cliente (100, 250 o 500) ([movimientos.ts], [filtro-rango.ts]).
+- feat(contable): **Consultas › Diferencia** (`/consultas/diferencia`) muestra los asientos del rango cuyo debe no es igual al haber, con totales y la diferencia que informa el core (`POST /movimientoConsulta/noCuadrados`); cada asiento despliega sus líneas. Sin asientos descuadrados lo dice ([diferencia.ts]).
+- feat(contable): **Consultas › Asiento** (`/consultas/asiento/{yyyy-MM-dd}/{orden}`) muestra un asiento con sus líneas, cuentas, proveedores y totales, y lo marca si está descuadrado (`GET /movimientoConsulta/asiento/{fecha}/{orden}`). Se abre desde el encabezado de cada asiento del **Libro Diario**, desde el número de asiento en **Movimientos** y en **Diferencia**, o se busca por fecha y número; el 404 del core se muestra con su mensaje ([asiento.ts], [libro-diario.html]).
+- feat(contable): **Plan de cuentas** suma **Recalcular grados** (`POST /cuenta/recalcularGrados`), con confirmación previa porque reescribe el plan, y muestra cuántas cuentas cambiaron de grado y cuántos nombres se limpiaron. Solo lo ve quien tiene `contable.recalcular_grados` (`*uiPermiso`) ([plan-cuentas.ts], [plan-cuentas.service.ts]).
+
+### Tests
+
+- test(contable): specs de `MovimientoConsultaService`, `rango-consulta`, Diferencia, Movimientos y Asiento (contrato del selector de ejercicio, pedidos, paginación, enlaces al asiento y rechazos 404/409 del core); Plan de cuentas cubre el permiso, la confirmación, el resultado y el 409; Sumas y saldos cubre los 409 `FUERA_DE_EJERCICIO` y `DESDE_POSTERIOR` del Excel leídos del blob; Libro Diario cubre el enlace al asiento.
+
+### Requisitos
+
+- Core con `/movimientoConsulta/noCuadrados`, `/movimientos` y `/asiento` (core#571, core#573, core#567) y `POST /cuenta/recalcularGrados` con la clave `contable.recalcular_grados` en `permisos.yaml` (core#572). Las consultas nuevas no llevan permiso.
+## [0.71.0] - 2026-12-07
+
+### Added
+
+- **feat(gastos)**: botón **Descargar Excel** en la pantalla Gastos, junto a "Nuevo Gasto". Pide `GET /api/tesoreria/report/compras/gastos/excel` (blob, lo arma report-service) y baja `gastos.<fecha>.xlsx` con todos los gastos, sin importar la página ni la búsqueda. Mientras genera, el botón se deshabilita y muestra "Generando Excel..."; si falla avisa "Error al generar el Excel de gastos." (el 403 lo muestra la franja del shell). Visible con el permiso `compras.gastos.crear` (el mismo que "Nuevo Gasto"); no se crea un permiso aparte.
+
+### Tests
+
+- test(gastos): `gastos.spec.ts` suma 3 casos (descarga, un solo pedido a la vez, error y 403); la spec queda en 21 en verde.
+
+### Requisitos
+
+- report-service con `GET /api/tesoreria/report/compras/gastos/excel`. Sin permisos nuevos (usa `compras.gastos.crear`).
+
 ## [0.70.0] - 2026-12-06
 
 ### Added

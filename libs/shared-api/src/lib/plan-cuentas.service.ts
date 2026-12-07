@@ -39,6 +39,12 @@ export interface CuentaCambios {
   visible?: number;
 }
 
+/** Resultado de recalcular el plan: cuentas con grados corregidos y nombres sin saltos de línea. */
+export interface RecalculoGrados {
+  gradosActualizados: number;
+  nombresLimpiados: number;
+}
+
 /**
  * Acceso a `/cuenta` del core y al Excel de `report` para la pantalla "Plan de Cuentas". Las reglas
  * (padre, consistencia de niveles, bajas con movimientos o hijas) las decide el
@@ -74,5 +80,10 @@ export class PlanCuentasService {
 
   eliminar(numeroCuenta: number): Observable<void> {
     return this.http.delete<void>(`${this.coreUrl}/cuenta/${numeroCuenta}`);
+  }
+
+  /** Recalcula los grados de todo el plan y quita los saltos de línea de los nombres; escribe en el plan (`contable.recalcular_grados`). */
+  recalcularGrados(): Observable<RecalculoGrados> {
+    return this.http.post<RecalculoGrados>(`${this.coreUrl}/cuenta/recalcularGrados`, null);
   }
 }

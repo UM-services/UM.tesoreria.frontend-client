@@ -56,6 +56,9 @@ export class AppComponent {
         { label: 'Mayor', path: '/consultas/mayor' },
         { label: 'Sumas y saldos', path: '/consultas/sumas-saldos' },
         { label: 'Libro Diario', path: '/consultas/libro-diario' },
+        { label: 'Movimientos', path: '/consultas/movimientos' },
+        { label: 'Diferencia', path: '/consultas/diferencia' },
+        { label: 'Asiento', path: '/consultas/asiento' },
       ],
     },
   ];
