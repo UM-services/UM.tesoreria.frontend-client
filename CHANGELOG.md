@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.65.0] - 2026-12-07
+ 
+### Added
+ 
+- **feat(gastos)**: botón **Descargar Excel** en la pantalla Gastos, junto a "Nuevo Gasto". Pide `GET /api/tesoreria/report/compras/gastos/excel` (blob, lo arma report-service) y baja `gastos.<fecha>.xlsx` con todos los gastos, sin importar la página ni la búsqueda. Mientras genera, el botón se deshabilita y muestra "Generando Excel..."; si falla avisa "Error al generar el Excel de gastos." (el 403 lo muestra la franja del shell). Visible con el permiso `compras.gastos.crear` (el mismo que "Nuevo Gasto"); no se crea un permiso aparte.
+ 
+### Tests
+ 
+- test(gastos): `gastos.spec.ts` suma 3 casos (descarga, un solo pedido a la vez, error y 403); la spec queda en 21 en verde.
+
 ## [0.70.0] - 2026-12-06
 
 ### Added
