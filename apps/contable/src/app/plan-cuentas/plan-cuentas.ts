@@ -1,14 +1,25 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { Cuenta, CuentaCambios, PlanCuentasService, Sede } from '@tesoreria/shared-api';
+import { PermisoDirective } from '@tesoreria/ui-layout';
+
+/** Permiso de la acción que reescribe grados y nombres de todo el plan. */
+export const PERMISO_RECALCULAR_GRADOS = 'contable.recalcular_grados';
 
 const FORMATO_CUENTA = /^\d{11}$/;
 /** Valor del filtro de sede para las cuentas sin sede asignada. */
@@ -35,12 +46,17 @@ function descargarBlob(blob: Blob, nombre: string): void {
 @Component({
   selector: 'app-plan-cuentas',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, PermisoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './plan-cuentas.html',
 })
 export class PlanCuentasComponent implements OnInit {
   private readonly service = inject(PlanCuentasService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly cancelarRecalculoBoton =
+    viewChild<ElementRef<HTMLButtonElement>>('cancelarRecalculoBoton');
+  private readonly recalcularBoton = viewChild<ElementRef<HTMLButtonElement>>('recalcularBoton');
 
   readonly cuentas = signal<Cuenta[]>([]);
   readonly sedes = signal<Sede[]>([]);
@@ -50,6 +66,20 @@ export class PlanCuentasComponent implements OnInit {
   readonly successMessage = signal('');
   readonly confirmandoBaja = signal(false);
   readonly exportando = signal(false);
+  readonly confirmandoRecalculo = signal(false);
+  readonly recalculando = signal(false);
+  /** Falso desde que se descarta el plan hasta que llega el nuevo: sin plan no se sabe si una cuenta existe. */
+  readonly planCargado = signal(false);
+  private readonly visibilidadesPendientes = signal(0);
+  readonly edicionBloqueada = computed(
+    () => this.recalculando() || this.cargando() || this.visibilidadesPendientes() > 0,
+  );
+  /** Sin plan cargado no se sabe si una cuenta existe ni cuál es su sede: el formulario queda deshabilitado. */
+  readonly formularioBloqueado = computed(() => this.edicionBloqueada() || !this.planCargado());
+  readonly permisoRecalcular = PERMISO_RECALCULAR_GRADOS;
+  private ultimaCarga = 0;
+  /** Tras recalcular, el botón queda deshabilitado mientras recarga: el foco vuelve cuando termina. */
+  private focoAlCargar = false;
 
   /** '' = todas, SIN_SEDE = sin sede, o el id de la sede. */
   readonly filtroSede = signal('');
@@ -72,7 +102,12 @@ export class PlanCuentasComponent implements OnInit {
   });
 
   readonly puedeGrabar = computed(
-    () => this.formatoValido() && this.nombre().trim() !== '' && !this.guardando(),
+    () =>
+      this.formatoValido() &&
+      this.nombre().trim() !== '' &&
+      !this.guardando() &&
+      this.planCargado() &&
+      !this.edicionBloqueada(),
   );
 
   readonly visibles = computed(() => {
@@ -123,6 +158,7 @@ export class PlanCuentasComponent implements OnInit {
   }
 
   seleccionar(cuenta: Cuenta): void {
+    if (this.formularioBloqueado()) return;
     this.confirmandoBaja.set(false);
     this.numero.set(String(cuenta.numeroCuenta));
     this.cargarCampos(cuenta);
@@ -161,7 +197,111 @@ export class PlanCuentasComponent implements OnInit {
     });
   }
 
+  /** Abre la confirmación y le pasa el foco, así el teclado y el lector de pantalla llegan a ella. */
+  pedirRecalculo(): void {
+    this.limpiarMensajes();
+    this.confirmandoRecalculo.set(true);
+    afterNextRender(() => this.cancelarRecalculoBoton()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  cancelarRecalculo(): void {
+    this.confirmandoRecalculo.set(false);
+    this.devolverFoco();
+  }
+
+  /**
+   * Recalcula grados y limpia nombres en el core; informa cuántas cuentas cambió y recarga el plan.
+   * La cuenta abierta en el formulario se vuelve a cargar desde el plan nuevo (se descartan los
+   * cambios sin grabar, lo avisa la confirmación): si no, «Regrabar» enviaría el nombre anterior y
+   * desharía la limpieza.
+   */
+  confirmarRecalculo(): void {
+    if (this.recalculando() || this.guardando() || this.visibilidadesPendientes() > 0) {
+      return;
+    }
+    this.recalculando.set(true);
+    this.service
+      .recalcularGrados()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => {
+          this.recalculando.set(false);
+          this.confirmandoRecalculo.set(false);
+          this.successMessage.set(
+            `Plan recalculado: ${r.gradosActualizados} ${r.gradosActualizados === 1 ? 'cuenta' : 'cuentas'} con grados actualizados y ${r.nombresLimpiados} ${r.nombresLimpiados === 1 ? 'nombre limpiado' : 'nombres limpiados'}.`,
+          );
+          this.descartarPlanYRecargar();
+        },
+        error: (err: unknown) => {
+          this.recalculando.set(false);
+          this.confirmandoRecalculo.set(false);
+          this.errorMessage.set(this.mensaje(err, 'recalcular los grados'));
+          // Un rechazo 4xx garantiza que el core no grabó. Cualquier otro error (corte de red,
+          // timeout, 5xx) no prueba que no haya grabado: se descarta el plan en pantalla para que
+          // «Regrabar» no reenvíe el nombre anterior.
+          const rechazado =
+            err instanceof HttpErrorResponse && err.status >= 400 && err.status < 500;
+          if (rechazado) {
+            this.devolverFoco();
+          } else {
+            this.descartarPlanYRecargar();
+          }
+        },
+      });
+  }
+
+  /**
+   * El plan en pantalla y la cuenta abierta quedaron viejos: se descartan ya, así mientras llega el
+   * plan nuevo (o si no llega) no hay fila ni formulario con el nombre anterior que «Regrabar» pueda
+   * enviar; el formulario queda deshabilitado hasta que llegue. Un borrador de cuenta nueva se conserva.
+   */
+  private descartarPlanYRecargar(): void {
+    const abierta = this.existente()?.numeroCuenta;
+    if (abierta !== undefined) {
+      this.numero.set('');
+      this.nombre.set('');
+      this.sedeId.set('');
+    }
+    this.cuentas.set([]);
+    this.planCargado.set(false);
+    this.focoAlCargar = true;
+    this.recargar(abierta, true);
+  }
+
+  /** Solo recupera el foco perdido: si mientras recargaba se pasó a otro campo, no se lo quita. */
+  private focoTrasCargar(): void {
+    if (!this.focoAlCargar) {
+      return;
+    }
+    this.focoAlCargar = false;
+    afterNextRender(
+      () => {
+        const boton = this.recalcularBoton()?.nativeElement;
+        const activo = boton?.ownerDocument.activeElement;
+        if (boton && (!activo || activo === boton.ownerDocument.body)) {
+          boton.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private devolverFoco(): void {
+    afterNextRender(() => this.recalcularBoton()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /** Vuelve a pedir el plan cuando su carga falló; mientras no llega no se puede grabar. */
+  reintentarCarga(): void {
+    this.errorMessage.set('');
+    this.recargar();
+  }
+
   limpiar(): void {
+    if (this.edicionBloqueada()) return;
     this.numero.set('');
     this.nombre.set('');
     this.sedeId.set('');
@@ -198,7 +338,7 @@ export class PlanCuentasComponent implements OnInit {
   }
 
   pedirBaja(): void {
-    if (this.existente()) {
+    if (!this.edicionBloqueada() && this.existente()) {
       this.limpiarMensajes();
       this.confirmandoBaja.set(true);
     }
@@ -210,7 +350,7 @@ export class PlanCuentasComponent implements OnInit {
 
   confirmarBaja(): void {
     const cuenta = this.existente();
-    if (!cuenta) {
+    if (!cuenta || this.guardando() || this.edicionBloqueada()) {
       return;
     }
     this.guardando.set(true);
@@ -234,21 +374,29 @@ export class PlanCuentasComponent implements OnInit {
 
   alternarVisible(cuenta: Cuenta, evento: Event): void {
     const casilla = evento.target as HTMLInputElement;
+    if (this.edicionBloqueada()) {
+      casilla.checked = cuenta.visible === 1;
+      return;
+    }
     this.limpiarMensajes();
-    this.service.editar(cuenta.numeroCuenta, { visible: cuenta.visible === 1 ? 0 : 1 }).subscribe({
-      next: (guardada) =>
-        this.cuentas.update((lista) =>
-          lista.map((otra) =>
-            otra.numeroCuenta === cuenta.numeroCuenta
-              ? { ...otra, visible: guardada.visible }
-              : otra,
+    this.visibilidadesPendientes.update((n) => n + 1);
+    this.service
+      .editar(cuenta.numeroCuenta, { visible: cuenta.visible === 1 ? 0 : 1 })
+      .pipe(finalize(() => this.visibilidadesPendientes.update((n) => n - 1)))
+      .subscribe({
+        next: (guardada) =>
+          this.cuentas.update((lista) =>
+            lista.map((otra) =>
+              otra.numeroCuenta === cuenta.numeroCuenta
+                ? { ...otra, visible: guardada.visible }
+                : otra,
+            ),
           ),
-        ),
-      error: (err: unknown) => {
-        casilla.checked = cuenta.visible === 1;
-        this.errorMessage.set(this.mensaje(err, 'cambiar la visibilidad'));
-      },
-    });
+        error: (err: unknown) => {
+          casilla.checked = cuenta.visible === 1;
+          this.errorMessage.set(this.mensaje(err, 'cambiar la visibilidad'));
+        },
+      });
   }
 
   private cargarCampos(cuenta: Cuenta): void {
@@ -273,22 +421,42 @@ export class PlanCuentasComponent implements OnInit {
     });
   }
 
-  /** Vuelve a leer el plan; el core pudo cambiar integradoras de las cuentas superiores. */
-  private recargar(seleccionar?: number): void {
+  /**
+   * Pide el plan completo. Solo aplica la respuesta del último pedido: una recarga vieja (por
+   * ejemplo, la de un grabado que terminó durante un recálculo) no pisa el plan más nuevo.
+   * Con `siFormularioVacio` reabre la cuenta solo si nadie empezó a escribir otra mientras tanto.
+   */
+  private recargar(seleccionar?: number, siFormularioVacio = false): void {
+    const carga = ++this.ultimaCarga;
     this.cargando.set(true);
     this.service.cuentas().subscribe({
       next: (cuentas) => {
+        if (carga !== this.ultimaCarga) {
+          return;
+        }
         const ordenadas = [...(cuentas ?? [])].sort((a, b) => a.numeroCuenta - b.numeroCuenta);
         this.cuentas.set(ordenadas);
+        this.planCargado.set(true);
         this.cargando.set(false);
+        this.focoTrasCargar();
         const cuenta = seleccionar ? ordenadas.find((c) => c.numeroCuenta === seleccionar) : null;
-        if (cuenta) {
+        if (cuenta && (!siFormularioVacio || this.numero() === '')) {
           this.seleccionar(cuenta);
         }
       },
       error: () => {
+        if (carga !== this.ultimaCarga) {
+          return;
+        }
         this.cargando.set(false);
-        this.errorMessage.set('No se pudo cargar el plan de cuentas.');
+        this.planCargado.set(false);
+        this.focoTrasCargar();
+        const actual = this.errorMessage();
+        this.errorMessage.set(
+          actual
+            ? `${actual} No se pudo cargar el plan de cuentas.`
+            : 'No se pudo cargar el plan de cuentas.',
+        );
       },
     });
   }

@@ -94,6 +94,7 @@ export class GastosComponent implements OnInit {
   private readonly articuloUrl = '/api/tesoreria/compras/articulo';
   private readonly ubicacionUrl = '/api/tesoreria/compras/ubicacion';
   private readonly ubicacionArticuloUrl = '/api/tesoreria/compras/ubicacionArticulo';
+  private readonly reportUrl = '/api/tesoreria/report/compras/gastos';
 
   public gastos: Articulo[] = [];
   public filteredGastos: Articulo[] = [];
@@ -109,6 +110,7 @@ export class GastosComponent implements OnInit {
   /** Fase de la cadena de guardado (POST/PUT → GET /articulo/{id} → /new). */
   public estadoGuardado: 'guardando' | 'comprobando' | null = null;
   public isAsignando = false;
+  public isDownloadingSheet = false;
   private avisoTimer: ReturnType<typeof setTimeout> | null = null;
   public isBuscadorCuentaOpen = false;
 
@@ -319,6 +321,37 @@ export class GastosComponent implements OnInit {
         this.zone.run(() => {
           this.isAsignando = false;
           this.avisar('error', mensajeDeError(err, 'Error al asignar la ubicación.'));
+        });
+      },
+    });
+  }
+
+  /** Excel con todos los gastos (no sólo la página ni la búsqueda); lo arma el backend. */
+  descargarPlanilla() {
+    if (this.isDownloadingSheet) return;
+    this.isDownloadingSheet = true;
+    this.cdr.detectChanges();
+    this.http.get(`${this.reportUrl}/excel`, { responseType: 'blob' }).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gastos.${Date.now()}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        this.zone.run(() => {
+          this.isDownloadingSheet = false;
+          this.cdr.detectChanges();
+        });
+      },
+      error: (err) => {
+        this.zone.run(() => {
+          this.isDownloadingSheet = false;
+          // El 403 ya lo muestra la franja del shell.
+          if (err?.status !== 403) this.showError('Error al generar el Excel de gastos.');
+          this.cdr.detectChanges();
         });
       },
     });

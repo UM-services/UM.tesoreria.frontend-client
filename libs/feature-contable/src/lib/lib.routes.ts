@@ -44,6 +44,38 @@ export const MAYOR_ROUTES: Route[] = [
   },
 ];
 
+/** Diferencia: asientos de un rango cuyo debe no es igual al haber. */
+export const DIFERENCIA_ROUTES: Route[] = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./movimiento-consulta/diferencia/diferencia').then((m) => m.DiferenciaComponent),
+  },
+];
+
+/** Movimientos contables: las líneas de un rango con comprobante, proveedor y CUIT. */
+export const MOVIMIENTOS_ROUTES: Route[] = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./movimiento-consulta/movimientos/movimientos').then((m) => m.MovimientosComponent),
+  },
+];
+
+/** Consulta de un asiento: `/consultas/asiento` busca; `/consultas/asiento/{yyyy-MM-dd}/{orden}` lo abre. */
+export const ASIENTO_ROUTES: Route[] = [
+  {
+    path: ':fecha/:orden',
+    loadComponent: () =>
+      import('./movimiento-consulta/asiento/asiento').then((m) => m.AsientoComponent),
+  },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./movimiento-consulta/asiento/asiento').then((m) => m.AsientoComponent),
+  },
+];
+
 /** Asientos de cierre: resultado y activo-pasivo (la variante llega por `data.modo`). */
 export const ASIENTO_CIERRE_ROUTES: Route[] = [
   {

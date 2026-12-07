@@ -1,10 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { API_URL } from '@tesoreria/shared-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlanCuentasComponent } from './plan-cuentas';
-import { Cuenta, PlanCuentasService, Sede } from '@tesoreria/shared-api';
+import { Cuenta, PermisosService, PlanCuentasService, Sede } from '@tesoreria/shared-api';
 
 const BASE = 'http://localhost/api/cuenta';
 const SEDES_URL = 'http://localhost/api/geografica/';
@@ -46,14 +47,20 @@ describe('PlanCuentasComponent', () => {
   let fixture: ComponentFixture<PlanCuentasComponent>;
   let componente: PlanCuentasComponent;
   let http: HttpTestingController;
+  const permisos = signal<ReadonlySet<string>>(new Set(['contable.recalcular_grados']));
 
   beforeEach(async () => {
+    permisos.set(new Set(['contable.recalcular_grados']));
     await TestBed.configureTestingModule({
       imports: [PlanCuentasComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_URL, useValue: 'http://localhost/api' },
+        {
+          provide: PermisosService,
+          useValue: { hasPermiso: (clave: string) => permisos().has(clave) },
+        },
       ],
     }).compileComponents();
 
@@ -278,8 +285,9 @@ describe('PlanCuentasComponent', () => {
     const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
     const boton = () =>
-      Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-        .find((b) => /Exportar a Excel|Generando/.test(b.textContent ?? ''));
+      Array.from(
+        fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+      ).find((b) => /Exportar a Excel|Generando/.test(b.textContent ?? ''));
     let clicks: HTMLAnchorElement[];
 
     beforeEach(() => {
@@ -337,7 +345,9 @@ describe('PlanCuentasComponent', () => {
     // protects=si report falla se avisa, no se descarga nada y se puede reintentar; fails_when=no hay aviso, el botón queda trabado o el reintento no vuelve a pedir; no_claim=no define el texto de error del servidor
     it('si falla muestra el aviso y permite reintentar', () => {
       boton()?.click();
-      http.expectOne(EXCEL_URL).flush(new Blob(['error']), { status: 500, statusText: 'Server Error' });
+      http
+        .expectOne(EXCEL_URL)
+        .flush(new Blob(['error']), { status: 500, statusText: 'Server Error' });
       fixture.detectChanges();
 
       expect(componente.errorMessage()).toBe('No se pudo generar el Excel del plan de cuentas.');
@@ -367,6 +377,424 @@ describe('PlanCuentasComponent', () => {
 
       control.expectOne('/api/tesoreria/report/contable/plan-cuentas/excel').flush(new Blob([]));
       control.verify();
+    });
+  });
+  describe('recalcular grados', () => {
+    const RECALCULO = `${BASE}/recalcularGrados`;
+    const botonRecalcular = () =>
+      fixture.nativeElement.querySelector(
+        '[data-testid="recalcular-grados"]',
+      ) as HTMLButtonElement | null;
+    const confirmacion = () =>
+      fixture.nativeElement.querySelector(
+        '[data-testid="confirmar-recalculo"]',
+      ) as HTMLElement | null;
+    const confirmar = () =>
+      fixture.nativeElement.querySelector(
+        '[data-testid="confirmar-recalculo-si"]',
+      ) as HTMLButtonElement;
+
+    // protects=la acción que escribe solo aparece con contable.recalcular_grados; fails_when=se muestra sin el permiso o no aparece con él; no_claim=el backend también lo exige
+    it('solo se ve con el permiso contable.recalcular_grados', () => {
+      expect(botonRecalcular()).not.toBeNull();
+      permisos.set(new Set());
+      fixture.detectChanges();
+      expect(botonRecalcular()).toBeNull();
+    });
+
+    // protects=pulsar el botón no escribe: primero pide confirmación y cancelar no llama al core; fails_when=el POST sale sin confirmar; no_claim=no prueba el teclado
+    it('pide confirmación y cancelar no llama al core', () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      expect(confirmacion()?.textContent).toContain('todas las cuentas del plan');
+      http.expectNone(RECALCULO);
+      const cancelar = Array.from(confirmacion()?.querySelectorAll('button') ?? []).find(
+        (b) => b.textContent?.trim() === 'Cancelar',
+      ) as HTMLButtonElement;
+      cancelar.click();
+      fixture.detectChanges();
+      expect(confirmacion()).toBeNull();
+      http.expectNone(RECALCULO);
+    });
+
+    // protects=confirmar hace POST /cuenta/recalcularGrados, muestra {gradosActualizados, nombresLimpiados} y recarga el plan; fails_when=no se informa el resultado o el plan queda con los grados viejos; no_claim=no prueba el cálculo del core
+    it('confirmar recalcula, informa el resultado y recarga el plan', () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      fixture.detectChanges();
+      expect(confirmar().disabled).toBe(true);
+      const req = http.expectOne(RECALCULO);
+      expect(req.request.method).toBe('POST');
+      req.flush({ gradosActualizados: 3, nombresLimpiados: 1 });
+      fixture.detectChanges();
+      expect(componente.successMessage()).toBe(
+        'Plan recalculado: 3 cuentas con grados actualizados y 1 nombre limpiado.',
+      );
+      expect(confirmacion()).toBeNull();
+      http.expectOne(`${BASE}/`).flush(PLAN);
+    });
+
+    // protects=la cuenta abierta en el formulario se recarga con el nombre limpio, así «Regrabar» no deshace la limpieza; fails_when=queda el nombre viejo con saltos de línea y se vuelve a enviar; no_claim=no prueba la limpieza del core
+    it('después de recalcular, la cuenta abierta toma el nombre limpio del plan', () => {
+      const sucia = { ...CAJA_MZA, nombre: 'Caja\r\nMendoza' };
+      componente.seleccionar(sucia);
+      fixture.detectChanges();
+      expect(componente.nombre()).toBe('Caja\r\nMendoza');
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      expect(
+        confirmacion()?.querySelector('[data-testid="aviso-formulario"]')?.textContent,
+      ).toContain('los cambios sin grabar se pierden');
+      confirmar().click();
+      expect(componente.puedeGrabar()).toBe(false);
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 1 });
+      expect(componente.nombre()).toBe('');
+      expect(componente.puedeGrabar()).toBe(false);
+      http
+        .expectOne(`${BASE}/`)
+        .flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
+      fixture.detectChanges();
+      expect(componente.numero()).toBe(String(CAJA_MZA.numeroCuenta));
+      expect(componente.nombre()).toBe('CajaMendoza');
+    });
+
+    // protects=si la recarga del plan falla después de recalcular, el formulario queda vacío y no se puede reenviar el nombre viejo; fails_when=«Regrabar» sigue habilitado con el nombre anterior; no_claim=no prueba la red real
+    it('si la recarga falla, el formulario queda vacío', () => {
+      componente.seleccionar({ ...CAJA_MZA, nombre: 'Caja\r\nMendoza' });
+      fixture.detectChanges();
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 1 });
+      http.expectOne(`${BASE}/`).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      fixture.detectChanges();
+      expect(componente.numero()).toBe('');
+      expect(componente.nombre()).toBe('');
+      expect(componente.puedeGrabar()).toBe(false);
+      expect(componente.cuentas()).toEqual([]);
+      expect(filas().filter((f) => f.textContent?.includes('Mendoza'))).toHaveLength(0);
+    });
+
+    // protects=el borrador de una cuenta nueva sin grabar sobrevive al recálculo; fails_when=el recálculo borra lo que se estaba escribiendo; no_claim=no prueba el alta
+    it('conserva el borrador de una cuenta nueva', () => {
+      componente.alCambiarNumero('11010000099');
+      componente.nombre.set('Caja nueva');
+      fixture.detectChanges();
+      expect(componente.existente()).toBeNull();
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      expect(confirmacion()?.querySelector('[data-testid="aviso-formulario"]')).toBeNull();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 0 });
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(componente.numero()).toBe('11010000099');
+      expect(componente.nombre()).toBe('Caja nueva');
+    });
+
+    // protects=una recarga vieja (de un grabado que terminó durante el recálculo) no pisa el plan recalculado; fails_when=vuelve la lista con el nombre anterior; no_claim=no prueba la red real
+    it('ignora la respuesta de una recarga anterior', () => {
+      componente.seleccionar(CAJA_MZA);
+      componente.nombre.set('Caja\r\nMendoza');
+      componente.grabar();
+      http
+        .expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`)
+        .flush({ ...CAJA_MZA, nombre: 'Caja\r\nMendoza' });
+      const recargaDelGrabado = http.expectOne(`${BASE}/`);
+      componente.confirmarRecalculo();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 1 });
+      const recargaDelRecalculo = http.expectOne(`${BASE}/`);
+      recargaDelRecalculo.flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
+      recargaDelGrabado.flush([PASIVO, { ...CAJA_MZA, nombre: 'Caja\r\nMendoza' }, ACTIVO, CAJA]);
+      fixture.detectChanges();
+      expect(
+        componente.cuentas().find((c) => c.numeroCuenta === CAJA_MZA.numeroCuenta)?.nombre,
+      ).toBe('CajaMendoza');
+      expect(componente.nombre()).toBe('CajaMendoza');
+    });
+
+    // protects=si mientras recarga el plan se empieza a escribir otra cuenta, la recarga no la pisa; fails_when=se reabre la cuenta anterior sobre lo escrito; no_claim=no prueba el teclado
+    it('no pisa una cuenta que se empezó a escribir durante la recarga', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 0 });
+      componente.alCambiarNumero('11010000099');
+      componente.nombre.set('Caja nueva');
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(componente.numero()).toBe('11010000099');
+      expect(componente.nombre()).toBe('Caja nueva');
+    });
+
+    // protects=no se puede recalcular mientras se graba una cuenta; fails_when=el botón queda habilitado y los dos pedidos se cruzan; no_claim=no prueba el core
+    it('deshabilita Recalcular mientras se graba', () => {
+      componente.seleccionar(CAJA_MZA);
+      componente.grabar();
+      fixture.detectChanges();
+      expect(botonRecalcular()?.disabled).toBe(true);
+      http.expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`).flush(CAJA_MZA);
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(botonRecalcular()?.disabled).toBe(false);
+    });
+
+    // protects=con la confirmación ya abierta, un grabado en curso impide confirmar el recálculo; fails_when=salen el PUT y el POST cruzados y el grabado restaura el nombre viejo; no_claim=no prueba el orden real en el core
+    it('no confirma el recálculo mientras se graba con la confirmación abierta', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      componente.grabar();
+      fixture.detectChanges();
+      expect(confirmar().disabled).toBe(true);
+      componente.confirmarRecalculo();
+      http.expectNone(RECALCULO);
+      http.expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`).flush(CAJA_MZA);
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(confirmar().disabled).toBe(false);
+    });
+
+    // protects=la confirmación recibe el foco al abrirse y lo devuelve al botón al cancelar; fails_when=el foco queda en body y el lector no anuncia el diálogo; no_claim=no prueba lectores de pantalla reales
+    it('mueve el foco a la confirmación y lo devuelve al cancelar', async () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement?.textContent?.trim()).toBe('Cancelar');
+      (document.activeElement as HTMLButtonElement).click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(botonRecalcular());
+    });
+
+    // protects=después de recalcular el foco vuelve al botón cuando termina la recarga (antes quedaba en body porque el botón estaba deshabilitado); fails_when=el foco queda en body; no_claim=no prueba lectores de pantalla reales
+    it('devuelve el foco al botón después de recalcular', async () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 1, nombresLimpiados: 0 });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(botonRecalcular()?.disabled).toBe(true);
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(botonRecalcular()?.disabled).toBe(false);
+      expect(document.activeElement).toBe(botonRecalcular());
+    });
+
+    // protects=si durante la recarga se pasó a otro campo, el foco no se le quita al terminar; fails_when=el foco salta al botón mientras se escribe; no_claim=no prueba el teclado real
+    it('no quita el foco de un campo elegido durante la recarga', async () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 1, nombresLimpiados: 0 });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const filtro = fixture.nativeElement.querySelector('#plan-filtro-texto') as HTMLInputElement;
+      filtro.focus();
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(filtro);
+    });
+
+    // protects=el rechazo del core (409 por conflicto concurrente) se muestra con su motivo; fails_when=se traga el error o queda la confirmación abierta; no_claim=no prueba el bloqueo real
+    it('muestra el rechazo del core', () => {
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(
+        {
+          status: 409,
+          error: 'Conflict',
+          message: 'Conflicto concurrente al recalcular los grados del plan de cuentas',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+      fixture.detectChanges();
+      expect(componente.errorMessage()).toBe(
+        'No se pudo recalcular los grados: Conflicto concurrente al recalcular los grados del plan de cuentas',
+      );
+      expect(confirmacion()).toBeNull();
+      expect(componente.recalculando()).toBe(false);
+    });
+
+    // protects=un rechazo 4xx del core (no grabó nada) no descarta la cuenta abierta ni recarga el plan; fails_when=se pierden las ediciones sin grabar por un 403/409; no_claim=no prueba el core
+    it('ante un rechazo 4xx conserva la cuenta abierta', () => {
+      componente.seleccionar(CAJA_MZA);
+      componente.nombre.set('Otro nombre');
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http
+        .expectOne(RECALCULO)
+        .flush({ message: 'Sin permiso' }, { status: 403, statusText: 'Forbidden' });
+      fixture.detectChanges();
+      http.expectNone(`${BASE}/`);
+      expect(componente.numero()).toBe(String(CAJA_MZA.numeroCuenta));
+      expect(componente.nombre()).toBe('Otro nombre');
+    });
+
+    // protects=si la carga del plan falla hay un «Reintentar carga» que lo vuelve a pedir y habilita Grabar al llegar; fails_when=queda bloqueado hasta recargar la página; no_claim=no prueba la red real
+    it('ofrece reintentar la carga del plan', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      http.expectOne(`${BASE}/`).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      fixture.detectChanges();
+      const reintentar = fixture.nativeElement.querySelector(
+        '[data-testid="reintentar-carga"]',
+      ) as HTMLButtonElement;
+      expect(reintentar).not.toBeNull();
+      reintentar.click();
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-testid="reintentar-carga"]')).toBeNull();
+      componente.alCambiarNumero(String(CAJA_MZA.numeroCuenta));
+      componente.nombre.set('Caja Mendoza');
+      expect(componente.puedeGrabar()).toBe(true);
+    });
+
+    // protects=con el plan sin cargar el formulario está deshabilitado, así reintentar la carga no puede dejar grabar una cuenta sin su sede cargada; fails_when=se puede escribir una cuenta existente sin plan y Regrabar manda geograficaId 0; no_claim=no prueba el teclado
+    it('deshabilita el formulario mientras el plan no está cargado', async () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      http.expectOne(`${BASE}/`).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      for (const id of ['#plan-numero', '#plan-nombre', '#plan-sede']) {
+        expect((fixture.nativeElement.querySelector(id) as HTMLInputElement).disabled).toBe(true);
+      }
+      (
+        fixture.nativeElement.querySelector('[data-testid="reintentar-carga"]') as HTMLButtonElement
+      ).click();
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      for (const id of ['#plan-numero', '#plan-nombre', '#plan-sede']) {
+        expect((fixture.nativeElement.querySelector(id) as HTMLInputElement).disabled).toBe(false);
+      }
+    });
+
+    // protects=con el plan sin cargar no se puede abrir una fila vieja: Reintentar carga dejaría el formulario con datos anteriores; fails_when=seleccionar abre la cuenta con planCargado en false; no_claim=no prueba el core
+    it('no abre una cuenta mientras el plan no está cargado', () => {
+      componente.planCargado.set(false);
+      componente.seleccionar(CAJA_MZA);
+      expect(componente.numero()).toBe('');
+      componente.planCargado.set(true);
+      componente.seleccionar(CAJA_MZA);
+      expect(componente.numero()).toBe(String(CAJA_MZA.numeroCuenta));
+    });
+
+    // protects=si el plan no se pudo recargar después de un error ambiguo no se puede grabar: sin plan una cuenta existente parecería nueva y se mandaría un alta; fails_when=Grabar queda habilitado con el plan vacío; no_claim=no prueba el core
+    it('no deja grabar si el plan no se pudo recargar', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      http.expectOne(`${BASE}/`).flush(null, { status: 503, statusText: 'Service Unavailable' });
+      fixture.detectChanges();
+      componente.alCambiarNumero(String(CAJA_MZA.numeroCuenta));
+      componente.nombre.set('Caja Mendoza');
+      expect(componente.puedeGrabar()).toBe(false);
+      expect(componente.errorMessage()).toContain('No se pudo recalcular los grados');
+      expect(componente.errorMessage()).toContain('No se pudo cargar el plan de cuentas');
+    });
+
+    // protects=mientras un cambio de visibilidad está en curso no se puede recalcular ni editar; fails_when=el PUT de visibilidad y el POST de recálculo corren en paralelo; no_claim=no prueba el orden en el core
+    it('bloquea la edición mientras se cambia la visibilidad', () => {
+      const casilla = document.createElement('input');
+      casilla.type = 'checkbox';
+      componente.alternarVisible(CAJA_MZA, { target: casilla } as unknown as Event);
+      fixture.detectChanges();
+      expect(componente.edicionBloqueada()).toBe(true);
+      expect(botonRecalcular()?.disabled).toBe(true);
+      http.expectOne(`${BASE}/${CAJA_MZA.numeroCuenta}`).flush({ ...CAJA_MZA, visible: 0 });
+      fixture.detectChanges();
+      expect(componente.edicionBloqueada()).toBe(false);
+      expect(botonRecalcular()?.disabled).toBe(false);
+    });
+
+    // protects=si el recálculo falla (o se pierde la respuesta) igual se descarta la cuenta abierta y se recarga el plan; fails_when=«Regrabar» reenvía el nombre anterior aunque el core ya lo limpió; no_claim=no prueba un corte de red real
+    it('ante un error descarta la cuenta abierta y recarga el plan', () => {
+      componente.seleccionar({ ...CAJA_MZA, nombre: 'Caja\r\nMendoza' });
+      fixture.detectChanges();
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush(null, { status: 504, statusText: 'Gateway Timeout' });
+      fixture.detectChanges();
+      expect(componente.numero()).toBe('');
+      expect(componente.nombre()).toBe('');
+      expect(componente.puedeGrabar()).toBe(false);
+      http
+        .expectOne(`${BASE}/`)
+        .flush([PASIVO, { ...CAJA_MZA, nombre: 'CajaMendoza' }, ACTIVO, CAJA]);
+      fixture.detectChanges();
+      expect(componente.nombre()).toBe('CajaMendoza');
+    });
+
+    it('no deja editar ni seleccionar otra cuenta mientras el recálculo está pendiente', async () => {
+      componente.seleccionar(CAJA_MZA);
+      fixture.detectChanges();
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      const post = http.expectOne(RECALCULO);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const campo = fixture.nativeElement.querySelector('#plan-nombre') as HTMLInputElement;
+      expect(campo.disabled).toBe(true);
+      const fila = filas().find((f) => f.textContent?.includes(String(PASIVO.numeroCuenta)));
+      expect(fila?.getAttribute('aria-disabled')).toBe('true');
+      fila?.click();
+      expect(componente.numero()).toBe(String(CAJA_MZA.numeroCuenta));
+      post.flush({ gradosActualizados: 0, nombresLimpiados: 0 });
+      http.expectOne(`${BASE}/`).flush(PLAN);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(campo.disabled).toBe(false);
+    });
+
+    // protects=mientras se recarga el plan el formulario está deshabilitado: no se puede escribir una cuenta sin sus datos (sede) ni grabarla; fails_when=se escribe un número existente durante la recarga y «Regrabar» manda geograficaId 0; no_claim=no prueba el teclado real
+    it('deshabilita el formulario mientras recarga el plan', () => {
+      componente.seleccionar(CAJA_MZA);
+      botonRecalcular()?.click();
+      fixture.detectChanges();
+      confirmar().click();
+      http.expectOne(RECALCULO).flush({ gradosActualizados: 0, nombresLimpiados: 0 });
+      fixture.detectChanges();
+      const campo = (id: string) => fixture.nativeElement.querySelector(id) as HTMLInputElement;
+      return fixture.whenStable().then(() => {
+        fixture.detectChanges();
+        expect(campo('#plan-numero').disabled).toBe(true);
+        expect(campo('#plan-nombre').disabled).toBe(true);
+        expect(campo('#plan-sede').disabled).toBe(true);
+        componente.alCambiarNumero(String(CAJA_MZA.numeroCuenta));
+        componente.nombre.set('Otro nombre');
+        expect(componente.puedeGrabar()).toBe(false);
+        http.expectOne(`${BASE}/`).flush(PLAN);
+        fixture.detectChanges();
+        return fixture.whenStable().then(() => {
+          fixture.detectChanges();
+          expect(campo('#plan-numero').disabled).toBe(false);
+        });
+      });
     });
   });
 });

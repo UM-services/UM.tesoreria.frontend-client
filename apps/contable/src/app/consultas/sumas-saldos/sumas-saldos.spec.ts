@@ -183,4 +183,20 @@ describe('SumasSaldosComponent', () => {
     expect(clic).toHaveBeenCalled();
     expect(c.exportando()).toBe(false);
   });
+
+  // protects=los rechazos del Excel (409 FUERA_DE_EJERCICIO, DESDE_POSTERIOR) llegan como blob y se muestra su message; fails_when=sale «[object Blob]» o un texto genérico; no_claim=no prueba qué fechas generan cada rechazo
+  it.each([
+    ['FUERA_DE_EJERCICIO', 'Desde y hasta deben pertenecer al mismo ejercicio'],
+    ['DESDE_POSTERIOR', 'La fecha desde no puede ser posterior a hasta'],
+  ])('muestra el message del %s del Excel', async (codigo, message) => {
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    boton(/Exportar a Excel/).click();
+    http.expectOne(EXCEL).flush(
+      new Blob([JSON.stringify({ status: 409, error: 'Conflict', codigo, message })], { type: 'application/json' }),
+      { status: 409, statusText: 'Conflict' },
+    );
+    await vi.waitFor(() => expect(c.errorMessage()).toBe(message));
+    expect(c.exportando()).toBe(false);
+    expect(clic).not.toHaveBeenCalled();
+  });
 });
