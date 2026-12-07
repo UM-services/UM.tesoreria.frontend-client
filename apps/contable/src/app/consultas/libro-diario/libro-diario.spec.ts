@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { API_URL } from '@tesoreria/shared-api';
 import { InputFechaComponent } from '@tesoreria/ui-layout';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,12 +15,22 @@ const CONSULTA = 'http://localhost/api/movimientoConsulta/libroDiario';
 const EJERCICIOS = 'http://localhost/api/ejercicio/';
 
 const EJERCICIO_2025: Ejercicio = {
-  ejercicioId: 25, nombre: 'Ejercicio Económico 2025', fechaInicio: '2025-03-01T00:00:00+0000',
-  fechaFinal: '2026-02-28T00:00:00+0000', bloqueado: 1, ordenContableResultado: null, ordenContableBienesUso: null,
+  ejercicioId: 25,
+  nombre: 'Ejercicio Económico 2025',
+  fechaInicio: '2025-03-01T00:00:00+0000',
+  fechaFinal: '2026-02-28T00:00:00+0000',
+  bloqueado: 1,
+  ordenContableResultado: null,
+  ordenContableBienesUso: null,
 };
 const EJERCICIO_2026: Ejercicio = {
-  ejercicioId: 26, nombre: 'Ejercicio Económico 2026', fechaInicio: '2026-03-01T00:00:00+0000',
-  fechaFinal: '2027-02-28T00:00:00+0000', bloqueado: 0, ordenContableResultado: null, ordenContableBienesUso: null,
+  ejercicioId: 26,
+  nombre: 'Ejercicio Económico 2026',
+  fechaInicio: '2026-03-01T00:00:00+0000',
+  fechaFinal: '2027-02-28T00:00:00+0000',
+  bloqueado: 0,
+  ordenContableResultado: null,
+  ordenContableBienesUso: null,
 };
 
 function linea(item: number, debe: number | null, haber: number | null): LibroDiarioLinea {
@@ -36,7 +48,12 @@ function linea(item: number, debe: number | null, haber: number | null): LibroDi
   };
 }
 
-function asiento(orden: number, debe: number, haber: number, lineas?: LibroDiarioLinea[]): LibroDiarioAsiento {
+function asiento(
+  orden: number,
+  debe: number,
+  haber: number,
+  lineas?: LibroDiarioLinea[],
+): LibroDiarioAsiento {
   return {
     fechaContable: '2026-11-03T00:00:00Z',
     ordenContable: orden,
@@ -46,7 +63,11 @@ function asiento(orden: number, debe: number, haber: number, lineas?: LibroDiari
   };
 }
 
-function respuesta(asientos: LibroDiarioAsiento[], totalDebe = 0, totalHaber = 0): LibroDiarioResponse {
+function respuesta(
+  asientos: LibroDiarioAsiento[],
+  totalDebe = 0,
+  totalHaber = 0,
+): LibroDiarioResponse {
   return {
     desde: '2026-11-01T00:00:00Z',
     hasta: '2026-11-30T00:00:00Z',
@@ -71,7 +92,9 @@ describe('LibroDiarioComponent', () => {
   const qa = (selector: string) => Array.from(el().querySelectorAll(selector));
   const texto = (selector: string) => q(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const boton = (re: RegExp) =>
-    qa('button').find((b) => re.test(b.getAttribute('aria-label') ?? b.textContent ?? '')) as HTMLButtonElement;
+    qa('button').find((b) =>
+      re.test(b.getAttribute('aria-label') ?? b.textContent ?? ''),
+    ) as HTMLButtonElement;
 
   function consultarConRespuesta(r: LibroDiarioResponse): void {
     c.consultar();
@@ -84,7 +107,12 @@ describe('LibroDiarioComponent', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 18, 12, 0, 0));
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_URL, useValue: 'http://localhost/api' }],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: 'http://localhost/api' },
+      ],
     });
     fixture = TestBed.createComponent(LibroDiarioComponent);
     c = fixture.componentInstance;
@@ -125,14 +153,19 @@ describe('LibroDiarioComponent', () => {
     c.consultar();
     const req = http.expectOne(CONSULTA);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ desde: '2026-04-01T00:00:00Z', hasta: '2026-04-30T00:00:00Z' });
+    expect(req.request.body).toEqual({
+      desde: '2026-04-01T00:00:00Z',
+      hasta: '2026-04-30T00:00:00Z',
+    });
     req.flush(respuesta([]));
   });
 
   // protects=C2: el resumen muestra el rango real y los totales que manda el core, sin recalcular; fails_when=el front suma las líneas o muestra los filtros; no_claim=respuesta armada a mano
   it('el resumen muestra el rango y los totales del core, sin recalcular', () => {
     consultarConRespuesta(respuesta([asiento(1, 100, 100)], 999.5, 888.25));
-    expect(texto('[data-testid="resumen"] h2')).toContain('Libro Diario del 01/11/2026 al 30/11/2026');
+    expect(texto('[data-testid="resumen"] h2')).toContain(
+      'Libro Diario del 01/11/2026 al 30/11/2026',
+    );
     expect(texto('[data-testid="resumen-asientos"]')).toBe('1');
     expect(texto('[data-testid="resumen-debe"]')).toBe('999,50');
     expect(texto('[data-testid="resumen-haber"]')).toBe('888,25');
@@ -154,21 +187,58 @@ describe('LibroDiarioComponent', () => {
     expect(qa('tbody[data-testid="asiento"]').length).toBe(2);
     expect(qa('th[scope="col"]').length).toBe(8);
     expect(qa('th').map((t) => t.textContent?.trim())).toEqual([
-      'Ítem', 'Cuenta', 'Nombre de cuenta', 'Comprobante', 'Proveedor', 'Concepto', 'Debe', 'Haber',
+      'Ítem',
+      'Cuenta',
+      'Nombre de cuenta',
+      'Comprobante',
+      'Proveedor',
+      'Concepto',
+      'Debe',
+      'Haber',
     ]);
     const primero = qa('tbody[data-testid="asiento"]')[0];
-    expect(primero.querySelector('[data-testid="asiento-encabezado"]')?.textContent).toContain('Asiento 1 · 03/11/2026');
+    expect(primero.querySelector('[data-testid="asiento-encabezado"]')?.textContent).toContain(
+      'Asiento 1 · 03/11/2026',
+    );
     const filas = primero.querySelectorAll('[data-testid="linea"]');
     expect(filas.length).toBe(2);
     expect(filas[0].querySelectorAll('td')[6].textContent?.trim()).toBe('100,00'); // debe
     expect(filas[0].querySelectorAll('td')[7].textContent?.trim()).toBe(''); // haber vacío
     expect(filas[1].querySelectorAll('td')[7].textContent?.trim()).toBe('100,00');
-    expect(primero.querySelector('[data-testid="asiento-totales"]')?.textContent).toContain('Totales del asiento');
+    expect(primero.querySelector('[data-testid="asiento-totales"]')?.textContent).toContain(
+      'Totales del asiento',
+    );
+  });
+
+  // protects=el encabezado de cada asiento abre la consulta de asiento con su día y su orden; fails_when=el enlace falta o corre el día; no_claim=no prueba la navegación
+  it('el encabezado del asiento enlaza a la consulta de asiento', () => {
+    consultarConRespuesta(respuesta([asiento(7, 100, 100)], 100, 100));
+    const enlace = q('[data-testid="abrir-asiento"]') as HTMLAnchorElement;
+    expect(enlace.getAttribute('href')).toBe('/consultas/asiento/2026-11-03/7');
+    expect(enlace.textContent?.replace(/\s+/g, ' ').trim()).toBe('Asiento 7 · 03/11/2026');
+  });
+
+  // protects=un asiento sin fecha o sin orden no genera un enlace roto; fails_when=el encabezado enlaza a /consultas/asiento// o a .../null; no_claim=no prueba la navegación
+  it('un asiento sin fecha u orden se muestra sin enlace', () => {
+    const roto: LibroDiarioAsiento = {
+      ...asiento(7, 100, 100),
+      fechaContable: null as unknown as string,
+    };
+    consultarConRespuesta(respuesta([roto, asiento(8, 50, 50)], 150, 150));
+    const enlaces = qa('[data-testid="abrir-asiento"]') as HTMLAnchorElement[];
+    expect(enlaces).toHaveLength(1);
+    expect(enlaces[0].getAttribute('href')).toBe('/consultas/asiento/2026-11-03/8');
   });
 
   // protects=nombre, comprobante, proveedor, debe y haber en null no muestran «null»; fails_when=el template imprime null; no_claim=no prueba datos reales
   it('los nulos del core quedan como celdas vacías', () => {
-    const l: LibroDiarioLinea = { ...linea(1, 10, null), nombreCuenta: null, comprobante: null, proveedor: null, concepto: null };
+    const l: LibroDiarioLinea = {
+      ...linea(1, 10, null),
+      nombreCuenta: null,
+      comprobante: null,
+      proveedor: null,
+      concepto: null,
+    };
     consultarConRespuesta(respuesta([asiento(1, 10, 10, [l])], 10, 10));
     expect(el().textContent).not.toContain('null');
     expect(el().textContent).not.toContain('undefined');
@@ -208,7 +278,9 @@ describe('LibroDiarioComponent', () => {
   // protects=C4: un rango sin movimientos muestra el mensaje y totales en cero, sin tabla ni pie; fails_when=queda una tabla vacía o falta el mensaje; no_claim=respuesta armada a mano
   it('sin movimientos muestra el aviso, totales en cero y sin tabla ni pie', () => {
     consultarConRespuesta(respuesta([], 0, 0));
-    expect(texto('[data-testid="sin-movimientos"]')).toContain('No hay movimientos entre 01/11/2026 y 30/11/2026.');
+    expect(texto('[data-testid="sin-movimientos"]')).toContain(
+      'No hay movimientos entre 01/11/2026 y 30/11/2026.',
+    );
     expect(texto('[data-testid="resumen-debe"]')).toBe('0,00');
     expect(texto('[data-testid="resumen-haber"]')).toBe('0,00');
     expect(q('table')).toBeNull();
@@ -221,10 +293,17 @@ describe('LibroDiarioComponent', () => {
     expect(q('[data-testid="resumen"]')).not.toBeNull();
 
     c.consultar();
-    http.expectOne(CONSULTA).flush(
-      { status: 409, error: 'Conflict', codigo: 'RANGO_DEMASIADO_LARGO', message: 'El rango tiene 401 días y el máximo es 400: acorte el rango' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne(CONSULTA)
+      .flush(
+        {
+          status: 409,
+          error: 'Conflict',
+          codigo: 'RANGO_DEMASIADO_LARGO',
+          message: 'El rango tiene 401 días y el máximo es 400: acorte el rango',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
     fixture.detectChanges();
 
     expect(texto('[data-testid="error"]')).toContain('El rango tiene 401 días y el máximo es 400');
@@ -238,7 +317,9 @@ describe('LibroDiarioComponent', () => {
   // protects=una falla sin cuerpo JSON (504 de nginx) muestra el mensaje genérico y no deja la pantalla en «Consultando…»; fails_when=consultando queda en true o el mensaje queda vacío; no_claim=no reproduce un 504 real
   it('una falla sin cuerpo JSON muestra un mensaje genérico', () => {
     c.consultar();
-    http.expectOne(CONSULTA).flush('<html>504 Gateway Time-out</html>', { status: 504, statusText: 'Gateway Time-out' });
+    http
+      .expectOne(CONSULTA)
+      .flush('<html>504 Gateway Time-out</html>', { status: 504, statusText: 'Gateway Time-out' });
     fixture.detectChanges();
     expect(texto('[data-testid="error"]')).toBe('No se pudo consultar el Libro Diario.');
     expect(c.consultando()).toBe(false);
@@ -255,7 +336,9 @@ describe('LibroDiarioComponent', () => {
 
   // protects=la comparación se hace en centavos y no da falsos positivos por redondeo binario; fails_when=se compara con === sobre decimales; no_claim=none beyond protects
   it('0,1 + 0,2 contra 0,3 no se marca como descuadrado', () => {
-    consultarConRespuesta(respuesta([{ ...asiento(1, 0, 0), totalDebe: 0.1 + 0.2, totalHaber: 0.3 }], 0.3, 0.3));
+    consultarConRespuesta(
+      respuesta([{ ...asiento(1, 0, 0), totalDebe: 0.1 + 0.2, totalHaber: 0.3 }], 0.3, 0.3),
+    );
     expect(q('[data-testid="descuadrado"]')).toBeNull();
     expect(texto('[data-testid="resumen-descuadrados"]')).toBe('0');
   });
@@ -299,7 +382,11 @@ describe('LibroDiarioComponent', () => {
   it('cambiar el tamaño de página vuelve a la página 1', () => {
     consultarConRespuesta(muchos(120));
     const select = q('[data-testid="tamano"]') as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual(['25', '50', '100']);
+    expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual([
+      '25',
+      '50',
+      '100',
+    ]);
     expect(select.value).toBe('50');
 
     boton(/Última página/).click();
@@ -334,7 +421,9 @@ describe('LibroDiarioComponent', () => {
     expect(fechas.length).toBe(2);
     expect(fechas.every((f) => (f.componentInstance as InputFechaComponent).disabled)).toBe(true);
     expect((q('[data-testid="ejercicio"]') as HTMLSelectElement).disabled).toBe(true);
-    expect(texto('[data-testid="consultando"]')).toContain('Consultando el Libro Diario del 01/11/2026 al 30/11/2026…');
+    expect(texto('[data-testid="consultando"]')).toContain(
+      'Consultando el Libro Diario del 01/11/2026 al 30/11/2026…',
+    );
     expect(q('[data-testid="aviso-espera"]')).toBeNull(); // 30 días: no pasa de 31
 
     req.flush(respuesta([]));
@@ -355,7 +444,9 @@ describe('LibroDiarioComponent', () => {
     c.hasta.set('2027-02-28');
     c.consultar();
     fixture.detectChanges();
-    expect(texto('[data-testid="aviso-espera"]')).toBe('Los rangos largos pueden tardar hasta 20 s.');
+    expect(texto('[data-testid="aviso-espera"]')).toBe(
+      'Los rangos largos pueden tardar hasta 20 s.',
+    );
     http.expectOne(CONSULTA).flush(respuesta([]));
   });
 
@@ -380,7 +471,9 @@ describe('LibroDiarioComponent', () => {
   // protects=DD8: la tabla tiene caption para lectores de pantalla, la región aria-live anuncia la página y los botones tienen aria-label; fails_when=faltan o no cambian al paginar; no_claim=no prueba un lector de pantalla real
   it('expone caption, aria-live y aria-label para lectores de pantalla', () => {
     consultarConRespuesta(muchos(60));
-    expect(q('caption.sr-only')?.textContent).toContain('Asientos del Libro Diario del 01/11/2026 al 30/11/2026');
+    expect(q('caption.sr-only')?.textContent).toContain(
+      'Asientos del Libro Diario del 01/11/2026 al 30/11/2026',
+    );
     expect(q('[aria-live="polite"]')?.textContent?.trim()).toBe('Página 1 de 2, 60 asientos');
     ['Primera página', 'Página anterior', 'Página siguiente', 'Última página'].forEach((etiqueta) =>
       expect(q(`button[aria-label="${etiqueta}"]`)).not.toBeNull(),
@@ -393,7 +486,11 @@ describe('LibroDiarioComponent', () => {
   // protects=DD8: los controles táctiles miden 44 px como mínimo; la app usa 1rem = 14 px, así que min-h-11 daba 38,5 px; fails_when=vuelve min-h-11 o se quita el mínimo; no_claim=jsdom no calcula alturas: la medida real se comprueba en la prueba de punta a punta
   it('los controles del pie y «Consultar» fijan 44 px de alto mínimo en píxeles', () => {
     consultarConRespuesta(muchos(60));
-    const controles = [...qa('[data-testid="pie"] button'), q('[data-testid="tamano"]'), q('[data-testid="consultar"]')] as HTMLElement[];
+    const controles = [
+      ...qa('[data-testid="pie"] button'),
+      q('[data-testid="tamano"]'),
+      q('[data-testid="consultar"]'),
+    ] as HTMLElement[];
     expect(controles.length).toBe(6);
     controles.forEach((e) => expect(e.classList.contains('min-h-[44px]')).toBe(true));
   });
@@ -405,7 +502,9 @@ describe('LibroDiarioComponent', () => {
       expect(th.classList.contains('sticky')).toBe(true);
       expect(th.classList.contains('top-0')).toBe(true);
     });
-    expect(q('[data-testid="asiento-encabezado"]')?.classList.contains('hover:bg-um-selected')).toBe(true);
+    expect(
+      q('[data-testid="asiento-encabezado"]')?.classList.contains('hover:bg-um-selected'),
+    ).toBe(true);
   });
 
   // protects=regla de catálogos del repo: el ejercicio es un <select> alimentado por el servicio (no un input numérico) con el más nuevo primero; fails_when=alguien lo vuelve a escribir a mano; no_claim=no prueba el estilo
@@ -433,7 +532,10 @@ describe('LibroDiarioComponent', () => {
     expect(select.value).toBe('26');
     expect(Array.from(select.options).some((o) => o.disabled)).toBe(false); // ya no está el texto «Elegir»
     c.consultar();
-    expect(http.expectOne(CONSULTA).request.body).toEqual({ desde: '2026-03-01T00:00:00Z', hasta: '2027-02-28T00:00:00Z' });
+    expect(http.expectOne(CONSULTA).request.body).toEqual({
+      desde: '2026-03-01T00:00:00Z',
+      hasta: '2027-02-28T00:00:00Z',
+    });
   });
 
   // protects=si se edita una fecha a mano, el selector deja de marcar un ejercicio; fails_when=queda marcado un ejercicio que ya no coincide; no_claim=none beyond protects
@@ -443,7 +545,9 @@ describe('LibroDiarioComponent', () => {
     c.hasta.set('2027-01-31');
     fixture.detectChanges();
     expect(c.ejercicioElegido()).toBeNull();
-    expect((q('[data-testid="ejercicio"]') as HTMLSelectElement).options[0].textContent?.trim()).toBe('Elegir un ejercicio');
+    expect(
+      (q('[data-testid="ejercicio"]') as HTMLSelectElement).options[0].textContent?.trim(),
+    ).toBe('Elegir un ejercicio');
   });
 
   // protects=si el catálogo de ejercicios falla, la pantalla sigue funcionando con las fechas a mano; fails_when=se rompe o queda en error; no_claim=falla simulada con flush
@@ -453,7 +557,13 @@ describe('LibroDiarioComponent', () => {
     http.expectOne(EJERCICIOS).flush('error', { status: 500, statusText: 'Server Error' });
     otro.detectChanges();
     expect(otro.componentInstance.ejercicios()).toEqual([]);
-    expect(((otro.nativeElement as HTMLElement).querySelector('[data-testid="ejercicio"]') as HTMLSelectElement).disabled).toBe(true);
+    expect(
+      (
+        (otro.nativeElement as HTMLElement).querySelector(
+          '[data-testid="ejercicio"]',
+        ) as HTMLSelectElement
+      ).disabled,
+    ).toBe(true);
     expect(otro.componentInstance.pedido()).not.toBeNull();
   });
 
@@ -463,5 +573,58 @@ describe('LibroDiarioComponent', () => {
     expect(q('input[type="number"]')).toBeNull();
     const nativos = qa('input[type="date"]').filter((i) => !i.closest('ui-input-fecha'));
     expect(nativos.length).toBe(0);
+  });
+});
+
+describe('LibroDiarioComponent: rango en la dirección', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'consultas/libro-diario', component: LibroDiarioComponent }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: 'http://localhost/api' },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => http.verify());
+
+  // protects=«Volver» desde un asiento recupera la consulta del Libro Diario: el rango queda en la dirección y se vuelve a pedir al abrir; fails_when=al volver queda el mes actual sin resultados; no_claim=no prueba el historial real del navegador
+  it('consulta el rango de la dirección al abrir y lo deja en la dirección al consultar', async () => {
+    const c = await harness.navigateByUrl(
+      '/consultas/libro-diario?desde=2025-03-03&hasta=2025-03-09',
+      LibroDiarioComponent,
+    );
+    const req = http.expectOne(CONSULTA);
+    expect(req.request.body).toEqual({
+      desde: '2025-03-03T00:00:00Z',
+      hasta: '2025-03-09T00:00:00Z',
+    });
+    req.flush(respuesta([]));
+    http.expectOne(EJERCICIOS).flush([]);
+    c.desde.set('2025-03-10');
+    c.hasta.set('2025-03-12');
+    c.consultar();
+    http.expectOne(CONSULTA).flush(respuesta([]));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe(
+      '/consultas/libro-diario?desde=2025-03-10&hasta=2025-03-12',
+    );
+  });
+
+  // protects=una dirección sin rango o mal formada no consulta sola; fails_when=se pide al core al abrir; no_claim=none beyond protects
+  it('sin rango válido en la dirección no consulta', async () => {
+    await harness.navigateByUrl(
+      '/consultas/libro-diario?desde=2025-3-3&hasta=2025-03-09',
+      LibroDiarioComponent,
+    );
+    http.expectOne(EJERCICIOS).flush([]);
+    http.expectNone(CONSULTA);
   });
 });

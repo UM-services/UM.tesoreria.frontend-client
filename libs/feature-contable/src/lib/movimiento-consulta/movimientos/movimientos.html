@@ -1,0 +1,278 @@
+<div class="space-y-6">
+  <div class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Contabilidad / Consultas / Movimientos</p>
+      <h1 class="um-page-title">Movimientos contables</h1>
+      <p class="um-page-desc">
+        Las líneas contables de un rango de fechas, con comprobante, proveedor y CUIT, y los totales
+        del rango.
+      </p>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="um-alert um-alert-error" role="alert" data-testid="error">
+      <p class="text-sm text-red-700">{{ errorMessage() }}</p>
+    </div>
+  }
+
+  <div class="um-card p-6">
+    <h2 class="text-base font-semibold text-um-ink">Filtros</h2>
+    <app-filtro-rango
+      class="mt-4 block"
+      prefijo="mov"
+      [(desde)]="desde"
+      [(hasta)]="hasta"
+      [disabled]="consultando()"
+    />
+
+    @if (problemaFechas()) {
+      <p class="mt-3 text-sm text-red-700" role="alert" data-testid="problema-fechas">
+        {{ problemaFechas() }}
+      </p>
+    }
+
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="um-btn-primary min-h-[44px]"
+        data-testid="consultar"
+        [disabled]="!pedido() || consultando()"
+        [attr.aria-busy]="consultando()"
+        (click)="consultar()"
+      >
+        {{ consultando() ? 'Consultando…' : 'Consultar' }}
+      </button>
+    </div>
+  </div>
+
+  @if (consultando()) {
+    @if (rangoPedido(); as rango) {
+      <div class="um-card p-6" role="status" data-testid="consultando">
+        <p class="text-sm text-um-text">
+          Consultando los movimientos del {{ fecha(rango.desde) }} al {{ fecha(rango.hasta) }}…
+        </p>
+        @if (avisoEspera()) {
+          <p class="mt-2 text-sm text-um-muted" data-testid="aviso-espera">
+            Los rangos largos pueden tardar hasta 20 s.
+          </p>
+        }
+      </div>
+    }
+  }
+
+  <p class="sr-only" aria-live="polite" data-testid="anuncio">{{ anuncio() }}</p>
+
+  @if (resultado(); as r) {
+    <div class="um-card p-6" data-testid="resumen">
+      <h2 class="text-base font-semibold text-um-ink">
+        Movimientos del {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}
+      </h2>
+      <dl class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">
+        <div>
+          <dt class="um-label">Líneas</dt>
+          <dd
+            class="mt-1 text-sm font-semibold text-um-ink tabular-nums"
+            data-testid="resumen-lineas"
+          >
+            {{ cantidadLineas() }}
+          </dd>
+        </div>
+        <div>
+          <dt class="um-label">Total debe</dt>
+          <dd
+            class="mt-1 text-sm font-semibold text-um-ink tabular-nums"
+            data-testid="resumen-debe"
+          >
+            {{ importe(r.totalDebe) }}
+          </dd>
+        </div>
+        <div>
+          <dt class="um-label">Total haber</dt>
+          <dd
+            class="mt-1 text-sm font-semibold text-um-ink tabular-nums"
+            data-testid="resumen-haber"
+          >
+            {{ importe(r.totalHaber) }}
+          </dd>
+        </div>
+      </dl>
+    </div>
+
+    @if (r.lineas.length === 0) {
+      <div class="um-alert um-alert-warn" role="status" data-testid="sin-movimientos">
+        <p class="text-sm">No hay movimientos entre {{ fecha(r.desde) }} y {{ fecha(r.hasta) }}.</p>
+      </div>
+    } @else {
+      <div #contenedor class="max-h-[70vh] overflow-auto" data-testid="contenedor-tabla">
+        <table class="um-table w-full whitespace-nowrap" data-testid="tabla">
+          <caption class="sr-only">
+            Movimientos contables del
+            {{
+              fecha(r.desde)
+            }}
+            al
+            {{
+              fecha(r.hasta)
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Fecha
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Asiento
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Ítem
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Cuenta
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Nombre de cuenta
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Comprobante
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Proveedor
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                CUIT
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Concepto
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white text-right shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Debe
+              </th>
+              <th
+                scope="col"
+                class="sticky top-0 z-[1] bg-white text-right shadow-[inset_0_-1px_0_var(--color-um-border-strong)]"
+              >
+                Haber
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lineasPagina(); track $index) {
+              <tr data-testid="linea">
+                <td>{{ fecha(l.fechaContable) }}</td>
+                <td>
+                  @if (rutaAsiento(l.fechaContable, l.ordenContable); as ruta) {
+                    <a class="um-link-btn" [routerLink]="ruta" data-testid="abrir-asiento">{{
+                      l.ordenContable
+                    }}</a>
+                  } @else {
+                    {{ l.ordenContable }}
+                  }
+                </td>
+                <td>{{ l.item }}</td>
+                <td>{{ l.numeroCuenta }}</td>
+                <td>{{ l.nombreCuenta }}</td>
+                <td>{{ l.comprobante }}</td>
+                <td>{{ l.proveedor }}</td>
+                <td>{{ l.cuitProveedor }}</td>
+                <td>{{ l.concepto }}</td>
+                <td class="text-right tabular-nums">{{ importe(l.debe) }}</td>
+                <td class="text-right tabular-nums">{{ importe(l.haber) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  @if (cantidadLineas() > 0) {
+    <div uiStickyFooter data-testid="pie">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="um-btn-secondary min-h-[44px]"
+          aria-label="Primera página"
+          [disabled]="pagina() === 0"
+          (click)="irA(0)"
+        >
+          Primera
+        </button>
+        <button
+          type="button"
+          class="um-btn-secondary min-h-[44px]"
+          aria-label="Página anterior"
+          [disabled]="pagina() === 0"
+          (click)="irA(pagina() - 1)"
+        >
+          Anterior
+        </button>
+        <span class="px-2 text-sm text-um-text tabular-nums" data-testid="pagina">
+          Página {{ pagina() + 1 }} de {{ totalPaginas() }}
+        </span>
+        <button
+          type="button"
+          class="um-btn-secondary min-h-[44px]"
+          aria-label="Página siguiente"
+          [disabled]="pagina() >= totalPaginas() - 1"
+          (click)="irA(pagina() + 1)"
+        >
+          Siguiente
+        </button>
+        <button
+          type="button"
+          class="um-btn-secondary min-h-[44px]"
+          aria-label="Última página"
+          [disabled]="pagina() >= totalPaginas() - 1"
+          (click)="irA(totalPaginas() - 1)"
+        >
+          Última
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="mov-tamano" class="um-label">Líneas por página</label>
+        <select
+          id="mov-tamano"
+          class="um-input min-h-[44px]"
+          data-testid="tamano"
+          [value]="tamano()"
+          (change)="cambiarTamano(valor($event))"
+        >
+          @for (t of tamanosPagina; track t) {
+            <option [value]="t" [selected]="t === tamano()">{{ t }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  }
+</div>
