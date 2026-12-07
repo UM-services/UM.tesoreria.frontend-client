@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { API_URL } from '@tesoreria/shared-api';
 
-type Comp = import('@tesoreria/feature-gastos').GastosComponent;
+type Comp = import('./gastos').GastosComponent;
 
 describe('GastosComponent', () => {
   let component: Comp;
@@ -28,7 +28,7 @@ describe('GastosComponent', () => {
   };
 
   beforeEach(async () => {
-    const { GastosComponent } = await import('@tesoreria/feature-gastos');
+    const { GastosComponent } = await import('./gastos');
 
     await TestBed.configureTestingModule({
       imports: [GastosComponent],
