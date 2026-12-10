@@ -134,12 +134,17 @@
                   </td>
                   <td>{{ evento.operador ?? '—' }}</td>
                   <td class="max-w-[24rem]">
-                    @if (evento.tipo === 'IMPRESION' && evento.cuotas.length) {
-                      <button type="button" class="um-link-btn" (click)="verDetalle(envio, evento)">
-                        Ver copia ({{ evento.cuotas.length }} cuota(s))
-                      </button>
-                    } @else if (evento.tipo === 'IMPRESION' && evento.referenciaId !== null) {
-                      <span class="text-um-muted">Copia sin detalle</span>
+                    @if (evento.tipo === 'IMPRESION') {
+                      @if (etiquetaDeBeca(evento); as beca) {
+                        <span class="um-badge mr-2">{{ beca }}</span>
+                      }
+                      @if (evento.cuotas.length) {
+                        <button type="button" class="um-link-btn" (click)="verDetalle(envio, evento)">
+                          Ver copia ({{ evento.cuotas.length }} cuota(s))
+                        </button>
+                      } @else if (evento.referenciaId !== null) {
+                        <span class="text-um-muted">Copia sin detalle</span>
+                      }
                     } @else if (evento.mensaje) {
                       <span class="text-um-muted">{{ evento.mensaje }}</span>
                     } @else {
@@ -181,6 +186,19 @@
             </h2>
             <p class="text-sm text-um-muted">
               {{ evento.fecha | umFecha }} · {{ evento.operador ?? 'sin operador' }}
+            </p>
+            <p class="mt-2 text-sm text-um-muted">
+              @if (etiquetaDeBeca(evento); as beca) {
+                <span class="um-badge mr-2">{{ beca }}</span>
+                @if (evento.becaResolucion) {
+                  Resolución {{ evento.becaResolucion }}
+                }
+                @if (evento.becaFecha) {
+                  · {{ evento.becaFecha | umFecha }}
+                }
+              } @else {
+                Sin beca aplicada
+              }
             </p>
           </div>
           <button type="button" class="um-btn-secondary" (click)="cerrarDetalle()">Cerrar</button>

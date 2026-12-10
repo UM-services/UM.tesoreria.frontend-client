@@ -131,8 +131,29 @@ export class EmisionIndividualComponent implements OnInit {
   readonly motivoOverride = signal('');
   readonly claveIdempotencia = signal(globalThis.crypto?.randomUUID?.() ?? String(Date.now()));
   readonly emailEnviado = signal<string | null>(null);
+  /** El operador confirma explícitamente la alternativa de pago antes de emitir. */
+  readonly alternativaRevisada = signal(false);
 
-  readonly total = computed(() => this.borrador()?.totalBorrador ?? 0);
+  /**
+   * Cuotas de la alternativa elegida. El borrador guarda las de todas las alternativas; mostrar
+   * la tabla completa y sumar todo hacía que una alternativa de $0 apareciera con el total de la
+   * otra (por ejemplo, preuniversitario con Arancel $0 y Visa $150.000).
+   */
+  readonly cuotasVisibles = computed(() => {
+    const borrador = this.borrador();
+    if (!borrador) {
+      return [];
+    }
+    const alternativaId = this.alternativaId() ?? borrador.alternativaId;
+    if (alternativaId === null) {
+      return borrador.cuotas;
+    }
+    return borrador.cuotas.filter((cuota) => cuota.alternativaId === alternativaId);
+  });
+
+  readonly total = computed(() =>
+    this.cuotasVisibles().reduce((suma, cuota) => suma + (cuota.importe1Borrador ?? 0), 0),
+  );
   readonly alternativaTitulo = computed(() => {
     const alternativaId = this.alternativaId();
     if (alternativaId === null) {
@@ -144,7 +165,7 @@ export class EmisionIndividualComponent implements OnInit {
     );
   });
   readonly cuotasPendientes = computed(
-    () => this.borrador()?.cuotas.filter((cuota) => cuota.pagado === 0 && cuota.baja === 0) ?? [],
+    () => this.cuotasVisibles().filter((cuota) => cuota.pagado === 0 && cuota.baja === 0),
   );
 
   ngOnInit(): void {
@@ -184,6 +205,7 @@ export class EmisionIndividualComponent implements OnInit {
     this.resultado.set(null);
     this.emailPersonal.set('');
     this.emailInstitucional.set('');
+    this.reiniciarBeca();
     this.paso.set(1);
     this.cargarContexto();
   }
@@ -192,6 +214,7 @@ export class EmisionIndividualComponent implements OnInit {
     const lectivo = Number(valor);
     if (lectivo > 0) {
       this.lectivoId.set(lectivo);
+      this.reiniciarBeca();
       if (this.persona()) {
         this.cargarContexto();
       }
@@ -240,6 +263,7 @@ export class EmisionIndividualComponent implements OnInit {
       this.error.set('Seleccione facultad y tipo de chequera para crear una chequera nueva');
       return;
     }
+    this.reiniciarBeca();
     this.crearBorrador(facultad, tipo, null);
   }
 
@@ -314,10 +338,20 @@ export class EmisionIndividualComponent implements OnInit {
   }
 
   limpiarBeca(): void {
+    this.reiniciarBeca();
+    this.guardar();
+  }
+
+  /**
+   * Deja la beca en cero. Se usa al cambiar de persona o de lectivo y al crear una
+   * chequera nueva: la beca es un atributo de la serie y no debe arrastrarse entre
+   * chequeras distintas.
+   */
+  private reiniciarBeca(): void {
     this.becaPorcentaje.set(0);
     this.becaResolucion.set('');
+    this.becaFecha.set(hoy());
     this.calculaBeca.set(false);
-    this.guardar();
   }
 
   completar(fuente: 'DISENO' | 'PLANTILLA' | 'GUARDADAS'): void {
@@ -391,6 +425,13 @@ export class EmisionIndividualComponent implements OnInit {
     this.persistirDatosContacto(() => this.guardar(2, 'Datos de contacto guardados'));
   }
 
+  cambiarAlternativa(evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    this.alternativaId.set(valor ? Number(valor) : null);
+    this.alternativaRevisada.set(false);
+    this.cuotaSeleccionada.set(null);
+  }
+
   irAConfirmacion(): void {
     const borrador = this.borrador();
     if (!borrador) {
@@ -400,6 +441,9 @@ export class EmisionIndividualComponent implements OnInit {
       this.error.set('Seleccione una alternativa de pago');
       return;
     }
+    // La confirmación se exige en cada entrada al paso 3: si se cambia de pantalla hay que
+    // volver a revisar la alternativa que se va a emitir.
+    this.alternativaRevisada.set(false);
     if (!this.arancelTipoId()) {
       this.error.set('Seleccione el tipo de arancel');
       return;
@@ -431,6 +475,10 @@ export class EmisionIndividualComponent implements OnInit {
     if (!borrador) {
       return;
     }
+    if (!this.alternativaRevisada()) {
+      this.error.set('Revise y confirme la alternativa de pago antes de emitir');
+      return;
+    }
     this.cargando.set(true);
     this.error.set(null);
     this.emision
@@ -440,6 +488,7 @@ export class EmisionIndividualComponent implements OnInit {
         forzarDeuda: this.forzarDeuda(),
         motivoOverride: this.motivoOverride() || null,
         claveIdempotencia: this.claveIdempotencia(),
+        alternativaConfirmada: true,
       })
       .subscribe({
         next: (resultado) => {
@@ -531,6 +580,7 @@ export class EmisionIndividualComponent implements OnInit {
     this.resultado.set(null);
     this.cuotaSeleccionada.set(null);
     this.contexto.set(null);
+    this.reiniciarBeca();
     this.paso.set(1);
     this.claveIdempotencia.set(globalThis.crypto?.randomUUID?.() ?? String(Date.now()));
     this.aviso.set(null);
@@ -738,6 +788,7 @@ export class EmisionIndividualComponent implements OnInit {
     }
     this.arancelTipoId.set(borrador.arancelTipoId);
     this.alternativaId.set(borrador.alternativaId);
+    this.alternativaRevisada.set(false);
     this.cursoId.set(borrador.cursoId);
     this.fecha.set(fechaCorta(borrador.fecha) || hoy());
     this.becaPorcentaje.set(Number((borrador.becaPorcentaje ?? 0) * 100));

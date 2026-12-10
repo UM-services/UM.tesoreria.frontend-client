@@ -18,6 +18,7 @@ export const consultaRoutes: Route[] = [
         'chequeras.consultas.bajasCarrera',
         'chequeras.consultas.porCurso',
         'chequeras.consultas.deudoresPeriodo',
+        'chequeras.consultas.consolidado',
       ]),
     ],
     loadComponent: () => import('./home/consultas-home').then((m) => m.ConsultasHomeComponent),
@@ -80,6 +81,14 @@ export const consultaRoutes: Route[] = [
     canActivate: [permisoGuard('chequeras.consultas.deudoresPeriodo')],
     loadComponent: () =>
       import('./deudores-periodo/deudores-periodo').then((m) => m.DeudoresPeriodoComponent),
+  },
+  {
+    path: 'consolidado-emision',
+    canActivate: [permisoGuard('chequeras.consultas.consolidado')],
+    loadComponent: () =>
+      import('./consolidado-emision/consolidado-emision').then(
+        (m) => m.ConsolidadoEmisionComponent,
+      ),
   },
   {
     path: '**',
