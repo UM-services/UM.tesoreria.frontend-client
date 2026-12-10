@@ -89,4 +89,28 @@ describe('ChequeraConsultaService', () => {
     expect(request.request.body).toEqual(body);
     request.flush(true);
   });
+
+  it('busca una persona por número de documento', () => {
+    let resultado: unknown;
+    service.personaPorDocumento('45719365').subscribe(persona => (resultado = persona));
+
+    const request = http.expectOne('/api/tesoreria/core/persona/bypersonaId/45719365');
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      uniqueId: 7,
+      personaId: 45719365,
+      documentoId: 1,
+      apellido: 'Pérez',
+      nombre: 'Ana',
+      cuit: '20-45719365-1',
+    });
+
+    expect(resultado).toMatchObject({
+      uniqueId: 7,
+      personaId: '45719365',
+      documentoId: 1,
+      apellido: 'Pérez',
+      nombre: 'Ana',
+    });
+  });
 });
