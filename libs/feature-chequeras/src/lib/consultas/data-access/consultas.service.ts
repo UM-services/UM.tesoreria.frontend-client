@@ -118,6 +118,34 @@ export class ConsultasService {
     return `${this.coreBase}/consultas/deudores/periodo/${anho}/${mes}/${geograficaId}/${detalle}`;
   }
 
+  descargarConsolidadoEmisionXlsx(
+    anho: number,
+    mes: number,
+    plazo: number,
+  ): Observable<HttpResponse<Blob>> {
+    return this.descargarConsolidado(anho, mes, plazo, 'xlsx');
+  }
+
+  descargarConsolidadoEmisionPdf(
+    anho: number,
+    mes: number,
+    plazo: number,
+  ): Observable<HttpResponse<Blob>> {
+    return this.descargarConsolidado(anho, mes, plazo, 'pdf');
+  }
+
+  private descargarConsolidado(
+    anho: number,
+    mes: number,
+    plazo: number,
+    formato: 'xlsx' | 'pdf',
+  ): Observable<HttpResponse<Blob>> {
+    return this.http.get(
+      `${this.reportBase}/chequeras/consolidado/${anho}/${mes}/${plazo}/${formato}`,
+      { observe: 'response', responseType: 'blob' },
+    );
+  }
+
   consultar<T>(url: string): Observable<T> {
     return this.http.get<T>(url);
   }

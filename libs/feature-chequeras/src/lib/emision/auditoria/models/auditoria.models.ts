@@ -38,6 +38,9 @@ export interface AuditoriaEvento {
   mensaje: string | null;
   cantidad: number | null;
   referenciaId: number | null;
+  becaPorcentaje: number | null;
+  becaResolucion: string | null;
+  becaFecha: string | null;
   cuotas: AuditoriaCuota[];
 }
 
@@ -82,6 +85,18 @@ export interface ReenvioChequeraResponse {
 
 export function numeroChequera(envio: AuditoriaEnvio): string {
   return `${envio.facultadId}/${envio.tipoChequeraId}/${envio.chequeraSerieId}`;
+}
+
+/**
+ * Rótulo de la beca de una copia impresa. `null` cuando el snapshot no tiene beca.
+ * El porcentaje manda; una resolución sin porcentaje también se anuncia como beca.
+ */
+export function etiquetaBeca(evento: AuditoriaEvento): string | null {
+  const porcentaje = evento.becaPorcentaje ?? 0;
+  if (porcentaje > 0) {
+    return `Beca ${Number(porcentaje.toFixed(2))} %`;
+  }
+  return evento.becaResolucion?.trim() ? 'Beca' : null;
 }
 
 export function nombreFacultad(envio: AuditoriaEnvio): string {

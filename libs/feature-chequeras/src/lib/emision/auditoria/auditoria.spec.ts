@@ -7,7 +7,7 @@ import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EnvioService } from '../envio/data-access/envio.service';
 import { AuditoriaEnvioService } from './data-access/auditoria.service';
-import { AuditoriaEnvio } from './models/auditoria.models';
+import { AuditoriaEnvio, AuditoriaEvento } from './models/auditoria.models';
 import { AuditoriaEnvioComponent } from './auditoria';
 
 const envioBase: AuditoriaEnvio = {
@@ -27,6 +27,42 @@ const envioBase: AuditoriaEnvio = {
   ultimoEnvio: '2026-11-01T10:00:00-03:00',
   destinatarios: ['manuel@example.com'],
   eventos: [],
+};
+
+const impresionConBeca: AuditoriaEvento = {
+  tipo: 'IMPRESION',
+  subtipo: null,
+  fecha: '2026-11-01T10:00:00-03:00',
+  fechaHasta: null,
+  estado: null,
+  origen: null,
+  jobId: null,
+  operador: 'vtorre',
+  intentos: null,
+  mensaje: null,
+  cantidad: null,
+  referenciaId: 875396,
+  becaPorcentaje: 50,
+  becaResolucion: 'RES-2026-123',
+  becaFecha: '2026-03-01T00:00:00-03:00',
+  cuotas: [
+    {
+      productoId: 1,
+      alternativaId: 1,
+      cuotaId: 2,
+      titulo: 'Matrícula',
+      mes: 3,
+      anio: 2026,
+      cuotas: 10,
+      total: 253000,
+      vencimiento1: '2026-03-15T00:00:00-03:00',
+      importe1: 253000,
+      vencimiento2: null,
+      importe2: null,
+      vencimiento3: null,
+      importe3: null,
+    },
+  ],
 };
 
 describe('AuditoriaEnvioComponent', () => {
@@ -140,6 +176,26 @@ describe('AuditoriaEnvioComponent', () => {
     expect(texto).toContain('Matrícula');
     expect(texto).toContain('2026');
     expect(texto).not.toContain('lectivo 37');
+  });
+
+  it('muestra la beca de la copia impresa en la fila y en el detalle', async () => {
+    const conBeca: AuditoriaEnvio = { ...envioBase, eventos: [impresionConBeca] };
+    await crear(vi.fn(() => of([conBeca])));
+    prepararBusqueda();
+
+    const textoFila = fixture.nativeElement.textContent as string;
+    expect(textoFila).toContain('Beca 50 %');
+
+    const boton = [...fixture.nativeElement.querySelectorAll('button')].find((elemento) =>
+      (elemento.textContent ?? '').includes('Ver copia'),
+    ) as HTMLButtonElement | undefined;
+    expect(boton).toBeTruthy();
+    boton?.click();
+    fixture.detectChanges();
+
+    const textoDetalle = fixture.nativeElement.textContent as string;
+    expect(textoDetalle).toContain('Resolución RES-2026-123');
+    expect(textoDetalle).toContain('Matrícula');
   });
 
   it('sigue el reenvío por polling y muestra el resultado final', async () => {

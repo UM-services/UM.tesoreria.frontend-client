@@ -97,5 +97,12 @@ export class ConsultasHomeComponent {
       descripcion: 'Alumnos con cuotas impagas de un mes y año, para una sede.',
       permisos: ['chequeras.consultas.deudoresPeriodo'],
     },
+    {
+      label: 'Consolidado de Emisión de Chequeras',
+      path: '/consultas/consolidado-emision',
+      descripcion:
+        'Emitidas y cobradas por facultad, lectivo, tipo y sede en un período, con plazo de cobro en días.',
+      permisos: ['chequeras.consultas.consolidado'],
+    },
   ];
 }

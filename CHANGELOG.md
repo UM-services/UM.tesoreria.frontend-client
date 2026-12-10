@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.73.0] - 2026-12-10
+
+### Added
+
+- feat(chequeras): **Consultas › Consolidado de emisión** (`/consultas/consolidado-emision`) descarga en Excel o PDF el consolidado de chequeras emitidas y cobradas por facultad, lectivo, tipo de chequera y sede para un año y mes, considerando cobradas las cuotas pagadas dentro del plazo indicado en días. Pide `GET /api/tesoreria/report/chequeras/consolidado/{anho}/{mes}/{plazo}/xlsx` o `.../pdf` y guarda el archivo con el nombre del `Content-Disposition` o `consolidado-emision-{anho}-{mes}.{formato}`; mientras genera deshabilita ambos botones y valida año (1900–2200), mes y plazo antes de pedir. Exige `chequeras.consultas.consolidado` y se llega desde la tarjeta de la home de Consultas ([consolidado-emision.ts], [consultas.service.ts]).
+- feat(emision): la **tabla de cuotas** del wizard individual muestra y suma sólo las cuotas de la alternativa de pago elegida, con una leyenda que aclara qué alternativa se emite; antes se listaban las de todas las alternativas y el total podía mostrar el de otra (por ejemplo, preuniversitario con Arancel $0 y Visa $150.000). El paso de confirmación muestra la alternativa y el total, y **Emitir chequera** queda deshabilitado hasta marcar «Revisé la alternativa de pago y el total que se va a emitir»; el pedido envía `alternativaConfirmada: true` y la confirmación se vuelve a pedir al cambiar de alternativa o de paso. El resultado informa la alternativa emitida ([emision-individual.ts], [emision-individual.html], [emision.models.ts]).
+- feat(auditoria): la **Auditoría de envíos** marca la beca de cada copia impresa con el porcentaje (`Beca 50 %`), y el detalle suma la resolución y la fecha o «Sin beca aplicada» ([auditoria.models.ts], [auditoria.html]).
+
+### Fixed
+
+- fix(emision): la beca del borrador se reinicia en cero al cambiar de persona o de lectivo, al crear una chequera nueva y al reiniciar el wizard, para no arrastrar la beca de una serie a otra; **Limpiar beca** sigue guardando el cambio ([emision-individual.ts]).
+
+### Tests
+
+- test(chequeras): spec nueva de `ConsultasService` para el consolidado (XLSX y PDF desde `report`, con año, mes, plazo y `responseType: 'blob'`); `emision-individual.spec.ts` suma cinco casos (cuotas y total acotados a la alternativa, confirmación obligatoria antes de emitir, y beca reiniciada al cambiar persona, lectivo, reiniciar y crear chequera nueva); `auditoria.spec.ts` cubre el rótulo de beca en la fila y en el detalle.
+
+### Requisitos
+
+- report-service con `GET /api/tesoreria/report/chequeras/consolidado/{anho}/{mes}/{plazo}/{xlsx|pdf}` y la clave `chequeras.consultas.consolidado` en `permisos.yaml`; el core envía `becaPorcentaje`, `becaResolucion` y `becaFecha` en las impresiones de la auditoría y acepta `alternativaConfirmada` en la emisión del borrador.
+
 ## [0.72.0] - 2026-12-07
 
 ### Added

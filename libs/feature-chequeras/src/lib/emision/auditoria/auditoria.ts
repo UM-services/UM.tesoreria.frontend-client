@@ -31,6 +31,7 @@ import {
   estadoVisible,
   etiquetaEstado,
   etiquetaEvento,
+  etiquetaBeca,
   etiquetaOrigen,
   etiquetaSubtipo,
   nombreFacultad,
@@ -222,6 +223,10 @@ export class AuditoriaEnvioComponent implements OnInit {
 
   etiquetaDeOrigen(origen: string | null): string {
     return etiquetaOrigen(origen);
+  }
+
+  etiquetaDeBeca(evento: AuditoriaEvento): string | null {
+    return etiquetaBeca(evento);
   }
 
   claseEstado(estado: string | null): string {
