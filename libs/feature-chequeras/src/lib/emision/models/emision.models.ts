@@ -317,6 +317,7 @@ export interface EmitirBorradorRequest {
   forzarDeuda: boolean;
   motivoOverride: string | null;
   claveIdempotencia: string;
+  alternativaConfirmada: boolean;
 }
 
 export interface ResultadoEmision {

@@ -198,6 +198,19 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
       enviadoAt: null,
     }),
   );
+  const resultadoEmision: ResultadoEmision = {
+    chequeraId: 331541,
+    facultadId: 5,
+    tipoChequeraId: 2,
+    chequeraSerieId: 1865,
+    alternativaId: 2,
+    numeroNuevo: false,
+    estabaPagada: false,
+    borradorEstado: 'EMITIDO',
+    auditoriaId: 'aud-1',
+    avisos: [],
+  };
+  const emitir = vi.fn(() => of(resultadoEmision));
   let fixture: ComponentFixture<EmisionIndividualComponent>;
   let component: EmisionIndividualComponent;
 
@@ -208,6 +221,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     politica.mockClear();
     contextoEmision.mockClear();
     enviarCorreo.mockClear();
+    emitir.mockClear();
 
     await TestBed.configureTestingModule({
       imports: [EmisionIndividualComponent],
@@ -223,6 +237,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
           contexto: contextoEmision,
           crear,
           politica,
+          emitir,
         } },
         { provide: EntregaService, useValue: { enviarCorreo } },
         {
@@ -313,6 +328,85 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     );
   });
 
+  it('no arrastra la beca al cambiar de persona o de lectivo', () => {
+    const persona = {
+      uniqueId: 1,
+      personaId: '49024730',
+      documentoId: 1,
+      apellido: 'González',
+      nombre: 'Manuel',
+    };
+    component.lectivoId.set(38);
+    component.elegirPersona(persona);
+    crear.mockReturnValueOnce(of({ ...borrador, becaPorcentaje: 0.5, becaResolucion: 'ETEC' }));
+    component.usarSerie(contexto.series[0]);
+    expect(component.becaPorcentaje()).toBe(50);
+
+    component.elegirPersona({
+      uniqueId: 2,
+      personaId: '49024731',
+      documentoId: 1,
+      apellido: 'Pérez',
+      nombre: 'Ana',
+    });
+    expect(component.becaPorcentaje()).toBe(0);
+    expect(component.becaResolucion()).toBe('');
+    expect(component.calculaBeca()).toBe(false);
+
+    crear.mockReturnValueOnce(of({ ...borrador, becaPorcentaje: 0.5, becaResolucion: 'ETEC' }));
+    component.usarSerie(contexto.series[0]);
+    expect(component.becaPorcentaje()).toBe(50);
+
+    component.cambiarLectivo('37');
+    expect(component.becaPorcentaje()).toBe(0);
+  });
+
+  it('reiniciar deja la beca en cero', () => {
+    component.lectivoId.set(38);
+    component.elegirPersona({
+      uniqueId: 1,
+      personaId: '49024730',
+      documentoId: 1,
+      apellido: 'González',
+      nombre: 'Manuel',
+    });
+    crear.mockReturnValueOnce(of({ ...borrador, becaPorcentaje: 0.5 }));
+    component.usarSerie(contexto.series[0]);
+    expect(component.becaPorcentaje()).toBe(50);
+
+    component.reiniciar();
+
+    expect(component.becaPorcentaje()).toBe(0);
+    expect(component.calculaBeca()).toBe(false);
+  });
+
+  it('crea una chequera nueva sin heredar la beca de la serie anterior', () => {
+    component.lectivoId.set(38);
+    component.elegirPersona({
+      uniqueId: 1,
+      personaId: '49024730',
+      documentoId: 1,
+      apellido: 'González',
+      nombre: 'Manuel',
+    });
+    crear.mockReturnValueOnce(of({ ...borrador, becaPorcentaje: 0.5, becaResolucion: 'ETEC' }));
+    component.usarSerie(contexto.series[0]);
+    expect(component.becaPorcentaje()).toBe(50);
+
+    component.facultadNueva.set(5);
+    component.tipoNueva.set(2);
+    crear.mockClear();
+    component.crearNueva();
+
+    expect(crear).toHaveBeenCalledWith(
+      expect.objectContaining({
+        chequeraSerieId: null,
+        becaPorcentaje: 0,
+        calculaBeca: false,
+      }),
+    );
+  });
+
   it('un borrador viejo no pisa los mails actuales del domicilio', () => {
     component.lectivoId.set(38);
     component.elegirPersona({
@@ -395,6 +489,50 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     expect(texto).not.toContain('tipo 2');
   });
 
+  it('muestra y suma sólo las cuotas de la alternativa elegida', () => {
+    const cuotaVisa: BorradorCuota = {
+      ...cuotaEditable,
+      borradorCuotaId: 4,
+      alternativaId: 2,
+      importe1Borrador: 1500,
+      importe2Borrador: 1500,
+      importe3Borrador: 1500,
+    };
+    component.paso.set(2);
+    component.alternativaId.set(2);
+    component.borrador.set({ ...borrador, alternativaId: 2, cuotas: [cuotaEditable, cuotaVisa] });
+    fixture.detectChanges();
+
+    expect(component.total()).toBe(1500);
+    expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('1.500,00');
+    expect(fixture.nativeElement.textContent).not.toContain('1.000,00');
+  });
+
+  it('exige confirmar la alternativa antes de emitir y la envía confirmada', () => {
+    component.paso.set(3);
+    component.borrador.set(borrador);
+    component.alternativaId.set(2);
+    component.alternativaRevisada.set(false);
+    fixture.detectChanges();
+
+    const emitirChequera = () =>
+      Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+        .find((boton) => boton.textContent?.trim() === 'Emitir chequera');
+
+    expect(emitirChequera()?.disabled).toBe(true);
+    component.emitir();
+    expect(emitir).not.toHaveBeenCalled();
+    expect(component.error()).toContain('Revise y confirme');
+
+    component.alternativaRevisada.set(true);
+    fixture.detectChanges();
+    expect(emitirChequera()?.disabled).toBe(false);
+
+    component.emitir();
+    expect(emitir).toHaveBeenCalledWith(1, expect.objectContaining({ alternativaConfirmada: true }));
+  });
+
   it('en la confirmación cae al código si el backend no envía los nombres', () => {
     component.paso.set(3);
     component.borrador.set({ ...borrador, facultadNombre: null, tipoChequeraNombre: null });
@@ -419,6 +557,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
 
   it('no ofrece editar una cuota pagada o de baja', () => {
     component.paso.set(2);
+    component.alternativaId.set(1);
     component.borrador.set({ ...borrador, cuotas: [cuotaEditable, cuotaPagada] });
     fixture.detectChanges();
 
@@ -448,6 +587,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
 
   it('ofrece aplicar P.A. en una cuota manual no editable', () => {
     component.paso.set(2);
+    component.alternativaId.set(1);
     component.borrador.set({ ...borrador, cuotas: [cuotaEditable, cuotaManual] });
     fixture.detectChanges();
 
@@ -461,6 +601,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
 
   it('no ofrece aplicar P.A. en una cuota pagada', () => {
     component.paso.set(2);
+    component.alternativaId.set(1);
     component.borrador.set({ ...borrador, cuotas: [cuotaPagada] });
     fixture.detectChanges();
 

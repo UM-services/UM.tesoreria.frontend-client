@@ -307,7 +307,7 @@
           <select
             class="um-input mt-1"
             [value]="alternativaId() ?? ''"
-            (change)="alternativaId.set(+$any($event.target).value || null)"
+            (change)="cambiarAlternativa($event)"
           >
             <option value="">Seleccione…</option>
             @for (alternativa of b.alternativas; track alternativa.alternativaId + '.' + alternativa.productoId) {
@@ -319,6 +319,11 @@
               </option>
             }
           </select>
+          @if (alternativaTitulo(); as titulo) {
+            <span class="mt-1 block text-sm text-um-muted">
+              Se emiten las cuotas de la alternativa {{ alternativaId() }} · {{ titulo }}.
+            </span>
+          }
         </label>
         <div class="block">
           <span class="um-label">Curso</span>
@@ -427,7 +432,7 @@
     <div class="um-card mt-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-semibold text-um-ink">
-          Cuotas ({{ b.cuotas.length }}) · Total {{ formatoNumero(total()) }}
+          Cuotas ({{ cuotasVisibles().length }}) · Total {{ formatoNumero(total()) }}
         </h2>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="um-link-btn" [disabled]="cargando()" (click)="completar('DISENO')">
@@ -473,7 +478,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (cuota of b.cuotas; track cuota.productoId + '.' + cuota.alternativaId + '.' + cuota.cuotaId) {
+            @for (cuota of cuotasVisibles(); track cuota.productoId + '.' + cuota.alternativaId + '.' + cuota.cuotaId) {
               <tr [class.font-bold]="cuotaSeleccionada() === cuota">
                 <td>{{ cuota.productoId }}</td>
                 <td>{{ cuota.alternativaId }}</td>
@@ -709,12 +714,36 @@
         </ul>
       }
 
+      <div class="mt-6 rounded-lg border border-um-border bg-um-surface p-4">
+        <p class="text-um-ink">
+          Alternativa de pago:
+          <strong>{{ alternativaId() ?? 'Sin seleccionar' }} · {{ alternativaTitulo() ?? '—' }}</strong>
+          · Total {{ formatoNumero(total()) }}
+        </p>
+        <label class="mt-3 flex items-start gap-2">
+          <input
+            type="checkbox"
+            data-testid="alternativa-confirmada"
+            [checked]="alternativaRevisada()"
+            (change)="alternativaRevisada.set($any($event.target).checked)"
+          />
+          <span class="text-sm text-um-ink">
+            Revisé la alternativa de pago y el total que se va a emitir.
+          </span>
+        </label>
+      </div>
+
       <div class="mt-6 flex flex-wrap gap-3">
         <button type="button" class="um-link-btn" (click)="volverAPaso(2)">Volver</button>
         <button type="button" class="um-btn-secondary" [disabled]="cargando()" (click)="imprimirBorrador()">
           Imprimir borrador
         </button>
-        <button type="button" class="um-btn-primary" [disabled]="cargando()" (click)="emitir()">
+        <button
+          type="button"
+          class="um-btn-primary"
+          [disabled]="cargando() || !alternativaRevisada()"
+          (click)="emitir()"
+        >
           Emitir chequera
         </button>
       </div>
@@ -734,6 +763,13 @@
         <div>
           <dt class="um-label">Número nuevo</dt>
           <dd class="text-um-ink">{{ resultado.numeroNuevo ? 'Sí' : 'No (se reutilizó la chequera)' }}</dd>
+        </div>
+        <div>
+          <dt class="um-label">Alternativa emitida</dt>
+          <dd class="text-um-ink">
+            {{ resultado.alternativaId }} · {{ alternativaTitulo() ?? '—' }} · Total
+            {{ formatoNumero(total()) }}
+          </dd>
         </div>
         <div>
           <dt class="um-label">Estado del borrador</dt>
