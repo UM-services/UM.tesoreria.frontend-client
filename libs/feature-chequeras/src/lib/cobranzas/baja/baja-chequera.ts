@@ -21,6 +21,7 @@ export class BajaChequeraComponent {
   private readonly consulta = inject(ChequeraConsultaService);
 
   readonly texto = signal('');
+  readonly documento = signal('');
   readonly persona = signal<PersonaBusqueda | null>(null);
   readonly series = signal<SerieConBaja[]>([]);
   readonly seleccionada = signal<SerieConBaja | null>(null);
@@ -32,6 +33,7 @@ export class BajaChequeraComponent {
 
   elegirPersona(persona: PersonaBusqueda): void {
     this.persona.set(persona);
+    this.documento.set(persona.personaId);
     this.seleccionada.set(null);
     this.series.set([]);
     this.error.set(null);
@@ -43,6 +45,34 @@ export class BajaChequeraComponent {
       },
       error: error => {
         this.error.set(this.mensaje(error));
+        this.cargando.set(false);
+      },
+    });
+  }
+
+  buscarPorDocumento(): void {
+    const numero = this.documento().replace(/\D/g, '');
+    if (numero.length === 0) {
+      this.error.set('Ingresá un número de documento.');
+      return;
+    }
+    this.error.set(null);
+    this.aviso.set(null);
+    this.cargando.set(true);
+    this.consulta.personaPorDocumento(numero).subscribe({
+      next: persona => {
+        this.texto.set(`${persona.apellido}, ${persona.nombre}`);
+        this.elegirPersona(persona);
+      },
+      error: error => {
+        this.persona.set(null);
+        this.series.set([]);
+        this.seleccionada.set(null);
+        this.error.set(
+          error instanceof HttpErrorResponse && error.status === 400
+            ? `No se encontró una persona con el documento ${numero}.`
+            : this.mensaje(error),
+        );
         this.cargando.set(false);
       },
     });
@@ -78,6 +108,7 @@ export class BajaChequeraComponent {
         documentoId: item.serie.documentoId,
         fecha: `${this.fechaBaja()}T00:00:00Z`,
         observaciones: this.observaciones(),
+        egresado: 0,
       })
       .subscribe({
         next: () => {
