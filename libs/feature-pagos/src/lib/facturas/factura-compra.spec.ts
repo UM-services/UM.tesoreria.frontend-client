@@ -266,4 +266,23 @@ describe('FacturaCompraComponent', () => {
     expect(componente.errorMessage()).toContain('ya está registrada');
     expect(api.registrar).not.toHaveBeenCalled();
   });
+
+    // protects=las fechas viajan como fecha-hora UTC (yyyy-MM-ddT00:00:00Z) porque el core las lee como OffsetDateTime; fails_when=se manda sólo yyyy-MM-dd y el core responde 400 sin guardar; no_claim=no prueba que el core acepte esas fechas
+  it('manda las fechas con hora y zona para que el core las lea', async () => {
+    await crear();
+    elegirProveedor();
+    elegirArticulo();
+    componente.setCantidad('2');
+    componente.agregarArticulo();
+    componente.setTotal('25');
+    componente.setFechaComprobante('2026-12-03');
+    componente.setFechaVencimiento('2026-12-04');
+    fixture.detectChanges();
+
+    componente.registrar();
+
+    const solicitud = api.registrar.mock.calls[0][0];
+    expect(solicitud.fechaComprobante).toBe('2026-12-03T00:00:00Z');
+    expect(solicitud.fechaVencimiento).toBe('2026-12-04T00:00:00Z');
+  });
 });
