@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '@tesoreria/shared-api';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import {
   AnulacionBaja,
   Baja,
@@ -9,6 +9,7 @@ import {
   ChequeraCuota,
   ChequeraPago,
   ChequeraSerie,
+  PersonaBusqueda,
 } from '../models/chequera-consulta.models';
 
 /**
@@ -25,6 +26,15 @@ export class ChequeraConsultaService {
     return this.http.get<ChequeraSerie[]>(
       `${this.base}/chequeraSerie/personaextended/${personaId}/${documentoId}`,
     );
+  }
+
+  /** Busca una persona por número de documento (`persona/bypersonaId`, primera coincidencia). */
+  personaPorDocumento(numero: string): Observable<PersonaBusqueda> {
+    return this.http
+      .get<Omit<PersonaBusqueda, 'personaId'> & { personaId: number | string }>(
+        `${this.base}/persona/bypersonaId/${numero}`,
+      )
+      .pipe(map(persona => ({ ...persona, personaId: String(persona.personaId) })));
   }
 
   cuotas(serie: ChequeraSerie): Observable<ChequeraCuota[]> {
