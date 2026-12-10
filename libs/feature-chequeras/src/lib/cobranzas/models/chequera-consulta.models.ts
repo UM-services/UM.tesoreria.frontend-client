@@ -74,6 +74,7 @@ export interface BajaRequest {
   documentoId: number;
   fecha: string;
   observaciones: string;
+  egresado?: number;
 }
 
 export interface AnulacionBaja {

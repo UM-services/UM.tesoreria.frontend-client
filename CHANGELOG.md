@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.66.0] - 2026-12-10
+
+### Added
+- Baja de chequeras: búsqueda de la persona por documento (campo "Documento" junto a "Apellido y nombre"); el documento se completa al elegir la persona por nombre.
+- `ChequeraConsultaService.personaPorDocumento()`.
+
+### Fixed
+- Baja de chequeras: se envía `egresado: 0` en `POST /processBaja/make`, que respondía 500 por `egresado` nulo.
+
 ## [0.73.0] - 2026-12-10
 
 ### Added
