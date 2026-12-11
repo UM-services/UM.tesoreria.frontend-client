@@ -14,6 +14,7 @@ import {
   FacultadDisenho,
   FacultadSedeBorradorResumen,
   LectivoOpcion,
+  PoliticaPreview,
   ResultadoEmision,
   TipoChequeraDisenho,
 } from '../models/emision.models';
@@ -130,6 +131,18 @@ export class EmisionService {
     });
   }
 
+  politicaPreview(
+    borradorId: number,
+    productoId: number,
+    alternativaId: number,
+    cuotaId: number,
+  ): Observable<PoliticaPreview> {
+    return this.http.post<PoliticaPreview>(
+      `${this.base}/borradores/${borradorId}/politica/preview/${productoId}/${alternativaId}/${cuotaId}`,
+      {},
+    );
+  }
+
   politica(
     borradorId: number,
     productoId: number,
@@ -138,6 +151,19 @@ export class EmisionService {
   ): Observable<BorradorChequera> {
     return this.http.post<BorradorChequera>(
       `${this.base}/borradores/${borradorId}/politica/${productoId}/${alternativaId}/${cuotaId}`,
+      {},
+    );
+  }
+
+  politicaConReferencia(
+    borradorId: number,
+    productoId: number,
+    alternativaId: number,
+    cuotaId: number,
+    tipoChequeraReferenciaId: number,
+  ): Observable<BorradorChequera> {
+    return this.http.post<BorradorChequera>(
+      `${this.base}/borradores/${borradorId}/politica/${productoId}/${alternativaId}/${cuotaId}/referencia/${tipoChequeraReferenciaId}`,
       {},
     );
   }

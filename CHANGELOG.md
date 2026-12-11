@@ -3,7 +3,17 @@
 ## [0.75.0] - 2026-12-11
 
 ### Added
+
 - Cobranzas / Importar: canal "Santander Efectivo" (archivo `.xlsx`).
+- feat(chequeras): **Aplicar P.A.** en la **Emisión individual** consulta primero `POST /emision/chequera/borradores/{borradorId}/politica/preview/{productoId}/{alternativaId}/{cuotaId}`. Si la cuota no tiene referencia en su tipo de chequera —no hay cuota actual en la misma serie ni diseño `lectivo_cuota` en el lectivo corriente— abre un modal para elegir el **tipo de chequera de referencia** de la misma facultad y sede, con el importe de cada tipo y los que no tienen diseño deshabilitados. El modal muestra la clave y el período de la cuota, el 3.er importe y vencimiento actuales y el nuevo 3.er vencimiento, y advierte cuando la cuota está marcada como manual, porque Aplicar P.A. sanea los importes y reemplaza el ajuste. Al confirmar pide `POST .../politica/{productoId}/{alternativaId}/{cuotaId}/referencia/{tipoChequeraReferenciaId}`. Si la cuota no requiere elegir referencia, el flujo anterior (confirmación de la cuota manual o aplicación directa) no cambia ([emision-individual.ts], [emision-individual.html], [politica-referencia-modal.ts], [emision.service.ts], [emision.models.ts]).
+
+### Tests
+
+- test(chequeras): `politica-referencia-modal.spec.ts` cubre seis casos (cerrado, detalle y tipos, preselección del primer tipo disponible, cambio a otro disponible, tipo sin diseño deshabilitado y cancelación), y `emision-individual.spec.ts` suma cuatro casos (abre la referencia sin llamar a la P.A., aplica con el tipo elegido, avisa y no aplica sin `puedeElegirReferencia`, y no aplica al cancelar).
+
+### Requisitos
+
+- El core debe exponer `POST /emision/chequera/borradores/{borradorId}/politica/preview/{productoId}/{alternativaId}/{cuotaId}` (respuesta con `requiereSeleccionReferencia`, `puedeElegirReferencia`, `motivo`, `referenciaActual` y `tiposReferencia`) y `POST .../politica/{productoId}/{alternativaId}/{cuotaId}/referencia/{tipoChequeraReferenciaId}`. La decisión de mostrar el selector llega en `puedeElegirReferencia` según el permiso que define el core.
 
 ## [0.74.0] - 2026-12-11
 
