@@ -500,32 +500,36 @@
                   }
                 </td>
                 <td>
-                  @if (cuota.editable) {
-                    <button type="button" class="um-link-btn" (click)="seleccionarCuota(cuota)">
-                      Editar
-                    </button>
-                  } @else if (cuota.politicaAplicable) {
-                    <button
-                      type="button"
-                      class="um-link-btn"
-                      [attr.data-testid]="
-                        'cuota-' + cuota.productoId + '-' + cuota.alternativaId + '-' + cuota.cuotaId + '-aplicar-politica'
-                      "
-                      (click)="aplicarPolitica(cuota)"
-                    >
-                      Aplicar P.A.
-                    </button>
-                  } @else {
-                    <span
-                      class="text-sm text-um-muted"
-                      [attr.data-testid]="
-                        'cuota-' + cuota.productoId + '-' + cuota.alternativaId + '-' + cuota.cuotaId + '-no-editable'
-                      "
-                      title="Cuota pagada, de baja o compensada: no se puede modificar"
-                    >
-                      No modificable
-                    </span>
-                  }
+                  <div class="flex flex-wrap gap-2">
+                    @if (puedeEditar(cuota)) {
+                      <button type="button" class="um-link-btn" (click)="seleccionarCuota(cuota)">
+                        Editar
+                      </button>
+                    }
+                    @if (cuota.politicaAplicable) {
+                      <button
+                        type="button"
+                        class="um-link-btn"
+                        [attr.data-testid]="
+                          'cuota-' + cuota.productoId + '-' + cuota.alternativaId + '-' + cuota.cuotaId + '-aplicar-politica'
+                        "
+                        (click)="aplicarPolitica(cuota)"
+                      >
+                        Aplicar P.A.
+                      </button>
+                    }
+                    @if (!puedeEditar(cuota) && !cuota.politicaAplicable) {
+                      <span
+                        class="text-sm text-um-muted"
+                        [attr.data-testid]="
+                          'cuota-' + cuota.productoId + '-' + cuota.alternativaId + '-' + cuota.cuotaId + '-no-editable'
+                        "
+                        title="Cuota pagada, de baja o compensada: no se puede modificar"
+                      >
+                        No modificable
+                      </span>
+                    }
+                  </div>
                 </td>
               </tr>
             }
@@ -814,5 +818,12 @@
     [detalle]="politicaDetalle()"
     (confirmado)="confirmarPolitica()"
     (cancelado)="cancelarPolitica()"
+  />
+
+  <app-confirmar-edicion-modal
+    [abierto]="edicionPendiente() !== null"
+    [detalle]="edicionDetalle()"
+    (confirmado)="confirmarEdicion()"
+    (cancelado)="cancelarEdicion()"
   />
 </section>
