@@ -1,13 +1,23 @@
 # Changelog
 
-## [0.66.0] - 2026-12-10
+## [0.74.0] - 2026-12-11
 
 ### Added
-- Baja de chequeras: búsqueda de la persona por documento (campo "Documento" junto a "Apellido y nombre"); el documento se completa al elegir la persona por nombre.
-- `ChequeraConsultaService.personaPorDocumento()`.
+
+- feat(chequeras): la **Emisión individual** permite editar las cuotas bloqueadas por origen manual a quien el core habilita en el contexto con `permisos.puedeEditarImportes`: junto a **Aplicar P.A.** aparece **Editar** (un mismo renglón puede ofrecer ambas acciones) y, al guardar, un modal de confirmación muestra la clave de la cuota, el período, los tres importes y los tres vencimientos, aclarando que la cuota seguirá marcada como manual; sólo al confirmar se envía `PUT /emision/chequera/borradores/{borradorId}`. Una cuota pagada, de baja o compensada sigue sin edición ([emision-individual.ts], [emision-individual.html], [confirmar-edicion-modal.ts], [emision.models.ts]).
+- feat(chequeras): la **Baja de chequeras** busca la persona por documento (campo «Documento» junto a «Apellido y nombre») y completa el documento al elegir la persona por nombre (`ChequeraConsultaService.personaPorDocumento()`).
 
 ### Fixed
-- Baja de chequeras: se envía `egresado: 0` en `POST /processBaja/make`, que respondía 500 por `egresado` nulo.
+
+- fix(chequeras): la baja envía `egresado: 0` en `POST /processBaja/make`, que respondía 500 por `egresado` nulo.
+
+### Tests
+
+- test(chequeras): `emision-individual.spec.ts` suma cuatro casos (la cuota manual con permiso muestra Editar y Aplicar P.A., se puede seleccionar, pide confirmación antes de guardar —sin llamar al core hasta confirmar— y la cuota editable guarda sin confirmación), y el contexto de prueba incorpora `puedeEditarImportes`.
+
+### Requisitos
+
+- El core debe enviar `permisos.puedeEditarImportes` en el contexto de emisión; la clave de permiso asociada es `chequeras.emision.editarImportes`. La cuota bloqueada por origen manual llega con `editable: false` y `politicaAplicable: true`, y la edición se persiste con `PUT` del borrador.
 
 ## [0.73.0] - 2026-12-10
 
