@@ -123,6 +123,7 @@ export interface PermisosEmision {
   puedeEmitir: boolean;
   puedeImprimir: boolean;
   puedeModificar: boolean;
+  puedeEditarImportes: boolean;
   puedeForzarDeuda: boolean;
 }
 

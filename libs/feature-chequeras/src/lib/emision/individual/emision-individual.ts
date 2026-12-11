@@ -37,6 +37,7 @@ import {
   TipoChequeraDisenho,
 } from '../models/emision.models';
 import { AplicarPoliticaModalComponent, PoliticaManualDetalle } from './aplicar-politica-modal';
+import { ConfirmarEdicionModalComponent, EdicionCuotaDetalle } from './confirmar-edicion-modal';
 
 /**
  * Wizard de emisión individual de chequeras (migración de frmImpChequera).
@@ -53,6 +54,7 @@ import { AplicarPoliticaModalComponent, PoliticaManualDetalle } from './aplicar-
     PersonaExactaComponent,
     InputFechaComponent,
     AplicarPoliticaModalComponent,
+    ConfirmarEdicionModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './emision-individual.html',
@@ -125,6 +127,24 @@ export class EmisionIndividualComponent implements OnInit {
   readonly editImporte1 = signal(0);
   readonly editImporte2 = signal(0);
   readonly editImporte3 = signal(0);
+
+  readonly edicionPendiente = signal<BorradorCuota | null>(null);
+  readonly edicionDetalle = computed<EdicionCuotaDetalle | null>(() => {
+    const cuota = this.edicionPendiente();
+    if (!cuota) {
+      return null;
+    }
+    return {
+      clave: clave(cuota),
+      periodo: `${cuota.mes ?? '—'}/${cuota.anio ?? '—'}`,
+      importe1: this.formatoNumero(this.editImporte1()),
+      importe2: this.formatoNumero(this.editImporte2()),
+      importe3: this.formatoNumero(this.editImporte3()),
+      vencimiento1: this.editVenc1(),
+      vencimiento2: this.editVenc2(),
+      vencimiento3: this.editVenc3(),
+    };
+  });
 
   readonly forzarNueva = signal(false);
   readonly forzarDeuda = signal(false);
@@ -312,8 +332,15 @@ export class EmisionIndividualComponent implements OnInit {
     });
   }
 
+  puedeEditar(cuota: BorradorCuota): boolean {
+    return (
+      cuota.editable ||
+      (this.contexto()?.permisos?.puedeEditarImportes === true && cuota.politicaAplicable)
+    );
+  }
+
   seleccionarCuota(cuota: BorradorCuota): void {
-    if (!cuota.editable) {
+    if (!this.puedeEditar(cuota)) {
       this.error.set(
         `La cuota ${clave(cuota)} no se puede modificar: está pagada, de baja, compensada o bloqueada`,
       );
@@ -329,7 +356,22 @@ export class EmisionIndividualComponent implements OnInit {
   }
 
   aplicarCambiosCuota(): void {
+    const cuota = this.cuotaSeleccionada();
+    // Editar una cuota bloqueada por origen manual exige permiso y confirmación explícita.
+    if (cuota && !cuota.editable && this.puedeEditar(cuota)) {
+      this.edicionPendiente.set(cuota);
+      return;
+    }
     this.guardar();
+  }
+
+  confirmarEdicion(): void {
+    this.edicionPendiente.set(null);
+    this.guardar();
+  }
+
+  cancelarEdicion(): void {
+    this.edicionPendiente.set(null);
   }
 
   calcularBeca(): void {
