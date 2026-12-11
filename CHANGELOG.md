@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.75.0] - 2026-12-11
+
+### Added
+- Cobranzas / Importar: canal "Santander Efectivo" (archivo `.xlsx`).
+
 ## [0.74.0] - 2026-12-11
 
 ### Added

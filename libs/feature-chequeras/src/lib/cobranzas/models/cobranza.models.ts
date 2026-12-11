@@ -5,7 +5,8 @@ export type CanalImportacion =
   | 'DEBITO_VISA'
   | 'PAY_PER_TIC'
   | 'PAGAR'
-  | 'CLICK_PAGOS';
+  | 'CLICK_PAGOS'
+  | 'SANTANDER_EFECTIVO';
 
 export type EstadoLinea = 'OK' | 'NO_ENCONTRADA' | 'SIN_ALTERNATIVA' | 'DUPLICADA' | 'RECHAZADA';
 
@@ -177,6 +178,13 @@ export const CANALES_IMPORTACION: readonly CanalImportacionInfo[] = [
     slug: 'click-de-pagos',
     nombre: 'Click de Pagos',
     descripcion: 'Rendición de Click de Pagos.',
+    disponible: true,
+  },
+  {
+    codigo: 'SANTANDER_EFECTIVO',
+    slug: 'santander-efectivo',
+    nombre: 'Santander Efectivo',
+    descripcion: 'Rendición de pagos en efectivo de Santander (Excel).',
     disponible: true,
   },
 ];
