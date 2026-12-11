@@ -25,6 +25,7 @@ const contexto: ContextoEmision = {
     puedeEmitir: true,
     puedeImprimir: true,
     puedeModificar: true,
+    puedeEditarImportes: false,
     puedeForzarDeuda: true,
   },
   series: [
@@ -186,6 +187,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     of([{ tipoChequeraId: 2, nombre: 'Cuota', claseChequeraId: 1, geograficaId: 1 }]),
   );
   const crear = vi.fn(() => of(borrador));
+  const actualizar = vi.fn(() => of(borrador));
   const politica = vi.fn(() => of(borrador));
   const contextoEmision = vi.fn(() => of(contexto));
   const enviarCorreo = vi.fn(() =>
@@ -218,6 +220,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     facultadesDisenho.mockClear();
     tiposChequeraDisenho.mockClear();
     crear.mockClear();
+    actualizar.mockClear();
     politica.mockClear();
     contextoEmision.mockClear();
     enviarCorreo.mockClear();
@@ -236,6 +239,7 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
           tiposChequeraDisenho,
           contexto: contextoEmision,
           crear,
+          actualizar,
           politica,
           emitir,
         } },
@@ -597,6 +601,69 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     expect(accion).not.toBeNull();
     expect(accion?.textContent).toContain('Aplicar P.A.');
     expect(fixture.nativeElement.querySelector('[data-testid="cuota-1-1-3-no-editable"]')).toBeNull();
+  });
+
+  it('con permiso muestra Editar y Aplicar P.A. en una cuota bloqueada', () => {
+    component.paso.set(2);
+    component.alternativaId.set(1);
+    component.contexto.set({
+      ...contexto,
+      permisos: { ...contexto.permisos, puedeEditarImportes: true },
+    });
+    component.borrador.set({ ...borrador, cuotas: [cuotaManual] });
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="cuota-1-1-3-aplicar-politica"]'),
+    ).not.toBeNull();
+    const editar = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).filter((boton) => boton.textContent?.trim() === 'Editar');
+    expect(editar.length).toBe(1);
+    expect(fixture.nativeElement.querySelector('[data-testid="cuota-1-1-3-no-editable"]')).toBeNull();
+  });
+
+  it('con permiso permite seleccionar una cuota bloqueada', () => {
+    component.contexto.set({
+      ...contexto,
+      permisos: { ...contexto.permisos, puedeEditarImportes: true },
+    });
+    component.borrador.set({ ...borrador, cuotas: [cuotaManual] });
+
+    component.seleccionarCuota(cuotaManual);
+
+    expect(component.cuotaSeleccionada()).toBe(cuotaManual);
+  });
+
+  it('pide confirmación antes de guardar una cuota bloqueada con permiso', () => {
+    component.contexto.set({
+      ...contexto,
+      permisos: { ...contexto.permisos, puedeEditarImportes: true },
+    });
+    component.borrador.set({ ...borrador, cuotas: [cuotaManual] });
+    component.seleccionarCuota(cuotaManual);
+    component.editImporte1.set(1500);
+
+    component.aplicarCambiosCuota();
+
+    expect(component.edicionPendiente()).toBe(cuotaManual);
+    expect(actualizar).not.toHaveBeenCalled();
+
+    component.confirmarEdicion();
+
+    expect(component.edicionPendiente()).toBeNull();
+    expect(actualizar).toHaveBeenCalledTimes(1);
+  });
+
+  it('no pide confirmación para una cuota editable', () => {
+    component.borrador.set({ ...borrador, cuotas: [cuotaEditable] });
+    component.seleccionarCuota(cuotaEditable);
+    component.editImporte1.set(1500);
+
+    component.aplicarCambiosCuota();
+
+    expect(component.edicionPendiente()).toBeNull();
+    expect(actualizar).toHaveBeenCalledTimes(1);
   });
 
   it('no ofrece aplicar P.A. en una cuota pagada', () => {
