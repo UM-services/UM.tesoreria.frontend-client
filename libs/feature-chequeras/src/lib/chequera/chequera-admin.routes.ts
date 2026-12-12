@@ -20,6 +20,7 @@ export const chequeraAdminRoutes: Route[] = [
         'chequeras.estado.consultar',
         'chequeras.porPersona.consultar',
         'chequeras.estadoSinPersona.consultar',
+        'chequeras.habilitarDeudor',
       ]),
     ],
     loadComponent: () =>
@@ -67,6 +68,12 @@ export const chequeraAdminRoutes: Route[] = [
     canActivate: [permisoGuard('chequeras.porPersona.consultar')],
     loadComponent: () =>
       import('./por-persona/por-persona').then((m) => m.ChequerasPorPersonaComponent),
+  },
+  {
+    path: 'habilitacion',
+    canActivate: [permisoGuard('chequeras.habilitarDeudor')],
+    loadComponent: () =>
+      import('./habilitacion/habilitacion-deudor').then((m) => m.HabilitacionDeudorComponent),
   },
   {
     path: 'sin-persona',

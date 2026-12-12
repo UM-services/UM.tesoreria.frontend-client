@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.76.0] - 2026-12-12
+
+### Added
+
+- feat(chequeras): **Habilitación de deudor** en las apps Sede y Chequeras (`/chequera/habilitacion`, permiso `chequeras.habilitarDeudor`). Se busca la persona con el buscador compartido, se listan sus chequeras —con filtro opcional por ciclo lectivo, tolerante a que falle el catálogo— y al elegir una se consultan la deuda actual y el estado manual de la persona en esa facultad. El formulario replica «Habilitado a Rendir» y «Fecha Tope»: checkbox de habilitación, fecha tope y observaciones (ambas obligatorias), confirmación antes de guardar y mensajes de éxito o de error (403 «sin permisos», 404 «no se encontró la chequera», 502 «la facultad no respondió» o el mensaje del core). Al cargar, una chequera sin deuda arranca marcada como habilitada (paridad con el legacy) y después de guardar se respeta el valor devuelto; el estado se guarda por persona y facultad con histórico. Usa `GET`/`PUT /chequera/estado/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/habilitacionDeudor` ([habilitacion-deudor.ts], [habilitacion-deudor.html], [chequera-sede.service.ts], [chequera-sede.models.ts]); se llega desde las tarjetas de las homes de Chequera y desde el sidebar de ambas apps.
+- feat(guarani): **Matriculados** (`/matriculados`, permiso `guarani.matriculados.consultar`) lista los alumnos matriculados por facultad, sede, ciclo lectivo, tipo de propuesta y carrera, con opción de incluir pasivos. El resultado resume el total (con y sin materias) y muestra documento, apellido y nombre, carrera, tipo, plan, sede, fecha de inscripción, estado (Matriculado, Matriculado sin materias, Aspirante, Pasivo, Rechazado), arancel sugerido y cantidad de materias expandible al detalle de cada materia (comisión, período, fecha de inscripción, año de la carrera y estado). El arancel sugerido por semestre (Completo/Parcial/S/D) se calcula en lote con el core para los alumnos con documento. Consume `POST /guarani/matriculados/search`, `GET /guarani/matriculados/lectivos`, los catálogos de facultad, sede y tipo de propuesta y `POST /arancel/calculo/lote` ([matriculados.component.ts], [matriculados.service.ts], [matriculados.models.ts]).
+- feat(guarani): las rutas y el menú de Guaraní se protegen con `permisoGuard`: `guarani.pendientes.consultar`, `guarani.ubicaciones.administrar`, `guarani.beneficios.consultar`, `guarani.matriculados.consultar` y `guarani.datos_personales.consultar`. Ubicaciones y beneficios conservan además el guard de sede principal; Matriculados queda disponible para operadores de sede: sin `guarani.alcance.global` el usuario sólo ve su facultad (claim `guaraniResponsableAcademica` del JWT) y las sedes Guaraní asociadas a su `geograficaId` ([lib.routes.ts], [apps/guarani/src/app/app.ts]).
+
+### Changed
+
+- fix(shared-api): `authInterceptor` agrega `Authorization: Bearer` sólo a las solicitudes dirigidas a la API (origen de `API_URL`, o rutas que empiezan con `/api/` o `api/`) y deja de enviar el header `X-User-Id`; la identidad de la sesión viaja únicamente en el token ([auth.interceptor.ts]).
+- feat(shared-api): `LoginResponse` documenta los claims `facultadId` y `guaraniResponsableAcademica` que aporta el JWT para el alcance de las pantallas de Guaraní ([auth.models.ts]).
+- docs: `README.md` registra la versión **0.76.0**, suma Matriculados a la app y a la lib Guaraní y la Habilitación de deudor a `feature-chequeras`; `docs/architecture.md` suma ambos componentes a los diagramas de módulos, documenta el alcance de Matriculados y actualiza el interceptor de autenticación (Bearer sólo para la API, sin `X-User-Id`).
+
+### Tests
+
+- test(chequeras): `habilitacion-deudor.spec.ts` cubre ocho casos (carga de chequeras al elegir la persona, deuda y estado al seleccionar, arranque marcado sin deuda, guardado con confirmación, rechazo sin observaciones, rechazo sin fecha tope, filtro por ciclo lectivo y no re-marcar tras una baja con deuda cero), y `chequera-sede.service.spec.ts` verifica el `GET` y el `PUT` del estado de habilitación con el body esperado. `apps/guarani/src/app/app.spec.ts` suma `/matriculados` al menú de la sede principal y al de sedes con alcance.
+- test(guarani): `matriculados.service.spec.ts` cubre la búsqueda por body, el catálogo de ciclos lectivos y las carreras de la facultad; `matriculados.component.spec.ts` cubre carga de catálogos con el primer ciclo lectivo, búsqueda con el filtro compuesto, validación sin tipo ni carrera, limpieza al cambiar un filtro y las etiquetas de estado, arancel y año de la materia.
+
+### Requisitos
+
+- El core debe exponer `GET`/`PUT /chequera/estado/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/habilitacionDeudor` (respuesta con `existe`, `tesoreriaEstadoId`, `deudaActual`, `manual`, `fechaTope` y `observaciones`; la escritura persiste `tesestado` y su histórico en la base de la facultad) y registrar `chequeras.habilitarDeudor` en `permisos.yaml`.
+- La fachada de Guaraní debe exponer `GET /responsableAcademica/`, `GET /ubicacion/tipo/3`, `GET /propuestaTipo/`, `GET /matriculados/lectivos`, `GET /propuestaResponsableAcademica/responsableAcademica/{id}` y `POST /matriculados/search`; el core, `GET /guaraniUbicacion` y `POST /arancel/calculo/lote`. `permisos.yaml` debe registrar `guarani.pendientes.consultar`, `guarani.ubicaciones.administrar`, `guarani.beneficios.consultar`, `guarani.matriculados.consultar`, `guarani.datos_personales.consultar` y `guarani.alcance.global`, y el JWT debe incluir `facultadId` y `guaraniResponsableAcademica`.
+
 ## [0.75.0] - 2026-12-11
 
 ### Added

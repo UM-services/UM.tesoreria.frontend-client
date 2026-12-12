@@ -39,3 +39,21 @@ export interface ChequeraReemplazada {
   geograficaId: number | null;
   fecha: string | null;
 }
+
+/** Estado de habilitación manual de una persona en una facultad (`tesestado`). */
+export interface HabilitacionDeudor {
+  existe: boolean;
+  tesoreriaEstadoId: number | null;
+  deudaActual: number | null;
+  manual: boolean;
+  /** Día calendario `yyyy-MM-dd`. */
+  fechaTope: string | null;
+  observaciones: string;
+}
+
+export interface SolicitudHabilitacionDeudor {
+  manual: boolean;
+  /** Día calendario `yyyy-MM-dd`. */
+  fechaTope: string;
+  observaciones: string;
+}

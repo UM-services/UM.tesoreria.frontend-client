@@ -17,6 +17,10 @@ export interface LoginResponse {
   geograficaId?: number;
   /** Dependencia a la que pertenece el usuario (agregada al backend el 2026-10-07). */
   dependenciaId?: number;
+  /** Facultad de la dependencia del usuario (claim del JWT). */
+  facultadId?: number;
+  /** Id de responsable académica de Guaraní asociado a la facultad del usuario. */
+  guaraniResponsableAcademica?: number;
   /** 1 = usuario con permisos en el módulo administrador. */
   administrador?: number;
   /** 1 = usuario externo: sólo puede usar el módulo externo-consulta. */
