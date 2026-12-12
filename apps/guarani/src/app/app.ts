@@ -14,21 +14,35 @@ export class AppComponent {
   private readonly authService = inject(AuthService);
 
   private readonly allMenuItems: ShellMenuItem[] = [
-    { label: 'Pendientes Pre Guaraní', path: '/pendientes-pre-guarani' },
-    { label: 'Sedes Guaraní y Sedes Tesium', path: '/guarani-ubicaciones' },
-    { label: 'Beneficios de requisitos', path: '/guarani-beneficios' },
-    { label: 'Datos Personales', path: '/datos-personales' },
+    { label: 'Pendientes Pre Guaraní', path: '/pendientes-pre-guarani', permiso: 'guarani.pendientes.consultar' },
+    {
+      label: 'Sedes Guaraní y Sedes Tesium',
+      path: '/guarani-ubicaciones',
+      permiso: 'guarani.ubicaciones.administrar',
+    },
+    {
+      label: 'Beneficios de requisitos',
+      path: '/guarani-beneficios',
+      permiso: 'guarani.beneficios.consultar',
+    },
+    { label: 'Matriculados', path: '/matriculados', permiso: 'guarani.matriculados.consultar' },
+    {
+      label: 'Datos Personales',
+      path: '/datos-personales',
+      permiso: 'guarani.datos_personales.consultar',
+    },
   ];
 
   readonly menuItems = computed<ShellMenuItem[]>(() => {
     const user = this.authService.currentUserSignal();
-    // Solo la sede principal (geograficaId 1) ve las opciones administrativas;
-    // el resto de las sedes accede a Pendientes Pre Guaraní y Datos Personales.
+    // Las opciones administrativas siguen reservadas a la sede principal; el
+    // resto de las sedes accede a Pendientes, Matriculados (con alcance) y
+    // Datos Personales. El shell además filtra cada ítem por su permiso.
     const esSedePrincipal = user?.geograficaId == null || user.geograficaId === 1;
     return esSedePrincipal
       ? this.allMenuItems
-      : this.allMenuItems.filter(
-          (item) => item.path === '/pendientes-pre-guarani' || item.path === '/datos-personales',
+      : this.allMenuItems.filter((item) =>
+          ['/pendientes-pre-guarani', '/matriculados', '/datos-personales'].includes(item.path),
         );
   });
 }

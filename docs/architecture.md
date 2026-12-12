@@ -27,10 +27,10 @@
             FeaturePedidoCompra["@tesoreria/feature-pedido-compra<br/>PedidoListaComponent<br/>PedidoFormComponent<br/>PedidoBandejaComponent<br/>PedidoRevisionComponent<br/>PedidoPresupuestoComponent<br/>PedidoConsultaComponent<br/>PedidoDetalleComponent<br/>CotizacionProcesoListaComponent<br/>CotizacionProcesoFormComponent<br/>CotizacionProcesoDetalleComponent<br/>CotizacionProcesoPedidasComponent<br/>CotizacionAdjudicacionComponent<br/>FormalizacionListaComponent<br/>FormalizacionDetalleComponent<br/>RecepcionListaComponent<br/>RecepcionDetalleComponent"]
             FeatureAdministrador["@tesoreria/feature-administrador<br/>DependenciasComponent<br/>UsuariosComponent<br/>AsignacionUsuariosComponent<br/>AutorizantesEnvioComponent<br/>AutoridadesPresupuestoComponent<br/>CotizacionesMinimasComponent"]
             FeaturePermisos["@tesoreria/feature-permisos<br/>PermisosComponent, RolesComponent<br/>CatalogoComponent (sólo lectura + sync)<br/>SolicitudesAccesoComponent<br/>SimuladorComponent"]
-            FeatureGuarani["@tesoreria/feature-guarani<br/>GUARANI_ROUTES<br/>Pendientes, Ubicaciones, Beneficios<br/>Datos Personales, SedePrincipalGuard"]
+            FeatureGuarani["@tesoreria/feature-guarani<br/>GUARANI_ROUTES<br/>Pendientes, Matriculados, Ubicaciones<br/>Beneficios, Datos Personales<br/>permisoGuard y SedePrincipalGuard"]
             FeatureExterno["@tesoreria/feature-externo-consulta<br/>ChequerasComponent<br/>ChequerasBusquedaStore<br/>ChequerasService"]
             FeatureContable["@tesoreria/feature-contable<br/>CUENTAS_BANCARIAS_ROUTES<br/>CuentasBancariasComponent<br/>BancariaService<br/>ASIENTO_INGRESO_ROUTES<br/>AsientoIngresoComponent<br/>AsientoIngresoService<br/>MAYOR_ROUTES<br/>MayorComponent, MayorService"]
-            FeatureChequeras["@tesoreria/feature-chequeras<br/>cobranzaRoutes, chequeraRoutes,<br/>chequeraAdminRoutes, pendientesRoutes,<br/>consultaRoutes, emisionRoutes<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, EstadoSinPersona<br/>PendientesHome, PendientesGrado,<br/>PendientesPreuniversitario<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ConsolidadoEmision, ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
+            FeatureChequeras["@tesoreria/feature-chequeras<br/>cobranzaRoutes, chequeraRoutes,<br/>chequeraAdminRoutes, pendientesRoutes,<br/>consultaRoutes, emisionRoutes<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, HabilitacionDeudor,<br/>EstadoSinPersona<br/>PendientesHome, PendientesGrado,<br/>PendientesPreuniversitario<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ConsolidadoEmision, ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
             FeatureContratados["@tesoreria/feature-contratados<br/>CONTRATADOS_ROUTES<br/>Contratos, Ajustes, Planilla<br/>Facturación y Envíos Santander"]
             FeatureSede["@tesoreria/feature-sede<br/>sedeRoutes<br/>SedeHome, Pendientes y Consultas"]
             FeaturePagos["@tesoreria/feature-pagos<br/>PAGOS_ROUTES, FACTURAS_ROUTES,<br/>COSTOS_ROUTES, ORDENES_PAGO_ROUTES,<br/>ORDENES_PAGO_DIRECTAS_ROUTES,<br/>VALORES_ROUTES, TRAZA_CONTABLE_ROUTES<br/>y ANULACIONES_ROUTES<br/>Comprobantes, Facturas, Costos,<br/>Órdenes de pago y directas, Valores,<br/>Traza contable y Anulaciones"]
@@ -140,7 +140,7 @@ sequenceDiagram
     AuthGuard->>AuthGuard: Verificar token
     AuthGuard-->>User: Acceso permitido
     User->>AuthInterceptor: Solicitud protegida
-    AuthInterceptor->>API: Authorization: Bearer + X-User-Id
+    AuthInterceptor->>API: Authorization: Bearer (sólo solicitudes a la API)
     API-->>ErrorInterceptor: 401 o 403
     ErrorInterceptor->>AuthService: logout()
     ErrorInterceptor-->>User: Navegar a /login
@@ -197,8 +197,10 @@ En la UI, `@tesoreria/ui-layout` aporta `PermisoDirective` (`*uiPermiso="'modulo
 `PermisoAlgunoDirective` (`*uiPermisoAlguno="['<clave>', ...]"`) y el campo
 `ShellMenuItem.permiso`; `UiShellComponent.visibleMenuItems` oculta los ítems sin permiso,
 aplica el mismo filtro a los hijos de un submenú (`ShellMenuItem.children`) y mantiene visibles
-los que no declaran `permiso`. El header `X-User-Id` que agrega `authInterceptor` es identidad
-transitoria para el PEP de las fachadas, hasta que el gateway valide el JWT. Las pantallas de
+los que no declaran `permiso`. `authInterceptor` agrega `Authorization: Bearer` sólo a las
+solicitudes dirigidas a la API (el origen de `API_URL` o las rutas que empiezan con `/api/` o
+`api/`) y ya no envía el header `X-User-Id`: la identidad de la sesión viaja únicamente en el
+token. Las pantallas de
 administración del catálogo, roles, asignaciones y simulador viven en `@tesoreria/feature-permisos`
 (app administrador, detrás de `administradorGuard`). El **Catálogo es de sólo lectura**: la
 fuente de verdad es `permisos.yaml` del core y la pantalla sólo consulta el inventario o dispara
@@ -333,6 +335,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Chequera --> ChequerasEmitidas
     Chequera --> EstadoReuso["ChequerasComponent<br/>@tesoreria/feature-externo-consulta<br/>panel de acciones con data.acciones<br/>y chequeras.modificar"]
     Chequera --> PorPersona["ChequerasPorPersona Component<br/>chequeras.porPersona.consultar"]
+    Chequera --> Habilitacion["HabilitacionDeudor Component<br/>chequeras.habilitarDeudor"]
     Chequera --> SinPersona["EstadoSinPersona Component<br/>chequeras.estadoSinPersona.consultar"]
 
     Pendientes --> PendientesHome["PendientesHome Component"]
@@ -466,7 +469,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     PorCarrera --> ConsultasAPI
     PorCurso --> ConsultasAPI
     DeudoresPeriodo --> ConsultasAPI
-    ChequeraSede --> ChequeraAPI["core: /chequeraSerie, /chequeraPago,<br/>/chequera/reemplazo, /chequera/eliminar,<br/>/chequera/desasignar, /personaSuspendido<br/>y /chequera/estado/.../recalcularPagado;<br/>report del estado"]
+    ChequeraSede --> ChequeraAPI["core: /chequeraSerie, /chequeraPago,<br/>/chequera/reemplazo, /chequera/eliminar,<br/>/chequera/desasignar, /personaSuspendido,<br/>/chequera/estado/.../recalcularPagado y<br/>/chequera/estado/.../habilitacionDeudor;<br/>report del estado"]
 ```
 
 ## Estructura de Módulos - Pagos
@@ -519,9 +522,10 @@ asignación efectiva se hace en la pantalla de Usuarios.
 
 ```mermaid
 flowchart TD
-    GuaraniApp["Guaraní App<br/>Shell delgado"] -->|"loadChildren"| LibRoutes["GUARANI_ROUTES<br/>@tesoreria/feature-guarani"]
+    GuaraniApp["Guaraní App<br/>Shell delgado"] -->|"loadChildren"| LibRoutes["GUARANI_ROUTES<br/>@tesoreria/feature-guarani<br/>permisoGuard('guarani.*')"]
     LibRoutes --> SedeGuard["GuaraniSedePrincipalGuard<br/>Rutas administrativas por sede"]
     LibRoutes --> Pendientes["Pendientes Pre Guaraní"]
+    LibRoutes --> Matriculados["Matriculados Component<br/>guarani.matriculados.consultar"]
     LibRoutes --> Ubicaciones["Asociaciones de sedes Guaraní y Tesium"]
     LibRoutes --> Beneficios["Beneficios de requisitos y porcentajes"]
     LibRoutes --> Datos["Datos Personales y captura<br/>/datos-personales"]
@@ -530,6 +534,8 @@ flowchart TD
     Pendientes --> SedeFilter["Filtrado de ubicaciones por sede"]
     Pendientes --> Chequeras["Consulta de números de chequera"]
     Pendientes --> CoreAPI
+    Matriculados --> GuaraniAPI
+    Matriculados --> CoreAPI
     Ubicaciones --> CoreAPI["API Core"]
     Beneficios --> CoreAPI
     Datos --> GuaraniAPI
@@ -537,6 +543,12 @@ flowchart TD
     Datos --> Captura["Captura de datos personales"]
     Datos --> BuscadorPersona["BuscadorPersona Component<br/>@tesoreria/ui-layout"]
 ```
+
+Las rutas de Guaraní exigen `permisoGuard('guarani.*')`: pendientes, matriculados, ubicaciones,
+beneficios y datos personales declaran su clave, y ubicaciones y beneficios conservan además el
+guard de sede principal. **Matriculados** queda disponible para operadores de sede: sin
+`guarani.alcance.global` la vista acota facultad y sede con los claims `guaraniResponsableAcademica`
+y `geograficaId` de la sesión, y el backend valida el alcance.
 
 ## Modelos de Datos - Autenticación
 
