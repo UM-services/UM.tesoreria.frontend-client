@@ -1,11 +1,11 @@
 # UM Tesorería - Frontend Client
 
-![Angular](https://img.shields.io/badge/Angular-22.3.2-DD0031?logo=angular&logoColor=white)
-![Nx](https://img.shields.io/badge/Nx-23.3.3-143055?logo=nx&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-22.3.3-DD0031?logo=angular&logoColor=white)
+![Nx](https://img.shields.io/badge/Nx-24.1.1-143055?logo=nx&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0.3-3178C6?logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.2.4-06B6D4?logo=tailwindcss&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.3.5-06B6D4?logo=tailwindcss&logoColor=white)
 ![RxJS](https://img.shields.io/badge/RxJS-7.8-B7178C?logo=reactivex&logoColor=white)
-![Vitest](https://img.shields.io/badge/Vitest-4.0.8-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-5.1.2-6E9F18?logo=vitest&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-E2E-2EAD33?logo=playwright&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-24.15%2B-339933?logo=nodedotjs&logoColor=white)
 ![npm](https://img.shields.io/badge/npm-11.6.2-CB3837?logo=npm&logoColor=white)
@@ -264,11 +264,11 @@ Todas las aplicaciones comparten el tema visual **J2** (dirección J2), definido
 
 | Tecnología   | Versión                       |
 | ------------ | ----------------------------- |
-| Angular      | 22.3.2                        |
-| Nx           | 23.3.3                        |
-| Tailwind CSS | 4.2.4                         |
+| Angular      | 22.3.3                        |
+| Nx           | 24.1.1                        |
+| Tailwind CSS | 4.3.5                         |
 | TypeScript   | 6.0.3                         |
-| Vitest       | 4.0.8                         |
+| Vitest       | 5.1.2                         |
 | Docker       | node:24-alpine + nginx:alpine |
 
 ## Despliegue con Docker
@@ -318,7 +318,7 @@ Aplicaciones disponibles (todas vía `--build-arg APP=<nombre>`):
 
 Este proyecto sigue [Semantic Versioning](https://semver.org/).
 
-Versión actual: **0.76.0**
+Versión actual: **0.76.1**
 
 ## Licencia
 

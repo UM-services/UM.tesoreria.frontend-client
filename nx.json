@@ -4,66 +4,29 @@
   "targetDefaults": {
     "build": {
       "cache": true,
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "production",
-        "^production"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"]
     },
     "test": {
       "cache": true,
-      "inputs": [
-        "default",
-        "^production"
-      ]
+      "inputs": ["default", "^production"]
     },
     "e2e": {
       "cache": true
     },
     "@angular/build:application": {
       "cache": true,
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "production",
-        "^production"
-      ]
-    },
-    "@nx/eslint:lint": {
-      "cache": true,
-      "inputs": [
-        "default",
-        "^default",
-        "{workspaceRoot}/.eslintrc.json",
-        "{workspaceRoot}/.eslintignore",
-        "{workspaceRoot}/eslint.config.mjs",
-        "{workspaceRoot}/tools/eslint-rules/**/*"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"]
     },
     "@angular/build:unit-test": {
       "cache": true,
-      "inputs": [
-        "default",
-        "^production"
-      ]
-    },
-    "@nx/vitest:test": {
-      "cache": true,
-      "inputs": [
-        "default",
-        "^production"
-      ]
+      "inputs": ["default", "^production"]
     }
   },
   "namedInputs": {
     "sharedGlobals": [],
-    "default": [
-      "{projectRoot}/**/*",
-      "sharedGlobals"
-    ],
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "production": [
       "default",
       "!{projectRoot}/.eslintrc.json",
@@ -84,6 +47,49 @@
       "options": {
         "targetName": "lint"
       }
+    },
+    {
+      "plugin": "@nx/eslint/plugin",
+      "options": {
+        "cwd": "workspaceRoot",
+        "targetName": "lint"
+      },
+      "include": [
+        "apps/administrador/**/*",
+        "apps/chequeras/**/*",
+        "apps/compras/**/*",
+        "apps/contable/**/*",
+        "apps/contratados/**/*",
+        "apps/externo-consulta/**/*",
+        "apps/guarani/**/*",
+        "apps/pagos/**/*",
+        "apps/sede/**/*",
+        "libs/feature-administrador/**/*",
+        "libs/feature-chequeras/**/*",
+        "libs/feature-contable/**/*",
+        "libs/feature-contratados/**/*",
+        "libs/feature-externo-consulta/**/*",
+        "libs/feature-gastos/**/*",
+        "libs/feature-guarani/**/*",
+        "libs/feature-pagos/**/*",
+        "libs/feature-pedido-compra/**/*",
+        "libs/feature-permisos/**/*",
+        "libs/feature-personas/**/*",
+        "libs/feature-proveedores/**/*",
+        "libs/feature-sede/**/*",
+        "libs/shared-api/**/*",
+        "libs/ui-auth/**/*",
+        "libs/ui-layout/**/*",
+        "libs/ui-rich-text/**/*"
+      ]
+    },
+    {
+      "plugin": "@nx/vitest",
+      "options": {
+        "testMode": "run",
+        "cwd": "workspaceRoot",
+        "testTargetName": "test"
+      }
     }
   ],
   "generators": {
@@ -101,5 +107,8 @@
       "style": "css"
     }
   },
-  "analytics": false
+  "analytics": false,
+  "affected": {
+    "legacy": true
+  }
 }

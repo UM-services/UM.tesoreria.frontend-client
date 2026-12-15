@@ -2,7 +2,7 @@
 
 ## Workspace
 
-- This is an Nx 23.3.0 monorepo using Angular 22.1.8, TypeScript 6.0.3, Vitest 4.0.8, and npm 11.6.2; use Node.js 24.15+ (the minimum supported by Angular CLI 22).
+- This is an Nx 24.1.1 monorepo using Angular 22.3.3, TypeScript 6.0.3, Vitest 5.1.2, ESLint 10.17, and npm 11.6.2; use Node.js 24.15+ (the minimum supported by Angular CLI 22).
 - Install from the lockfile with `npm ci`; do not use another package manager.
 - Applications live under `apps/`: `compras`, `pagos`, `chequeras`, `administrador`, `contable`, `contratados`, `guarani`, `externo-consulta`, and `sede`. Apps are thin shells: root component with `<ui-shell>`, `app.config.ts`, and `app.routes.ts` only. Feature views never live inside `apps/<app>/src/app/`.
 - Shared libraries live under `libs/`: `shared-api`, `ui-auth`, `ui-layout`, `feature-proveedores`, `feature-gastos`, `feature-pedido-compra`, `feature-guarani`, `feature-externo-consulta`, `feature-chequeras` (módulo Chequeras; Cobranzas → `cobranzaRoutes`, Emisión → `emisionRoutes`, Consultas → `consultaRoutes` y el subconjunto de la app Sede → `chequeraRoutes`), `feature-sede` (módulo Sede: dashboard y, a medida que se migran, Pendientes/Consultas de sede), `feature-contable` (módulo Contable; hoy Cuentas bancarias → `CUENTAS_BANCARIAS_ROUTES`, `/cuentas-bancarias`), and `feature-pagos` (módulo Pagos: comprobantes → `PAGOS_ROUTES`, facturas → `FACTURAS_ROUTES`, costos → `COSTOS_ROUTES`, órdenes de pago → `ORDENES_PAGO_ROUTES`, directas → `ORDENES_PAGO_DIRECTAS_ROUTES`, valores → `VALORES_ROUTES` y anulaciones → `ANULACIONES_ROUTES`). Each app's views belong in its feature libraries, which export their routes (`lib.routes.ts`, e.g. `GUARANI_ROUTES`) and are mounted with `loadChildren`/`loadComponent`.

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.76.1] - 2026-12-14
+
+### Changed
+
+- chore(deps): actualización del toolchain y dependencias: Angular `22.3.3`, `@angular/build`/`@angular/cli`/`@angular-devkit/*` `22.3.1`, Nx y `@nx/*` `24.1.1`, `@analogjs/vite-plugin-angular`/`@analogjs/vitest-angular` `3.1.0`, Vitest `5.1.2`, ESLint `10.17.0`/`@eslint/js` `10.0.1`, `angular-eslint` `22.8.0`, `typescript-eslint` y `@typescript-eslint/utils` `8.75.0`, Playwright `1.66.0`, jsdom `30.1.3`, `@types/node` `24.19.5`, `concurrently` `10.1.0`, Tailwind CSS y `@tailwindcss/postcss` `4.3.5`, PostCSS `8.5.35`, Prettier `3.10.2`, SWC `1.16.30`/`1.12.1` y `tslib` `^2.9.1`; se retiran `@oxc-project/runtime`, `@vitest/coverage-v8` y `@vitest/ui`. Sin cambios en el código de la aplicación.
+- refactor(build): configuración de Nx 24 inferida por plugins (`@nx/eslint/plugin` y `@nx/vitest`) en `nx.json`; se eliminan los ejecutores explícitos de lint/test en los `project.json`, se actualizan los inputs de lint, los outputs de cobertura de test, `readyWhen.signal` en `serve`/`serve-static`, `serve-static` depende de `build` y `affected.legacy: true`. Los `vite.config.mts` usan `resolve.tsconfigPaths: true` en lugar de `nxViteTsPaths` y dejan de copiar assets Markdown (`nxCopyAssetsPlugin`).
+- fix(deploy): `docker/app.Dockerfile` usa un cache mount propio de npm con `sharing=locked` para evitar carreras entre builds paralelos de Compose y valida tras `npm ci` que los binarios nativos `rolldown` y `oxc-parser` se puedan cargar.
+- docs: `README.md` registra la versión **0.76.1** y actualiza las insignias y la tabla de tecnologías (Angular 22.3.3, Nx 24.1.1, Tailwind CSS 4.3.5, Vitest 5.1.2); `AGENTS.md` refleja las versiones del workspace.
+
 ## [0.76.0] - 2026-12-12
 
 ### Added
