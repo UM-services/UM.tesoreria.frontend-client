@@ -8,9 +8,8 @@
   "targets": {
     "build": {
       "executor": "@angular/build:application",
-      "outputs": [
-        "{options.outputPath}"
-      ],
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/externo-consulta",
         "browser": "apps/externo-consulta/src/main.ts",
@@ -21,9 +20,7 @@
             "input": "apps/externo-consulta/public"
           }
         ],
-        "styles": [
-          "apps/externo-consulta/src/styles.css"
-        ]
+        "styles": ["apps/externo-consulta/src/styles.css"]
       },
       "configurations": {
         "production": {
@@ -52,12 +49,12 @@
           "extractLicenses": false,
           "sourceMap": true
         }
-      },
-      "defaultConfiguration": "production"
+      }
     },
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",
+      "defaultConfiguration": "development",
       "options": {
         "port": 4208
       },
@@ -69,10 +66,9 @@
           "buildTarget": "externo-consulta:build:development"
         }
       },
-      "defaultConfiguration": "development"
-    },
-    "lint": {
-      "executor": "@nx/eslint:lint"
+      "readyWhen": {
+        "signal": true
+      }
     },
     "test": {
       "executor": "@angular/build:unit-test",
@@ -81,11 +77,28 @@
     "serve-static": {
       "continuous": true,
       "executor": "@nx/web:file-server",
+      "readyWhen": {
+        "signal": true
+      },
+      "dependsOn": ["build"],
       "options": {
         "buildTarget": "externo-consulta:build",
         "staticFilePath": "dist/apps/externo-consulta/browser",
         "spa": true
       }
+    },
+    "lint": {
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/.eslintrc.json",
+        "{workspaceRoot}/.eslintignore",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
     }
   }
 }

@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.76.1] - 2026-12-14
+
+### Changed
+
+- chore(deps): actualización del toolchain y dependencias: Angular `22.3.3`, `@angular/build`/`@angular/cli`/`@angular-devkit/*` `22.3.1`, Nx y `@nx/*` `24.1.1`, `@analogjs/vite-plugin-angular`/`@analogjs/vitest-angular` `3.1.0`, Vitest `5.1.2`, ESLint `10.17.0`/`@eslint/js` `10.0.1`, `angular-eslint` `22.8.0`, `typescript-eslint` y `@typescript-eslint/utils` `8.75.0`, Playwright `1.66.0`, jsdom `30.1.3`, `@types/node` `24.19.5`, `concurrently` `10.1.0`, Tailwind CSS y `@tailwindcss/postcss` `4.3.5`, PostCSS `8.5.35`, Prettier `3.10.2`, SWC `1.16.30`/`1.12.1` y `tslib` `^2.9.1`; se retiran `@oxc-project/runtime`, `@vitest/coverage-v8` y `@vitest/ui`. Sin cambios en el código de la aplicación.
+- refactor(build): configuración de Nx 24 inferida por plugins (`@nx/eslint/plugin` y `@nx/vitest`) en `nx.json`; se eliminan los ejecutores explícitos de lint/test en los `project.json`, se actualizan los inputs de lint, los outputs de cobertura de test, `readyWhen.signal` en `serve`/`serve-static`, `serve-static` depende de `build` y `affected.legacy: true`. Los `vite.config.mts` usan `resolve.tsconfigPaths: true` en lugar de `nxViteTsPaths` y dejan de copiar assets Markdown (`nxCopyAssetsPlugin`).
+- fix(deploy): `docker/app.Dockerfile` usa un cache mount propio de npm con `sharing=locked` para evitar carreras entre builds paralelos de Compose y valida tras `npm ci` que los binarios nativos `rolldown` y `oxc-parser` se puedan cargar.
+- docs: `README.md` registra la versión **0.76.1** y actualiza las insignias y la tabla de tecnologías (Angular 22.3.3, Nx 24.1.1, Tailwind CSS 4.3.5, Vitest 5.1.2); `AGENTS.md` refleja las versiones del workspace.
+
+## [0.76.0] - 2026-12-12
+
+### Added
+
+- feat(chequeras): **Habilitación de deudor** en las apps Sede y Chequeras (`/chequera/habilitacion`, permiso `chequeras.habilitarDeudor`). Se busca la persona con el buscador compartido, se listan sus chequeras —con filtro opcional por ciclo lectivo, tolerante a que falle el catálogo— y al elegir una se consultan la deuda actual y el estado manual de la persona en esa facultad. El formulario replica «Habilitado a Rendir» y «Fecha Tope»: checkbox de habilitación, fecha tope y observaciones (ambas obligatorias), confirmación antes de guardar y mensajes de éxito o de error (403 «sin permisos», 404 «no se encontró la chequera», 502 «la facultad no respondió» o el mensaje del core). Al cargar, una chequera sin deuda arranca marcada como habilitada (paridad con el legacy) y después de guardar se respeta el valor devuelto; el estado se guarda por persona y facultad con histórico. Usa `GET`/`PUT /chequera/estado/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/habilitacionDeudor` ([habilitacion-deudor.ts], [habilitacion-deudor.html], [chequera-sede.service.ts], [chequera-sede.models.ts]); se llega desde las tarjetas de las homes de Chequera y desde el sidebar de ambas apps.
+- feat(guarani): **Matriculados** (`/matriculados`, permiso `guarani.matriculados.consultar`) lista los alumnos matriculados por facultad, sede, ciclo lectivo, tipo de propuesta y carrera, con opción de incluir pasivos. El resultado resume el total (con y sin materias) y muestra documento, apellido y nombre, carrera, tipo, plan, sede, fecha de inscripción, estado (Matriculado, Matriculado sin materias, Aspirante, Pasivo, Rechazado), arancel sugerido y cantidad de materias expandible al detalle de cada materia (comisión, período, fecha de inscripción, año de la carrera y estado). El arancel sugerido por semestre (Completo/Parcial/S/D) se calcula en lote con el core para los alumnos con documento. Consume `POST /guarani/matriculados/search`, `GET /guarani/matriculados/lectivos`, los catálogos de facultad, sede y tipo de propuesta y `POST /arancel/calculo/lote` ([matriculados.component.ts], [matriculados.service.ts], [matriculados.models.ts]).
+- feat(guarani): las rutas y el menú de Guaraní se protegen con `permisoGuard`: `guarani.pendientes.consultar`, `guarani.ubicaciones.administrar`, `guarani.beneficios.consultar`, `guarani.matriculados.consultar` y `guarani.datos_personales.consultar`. Ubicaciones y beneficios conservan además el guard de sede principal; Matriculados queda disponible para operadores de sede: sin `guarani.alcance.global` el usuario sólo ve su facultad (claim `guaraniResponsableAcademica` del JWT) y las sedes Guaraní asociadas a su `geograficaId` ([lib.routes.ts], [apps/guarani/src/app/app.ts]).
+
+### Changed
+
+- fix(shared-api): `authInterceptor` agrega `Authorization: Bearer` sólo a las solicitudes dirigidas a la API (origen de `API_URL`, o rutas que empiezan con `/api/` o `api/`) y deja de enviar el header `X-User-Id`; la identidad de la sesión viaja únicamente en el token ([auth.interceptor.ts]).
+- feat(shared-api): `LoginResponse` documenta los claims `facultadId` y `guaraniResponsableAcademica` que aporta el JWT para el alcance de las pantallas de Guaraní ([auth.models.ts]).
+- docs: `README.md` registra la versión **0.76.0**, suma Matriculados a la app y a la lib Guaraní y la Habilitación de deudor a `feature-chequeras`; `docs/architecture.md` suma ambos componentes a los diagramas de módulos, documenta el alcance de Matriculados y actualiza el interceptor de autenticación (Bearer sólo para la API, sin `X-User-Id`).
+
+### Tests
+
+- test(chequeras): `habilitacion-deudor.spec.ts` cubre ocho casos (carga de chequeras al elegir la persona, deuda y estado al seleccionar, arranque marcado sin deuda, guardado con confirmación, rechazo sin observaciones, rechazo sin fecha tope, filtro por ciclo lectivo y no re-marcar tras una baja con deuda cero), y `chequera-sede.service.spec.ts` verifica el `GET` y el `PUT` del estado de habilitación con el body esperado. `apps/guarani/src/app/app.spec.ts` suma `/matriculados` al menú de la sede principal y al de sedes con alcance.
+- test(guarani): `matriculados.service.spec.ts` cubre la búsqueda por body, el catálogo de ciclos lectivos y las carreras de la facultad; `matriculados.component.spec.ts` cubre carga de catálogos con el primer ciclo lectivo, búsqueda con el filtro compuesto, validación sin tipo ni carrera, limpieza al cambiar un filtro y las etiquetas de estado, arancel y año de la materia.
+
+### Requisitos
+
+- El core debe exponer `GET`/`PUT /chequera/estado/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/habilitacionDeudor` (respuesta con `existe`, `tesoreriaEstadoId`, `deudaActual`, `manual`, `fechaTope` y `observaciones`; la escritura persiste `tesestado` y su histórico en la base de la facultad) y registrar `chequeras.habilitarDeudor` en `permisos.yaml`.
+- La fachada de Guaraní debe exponer `GET /responsableAcademica/`, `GET /ubicacion/tipo/3`, `GET /propuestaTipo/`, `GET /matriculados/lectivos`, `GET /propuestaResponsableAcademica/responsableAcademica/{id}` y `POST /matriculados/search`; el core, `GET /guaraniUbicacion` y `POST /arancel/calculo/lote`. `permisos.yaml` debe registrar `guarani.pendientes.consultar`, `guarani.ubicaciones.administrar`, `guarani.beneficios.consultar`, `guarani.matriculados.consultar`, `guarani.datos_personales.consultar` y `guarani.alcance.global`, y el JWT debe incluir `facultadId` y `guaraniResponsableAcademica`.
+
+## [0.75.0] - 2026-12-11
+
+### Added
+
+- Cobranzas / Importar: canal "Santander Efectivo" (archivo `.xlsx`).
+- feat(chequeras): **Aplicar P.A.** en la **Emisión individual** consulta primero `POST /emision/chequera/borradores/{borradorId}/politica/preview/{productoId}/{alternativaId}/{cuotaId}`. Si la cuota no tiene referencia en su tipo de chequera —no hay cuota actual en la misma serie ni diseño `lectivo_cuota` en el lectivo corriente— abre un modal para elegir el **tipo de chequera de referencia** de la misma facultad y sede, con el importe de cada tipo y los que no tienen diseño deshabilitados. El modal muestra la clave y el período de la cuota, el 3.er importe y vencimiento actuales y el nuevo 3.er vencimiento, y advierte cuando la cuota está marcada como manual, porque Aplicar P.A. sanea los importes y reemplaza el ajuste. Al confirmar pide `POST .../politica/{productoId}/{alternativaId}/{cuotaId}/referencia/{tipoChequeraReferenciaId}`. Si la cuota no requiere elegir referencia, el flujo anterior (confirmación de la cuota manual o aplicación directa) no cambia ([emision-individual.ts], [emision-individual.html], [politica-referencia-modal.ts], [emision.service.ts], [emision.models.ts]).
+
+### Tests
+
+- test(chequeras): `politica-referencia-modal.spec.ts` cubre seis casos (cerrado, detalle y tipos, preselección del primer tipo disponible, cambio a otro disponible, tipo sin diseño deshabilitado y cancelación), y `emision-individual.spec.ts` suma cuatro casos (abre la referencia sin llamar a la P.A., aplica con el tipo elegido, avisa y no aplica sin `puedeElegirReferencia`, y no aplica al cancelar).
+
+### Requisitos
+
+- El core debe exponer `POST /emision/chequera/borradores/{borradorId}/politica/preview/{productoId}/{alternativaId}/{cuotaId}` (respuesta con `requiereSeleccionReferencia`, `puedeElegirReferencia`, `motivo`, `referenciaActual` y `tiposReferencia`) y `POST .../politica/{productoId}/{alternativaId}/{cuotaId}/referencia/{tipoChequeraReferenciaId}`. La decisión de mostrar el selector llega en `puedeElegirReferencia` según el permiso que define el core.
+
 ## [0.74.0] - 2026-12-11
 
 ### Added

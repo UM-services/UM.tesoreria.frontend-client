@@ -32,12 +32,18 @@ import {
   CuotaEdicion,
   FacultadDisenho,
   LectivoOpcion,
+  PoliticaPreview,
   ResultadoEmision,
   SerieEmision,
   TipoChequeraDisenho,
 } from '../models/emision.models';
 import { AplicarPoliticaModalComponent, PoliticaManualDetalle } from './aplicar-politica-modal';
 import { ConfirmarEdicionModalComponent, EdicionCuotaDetalle } from './confirmar-edicion-modal';
+import {
+  PoliticaReferenciaDetalle,
+  PoliticaReferenciaModalComponent,
+  PoliticaReferenciaOpcion,
+} from './politica-referencia-modal';
 
 /**
  * Wizard de emisión individual de chequeras (migración de frmImpChequera).
@@ -55,6 +61,7 @@ import { ConfirmarEdicionModalComponent, EdicionCuotaDetalle } from './confirmar
     InputFechaComponent,
     AplicarPoliticaModalComponent,
     ConfirmarEdicionModalComponent,
+    PoliticaReferenciaModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './emision-individual.html',
@@ -121,6 +128,33 @@ export class EmisionIndividualComponent implements OnInit {
       nuevoVencimiento3: sumarDias(hoyLocal(), PLAZO_POLITICA_DIAS),
     };
   });
+
+  readonly referenciaPreview = signal<PoliticaPreview | null>(null);
+  readonly referenciaPendiente = signal<BorradorCuota | null>(null);
+  readonly referenciaDetalle = computed<PoliticaReferenciaDetalle | null>(() => {
+    const cuota = this.referenciaPendiente();
+    if (!cuota) {
+      return null;
+    }
+    return {
+      clave: clave(cuota),
+      periodo: `${cuota.mes ?? '—'}/${cuota.anio ?? '—'}`,
+      importe3: this.formatoNumero(cuota.importe3Borrador),
+      vencimiento3: this.fechaVisible(cuota.vencimiento3),
+      nuevoVencimiento3: sumarDias(hoyLocal(), PLAZO_POLITICA_DIAS),
+      manual: cuota.politicaRequiereConfirmacion,
+    };
+  });
+  readonly referenciaOpciones = computed<PoliticaReferenciaOpcion[]>(() =>
+    (this.referenciaPreview()?.tiposReferencia ?? []).map((tipo) => ({
+      tipoChequeraId: tipo.tipoChequeraId,
+      nombre: tipo.nombre,
+      sede: tipo.sede,
+      valor: this.formatoNumero(tipo.valor),
+      disponible: tipo.disponible,
+    })),
+  );
+
   readonly editVenc1 = signal('');
   readonly editVenc2 = signal('');
   readonly editVenc3 = signal('');
@@ -414,11 +448,31 @@ export class EmisionIndividualComponent implements OnInit {
       this.error.set('Seleccione una cuota para aplicar la política arancelaria');
       return;
     }
-    if (cuota.politicaRequiereConfirmacion) {
-      this.politicaPendiente.set(cuota);
-      return;
-    }
-    this.ejecutarPolitica(cuota);
+    this.cargando.set(true);
+    this.emision
+      .politicaPreview(borrador.borradorId, cuota.productoId, cuota.alternativaId, cuota.cuotaId)
+      .subscribe({
+        next: (preview) => {
+          this.cargando.set(false);
+          if (preview.requiereSeleccionReferencia) {
+            if (!preview.puedeElegirReferencia) {
+              this.error.set(
+                'No hay una referencia para esta cuota y no tenés permiso para elegir un tipo de chequera.',
+              );
+              return;
+            }
+            this.referenciaPreview.set(preview);
+            this.referenciaPendiente.set(cuota);
+            return;
+          }
+          if (cuota.politicaRequiereConfirmacion) {
+            this.politicaPendiente.set(cuota);
+            return;
+          }
+          this.ejecutarPolitica(cuota);
+        },
+        error: (error) => this.fallar(error),
+      });
   }
 
   confirmarPolitica(): void {
@@ -433,18 +487,48 @@ export class EmisionIndividualComponent implements OnInit {
     this.politicaPendiente.set(null);
   }
 
-  private ejecutarPolitica(cuota: BorradorCuota): void {
+  confirmarReferencia(tipoChequeraReferenciaId: number): void {
+    const cuota = this.referenciaPendiente();
+    this.limpiarReferencia();
+    if (cuota) {
+      this.ejecutarPolitica(cuota, tipoChequeraReferenciaId);
+    }
+  }
+
+  cancelarReferencia(): void {
+    this.limpiarReferencia();
+  }
+
+  private limpiarReferencia(): void {
+    this.referenciaPreview.set(null);
+    this.referenciaPendiente.set(null);
+  }
+
+  private ejecutarPolitica(cuota: BorradorCuota, tipoChequeraReferenciaId?: number): void {
     const borrador = this.borrador();
     if (!borrador) {
       return;
     }
     this.cargando.set(true);
-    this.emision
-      .politica(borrador.borradorId, cuota.productoId, cuota.alternativaId, cuota.cuotaId)
-      .subscribe({
-        next: (actualizado) => this.aplicarBorrador(actualizado, 2),
-        error: (error) => this.fallar(error),
-      });
+    const peticion =
+      tipoChequeraReferenciaId == null
+        ? this.emision.politica(
+            borrador.borradorId,
+            cuota.productoId,
+            cuota.alternativaId,
+            cuota.cuotaId,
+          )
+        : this.emision.politicaConReferencia(
+            borrador.borradorId,
+            cuota.productoId,
+            cuota.alternativaId,
+            cuota.cuotaId,
+            tipoChequeraReferenciaId,
+          );
+    peticion.subscribe({
+      next: (actualizado) => this.aplicarBorrador(actualizado, 2),
+      error: (error) => this.fallar(error),
+    });
   }
 
   guardar(siguientePaso = 2, mensajeAviso = 'Borrador guardado'): void {

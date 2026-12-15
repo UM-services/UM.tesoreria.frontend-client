@@ -343,3 +343,30 @@ export interface EnvioSolicitudResultado {
   ultimoError: string | null;
   enviadoAt: string | null;
 }
+
+/** Tipo de chequera candidato para elegir la referencia manual de la P.A. */
+export interface TipoReferencia {
+  tipoChequeraId: number;
+  nombre: string;
+  sede: string;
+  alternativaId: number;
+  valor: number;
+  disponible: boolean;
+}
+
+export interface ReferenciaCuotaPreview {
+  chequeraCuotaId: number | null;
+  key: string | null;
+  regla: string;
+  origen: string;
+  valor: number;
+}
+
+/** Resultado read-only de previsualizar la P.A. del borrador. */
+export interface PoliticaPreview {
+  requiereSeleccionReferencia: boolean;
+  puedeElegirReferencia: boolean;
+  motivo: string | null;
+  referenciaActual: ReferenciaCuotaPreview | null;
+  tiposReferencia: TipoReferencia[];
+}

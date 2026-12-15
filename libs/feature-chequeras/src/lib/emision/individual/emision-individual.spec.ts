@@ -188,7 +188,23 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
   );
   const crear = vi.fn(() => of(borrador));
   const actualizar = vi.fn(() => of(borrador));
+  const politicaPreview = vi.fn(() =>
+    of({
+      requiereSeleccionReferencia: false,
+      puedeElegirReferencia: true,
+      motivo: 'MISMO_PRODUCTO',
+      referenciaActual: {
+        chequeraCuotaId: null,
+        key: 'diseno:5.38.2.1.1.1',
+        regla: 'MISMO_PRODUCTO',
+        origen: 'DISENO',
+        valor: 1000,
+      },
+      tiposReferencia: [],
+    }),
+  );
   const politica = vi.fn(() => of(borrador));
+  const politicaConReferencia = vi.fn(() => of(borrador));
   const contextoEmision = vi.fn(() => of(contexto));
   const enviarCorreo = vi.fn(() =>
     of({
@@ -221,7 +237,9 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
     tiposChequeraDisenho.mockClear();
     crear.mockClear();
     actualizar.mockClear();
+    politicaPreview.mockClear();
     politica.mockClear();
+    politicaConReferencia.mockClear();
     contextoEmision.mockClear();
     enviarCorreo.mockClear();
     emitir.mockClear();
@@ -240,7 +258,9 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
           contexto: contextoEmision,
           crear,
           actualizar,
+          politicaPreview,
           politica,
+          politicaConReferencia,
           emitir,
         } },
         { provide: EntregaService, useValue: { enviarCorreo } },
@@ -731,6 +751,136 @@ describe('EmisionIndividualComponent — catálogos del paso 1', () => {
       }),
     );
     expect(component.politicaDetalle()?.nuevoVencimiento3).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('abre la modal de referencia si no hay referencia y hay permiso', () => {
+    politicaPreview.mockReturnValueOnce(
+      of({
+        requiereSeleccionReferencia: true,
+        puedeElegirReferencia: true,
+        motivo: 'SIN_REFERENCIA',
+        referenciaActual: {
+          chequeraCuotaId: null,
+          key: null,
+          regla: 'SIN_REFERENCIA',
+          origen: 'SIN_REFERENCIA',
+          valor: 0,
+        },
+        tiposReferencia: [
+          {
+            tipoChequeraId: 519,
+            nombre: 'Tipo 519',
+            sede: 'Mendoza',
+            alternativaId: 1,
+            valor: 211500,
+            disponible: true,
+          },
+        ],
+      }),
+    );
+    component.borrador.set({ ...borrador, cuotas: [cuotaEditable] });
+
+    component.aplicarPolitica(cuotaEditable);
+
+    expect(component.referenciaPendiente()).toBe(cuotaEditable);
+    expect(component.referenciaPreview()?.tiposReferencia.length).toBe(1);
+    expect(politica).not.toHaveBeenCalled();
+    expect(politicaConReferencia).not.toHaveBeenCalled();
+  });
+
+  it('aplica P.A. con el tipo de referencia elegido', () => {
+    politicaPreview.mockReturnValueOnce(
+      of({
+        requiereSeleccionReferencia: true,
+        puedeElegirReferencia: true,
+        motivo: 'SIN_REFERENCIA',
+        referenciaActual: {
+          chequeraCuotaId: null,
+          key: null,
+          regla: 'SIN_REFERENCIA',
+          origen: 'SIN_REFERENCIA',
+          valor: 0,
+        },
+        tiposReferencia: [
+          {
+            tipoChequeraId: 519,
+            nombre: 'Tipo 519',
+            sede: 'Mendoza',
+            alternativaId: 1,
+            valor: 211500,
+            disponible: true,
+          },
+        ],
+      }),
+    );
+    component.borrador.set({ ...borrador, cuotas: [cuotaEditable] });
+    component.aplicarPolitica(cuotaEditable);
+
+    component.confirmarReferencia(519);
+
+    expect(component.referenciaPendiente()).toBeNull();
+    expect(politicaConReferencia).toHaveBeenCalledWith(1, 1, 1, 1, 519);
+    expect(politica).not.toHaveBeenCalled();
+  });
+
+  it('no abre la modal de referencia si el usuario no tiene permiso', () => {
+    politicaPreview.mockReturnValueOnce(
+      of({
+        requiereSeleccionReferencia: true,
+        puedeElegirReferencia: false,
+        motivo: 'SIN_REFERENCIA',
+        referenciaActual: {
+          chequeraCuotaId: null,
+          key: null,
+          regla: 'SIN_REFERENCIA',
+          origen: 'SIN_REFERENCIA',
+          valor: 0,
+        },
+        tiposReferencia: [],
+      }),
+    );
+    component.borrador.set({ ...borrador, cuotas: [cuotaEditable] });
+
+    component.aplicarPolitica(cuotaEditable);
+
+    expect(component.referenciaPendiente()).toBeNull();
+    expect(component.error()).toContain('permiso');
+    expect(politica).not.toHaveBeenCalled();
+  });
+
+  it('no aplica P.A. si se cancela la referencia manual', () => {
+    politicaPreview.mockReturnValueOnce(
+      of({
+        requiereSeleccionReferencia: true,
+        puedeElegirReferencia: true,
+        motivo: 'SIN_REFERENCIA',
+        referenciaActual: {
+          chequeraCuotaId: null,
+          key: null,
+          regla: 'SIN_REFERENCIA',
+          origen: 'SIN_REFERENCIA',
+          valor: 0,
+        },
+        tiposReferencia: [
+          {
+            tipoChequeraId: 519,
+            nombre: 'Tipo 519',
+            sede: 'Mendoza',
+            alternativaId: 1,
+            valor: 211500,
+            disponible: true,
+          },
+        ],
+      }),
+    );
+    component.borrador.set({ ...borrador, cuotas: [cuotaEditable] });
+    component.aplicarPolitica(cuotaEditable);
+
+    component.cancelarReferencia();
+
+    expect(component.referenciaPendiente()).toBeNull();
+    expect(politica).not.toHaveBeenCalled();
+    expect(politicaConReferencia).not.toHaveBeenCalled();
   });
 
   it('arranca con el código de barras destildado', () => {

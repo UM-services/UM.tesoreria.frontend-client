@@ -4,22 +4,29 @@
   "sourceRoot": "libs/feature-sede/src",
   "prefix": "app",
   "projectType": "library",
-  "tags": [
-    "type:feature",
-    "scope:sede"
-  ],
+  "tags": ["type:feature", "scope:sede"],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
       "outputs": [
-        "{options.reportsDirectory}"
+        "{projectRoot}/{options.coverage.reportsDirectory}",
+        "{workspaceRoot}/coverage/libs/feature-sede"
       ],
       "options": {
-        "reportsDirectory": "coverage/libs/feature-sede"
+        "coverage.reportsDirectory": "../../coverage/libs/feature-sede"
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint"
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/.eslintrc.json",
+        "{workspaceRoot}/.eslintignore",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint"]
+        }
+      ]
     }
   }
 }

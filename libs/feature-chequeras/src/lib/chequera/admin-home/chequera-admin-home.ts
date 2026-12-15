@@ -81,6 +81,12 @@ export class ChequeraAdminHomeComponent {
       permisos: ['chequeras.porPersona.consultar'],
     },
     {
+      label: 'Habilitación de deudor',
+      path: '/chequera/habilitacion',
+      descripcion: 'Habilitar a un alumno con deuda a rendir hasta una fecha tope.',
+      permisos: ['chequeras.habilitarDeudor'],
+    },
+    {
       label: 'Estado sin persona',
       path: '/chequera/sin-persona',
       descripcion: 'Estado en PDF de una chequera sin titular.',

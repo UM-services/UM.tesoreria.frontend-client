@@ -34,6 +34,7 @@ describe('AppComponent', () => {
       '/pendientes-pre-guarani',
       '/guarani-ubicaciones',
       '/guarani-beneficios',
+      '/matriculados',
       '/datos-personales',
     ]);
   });
@@ -50,7 +51,7 @@ describe('AppComponent', () => {
 
     const fixture = TestBed.createComponent(AppComponent);
     const paths = fixture.componentInstance.menuItems().map(item => item.path);
-    expect(paths).toEqual(['/pendientes-pre-guarani', '/datos-personales']);
+    expect(paths).toEqual(['/pendientes-pre-guarani', '/matriculados', '/datos-personales']);
   });
 
   it('muestra el menú completo cuando el usuario no expone geograficaId', () => {
@@ -68,6 +69,7 @@ describe('AppComponent', () => {
       '/pendientes-pre-guarani',
       '/guarani-ubicaciones',
       '/guarani-beneficios',
+      '/matriculados',
       '/datos-personales',
     ]);
   });

@@ -66,9 +66,10 @@
   } @else if (preview(); as preview) {
     @if (preview.yaImportada) {
       <div class="um-alert um-alert-warn mt-4">
-        Ya existe una importación con el nombre <strong>{{ preview.filename }}</strong>. Si
-        continuás, el backend la rechazará por duplicada.
-      </div>
+      El archivo <strong>{{ preview.filename }}</strong> ya fue importado antes, así que no se
+      puede importar de nuevo. Si necesitás volver a cargarlo, eliminá primero la importación
+      anterior desde <strong>Importaciones</strong>.
+    </div>
     }
 
     <dl class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">

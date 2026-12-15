@@ -820,6 +820,15 @@
     (cancelado)="cancelarPolitica()"
   />
 
+  <app-politica-referencia-modal
+    [abierto]="referenciaPendiente() !== null"
+    [detalle]="referenciaDetalle()"
+    [tipos]="referenciaOpciones()"
+    [cargando]="cargando()"
+    (confirmado)="confirmarReferencia($event)"
+    (cancelado)="cancelarReferencia()"
+  />
+
   <app-confirmar-edicion-modal
     [abierto]="edicionPendiente() !== null"
     [detalle]="edicionDetalle()"
