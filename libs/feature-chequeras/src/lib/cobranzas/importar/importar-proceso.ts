@@ -44,7 +44,9 @@ export class ImportarProcesoComponent implements OnInit {
 
   readonly esPeriodo = computed(() => this.canal()?.codigo === 'PAY_PER_TIC');
   readonly periodoValido = computed(() => this.desde().length > 0 && this.hasta().length > 0);
-  readonly acepta = computed(() => (this.esPeriodo() ? '.xlsx' : '.txt,.dat,.ren'));
+  readonly acepta = computed(() =>
+    this.esPeriodo() || this.canal()?.codigo === 'SANTANDER_EFECTIVO' ? '.xlsx' : '.txt,.dat,.ren',
+  );
 
   readonly lineasVisibles = computed(() => {
     const lineas = this.preview()?.lineas ?? [];

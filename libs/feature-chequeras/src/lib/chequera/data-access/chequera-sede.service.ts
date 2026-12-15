@@ -6,9 +6,11 @@ import { ChequeraPago, ChequeraSerie } from '../../cobranzas/models/chequera-con
 import {
   ChequeraReemplazada,
   FacultadOpcion,
+  HabilitacionDeudor,
   LectivoOpcion,
   ReemplazoChequeraRequest,
   SedeOpcion,
+  SolicitudHabilitacionDeudor,
   TipoChequeraOpcion,
 } from '../models/chequera-sede.models';
 
@@ -56,6 +58,26 @@ export class ChequeraSedeService {
   seriesPorNumero(facultadId: number, chequeraSerieId: number): Observable<ChequeraSerie[]> {
     return this.lista<ChequeraSerie>(
       `${this.coreBase}/chequeraSerie/bynumber/${facultadId}/${chequeraSerieId}`,
+    );
+  }
+
+  /**
+   * Habilitación manual (`tesestado`) de la persona de la chequera. La deuda
+   * actual la calcula el core sobre la chequera seleccionada.
+   */
+  habilitacionDeudor(serie: ChequeraSerie): Observable<HabilitacionDeudor> {
+    return this.http.get<HabilitacionDeudor>(
+      `${this.coreBase}/chequera/estado/${serie.facultadId}/${serie.tipoChequeraId}/${serie.chequeraSerieId}/habilitacionDeudor`,
+    );
+  }
+
+  guardarHabilitacionDeudor(
+    serie: ChequeraSerie,
+    solicitud: SolicitudHabilitacionDeudor,
+  ): Observable<HabilitacionDeudor> {
+    return this.http.put<HabilitacionDeudor>(
+      `${this.coreBase}/chequera/estado/${serie.facultadId}/${serie.tipoChequeraId}/${serie.chequeraSerieId}/habilitacionDeudor`,
+      solicitud,
     );
   }
 

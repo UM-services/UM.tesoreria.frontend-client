@@ -145,6 +145,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         permiso: 'chequeras.porPersona.consultar',
       },
       {
+        label: 'Habilitación de deudor',
+        path: '/chequera/habilitacion',
+        permiso: 'chequeras.habilitarDeudor',
+      },
+      {
         label: 'Estado sin persona',
         path: '/chequera/sin-persona',
         permiso: 'chequeras.estadoSinPersona.consultar',

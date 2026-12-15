@@ -1,0 +1,190 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Chequera / Habilitación de deudor</p>
+    <h1 class="um-page-title">Habilitación de deudor</h1>
+    <p class="um-page-desc">
+      Habilitá a un alumno con deuda a rendir hasta una fecha tope. La habilitación se guarda
+      por persona y facultad, y queda registrada en el histórico.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <ui-buscador-persona
+      label="Apellido y nombre"
+      inputId="habilitacionDeudor"
+      [(texto)]="texto"
+      (seleccionada)="elegirPersona($event)"
+    />
+    @if (persona(); as persona) {
+      <p class="mt-3 text-sm text-um-muted">
+        {{ persona.apellido }}, {{ persona.nombre }} · {{ persona.personaId }}.{{
+          persona.documentoId
+        }}
+      </p>
+    }
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4">{{ error }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="mt-4 text-sm text-um-muted">Cargando chequeras…</p>
+  }
+
+  @if (series().length > 0) {
+    <div class="um-card mt-6">
+      <h2 class="text-lg font-semibold text-um-ink">Chequeras</h2>
+      <p class="mt-1 text-sm text-um-muted">
+        Elegí la chequera para ver su deuda actual y el estado de habilitación de la persona en
+        esa facultad.
+      </p>
+      <label class="mt-4 block max-w-xs">
+        <span class="um-label">Ciclo lectivo</span>
+        <select class="um-input" [value]="lectivoId() ?? ''" (change)="cambiarLectivo($event)">
+          <option value="">Todos</option>
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </label>
+      @if (seriesFiltradas().length === 0) {
+        <div class="um-alert um-alert-warn mt-4">
+          No hay chequeras para el ciclo lectivo seleccionado.
+        </div>
+      } @else {
+        <div class="mt-4 overflow-x-auto">
+          <table class="um-table">
+          <thead>
+            <tr>
+              <th scope="col">Chequera</th>
+              <th scope="col">Facultad</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Lectivo</th>
+              <th scope="col">Sede</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (serie of seriesFiltradas(); track serie.chequeraId) {
+              <tr>
+                <td class="font-mono">
+                  {{ serie.facultadId }}/{{ serie.tipoChequeraId }}/{{ serie.chequeraSerieId }}
+                </td>
+                <td>{{ facultadDe(serie) }}</td>
+                <td>{{ tipoDe(serie) }}</td>
+                <td>{{ lectivoDe(serie) }}</td>
+                <td>{{ sedeDe(serie) }}</td>
+                <td class="text-right">
+                  <button type="button" class="um-btn-secondary" (click)="seleccionar(serie)">
+                    Seleccionar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  } @else if (persona() && !cargando() && !error()) {
+    <div class="um-alert um-alert-warn mt-4">
+      {{
+        lectivoId() !== null
+          ? 'La persona no tiene chequeras para el ciclo lectivo seleccionado.'
+          : 'La persona no tiene chequeras registradas.'
+      }}
+    </div>
+  }
+
+  @if (seleccionada(); as serie) {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-um-ink">
+            Habilitación de la chequera
+            <span class="font-mono">{{ serie.facultadId }}/{{ serie.tipoChequeraId }}/{{ serie.chequeraSerieId }}</span>
+          </h2>
+          <p class="mt-1 text-sm text-um-muted">{{ facultadDe(serie) }} · {{ tipoDe(serie) }}</p>
+        </div>
+        <span class="um-badge">{{ estado() }}</span>
+      </div>
+
+      @if (cargandoHabilitacion()) {
+        <p class="mt-4 text-sm text-um-muted">Cargando el estado de habilitación…</p>
+      } @else if (habilitacion()) {
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+          <div class="rounded border border-um-border p-3">
+            <p class="um-label">Deuda actual</p>
+            <p class="text-lg font-semibold text-um-ink">{{ deudaActual() | number: '1.2-2' }}</p>
+            <p class="mt-1 text-xs text-um-muted">
+              La deuda la calcula el sistema sobre esta chequera; no se edita.
+            </p>
+          </div>
+          <div class="rounded border border-um-border p-3">
+            <label class="flex items-center gap-2">
+              <input
+                type="checkbox"
+                class="h-4 w-4"
+                [checked]="manual()"
+                [disabled]="guardando()"
+                (change)="cambiarManual($event)"
+              />
+              <span class="text-sm font-semibold text-um-ink">Habilitado a rendir</span>
+            </label>
+            <label class="mt-3 block">
+              <span class="um-label">Fecha tope</span>
+              <input
+                type="date"
+                class="um-input"
+                [value]="fechaTope()"
+                [disabled]="guardando()"
+                (input)="cambiarFecha($event)"
+              />
+            </label>
+          </div>
+        </div>
+
+        <label class="mt-4 block">
+          <span class="um-label">Observaciones de la habilitación</span>
+          <textarea
+            class="um-input"
+            rows="3"
+            [value]="observaciones()"
+            [disabled]="guardando()"
+            (input)="cambiarObservaciones($event)"
+          ></textarea>
+        </label>
+
+        <p class="mt-2 text-xs text-um-muted">
+          La habilitación vale para la persona en esta facultad; la deuda mostrada es la de la
+          chequera seleccionada. Al desmarcar «Habilitado a rendir» y guardar, queda deshabilitada
+          con registro en el histórico.
+        </p>
+
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            class="um-btn-primary"
+            [disabled]="guardando() || cargandoHabilitacion()"
+            (click)="guardar()"
+          >
+            {{ guardando() ? 'Guardando…' : 'Guardar habilitación' }}
+          </button>
+          @if (mensaje(); as mensaje) {
+            <p
+              [class]="
+                'um-alert ' + (mensaje.tipo === 'error' ? 'um-alert-error' : 'um-alert-success')
+              "
+              role="status"
+            >
+              {{ mensaje.texto }}
+            </p>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/chequera">Volver a Chequera</a>
+</section>

@@ -1,19 +1,22 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from './auth.service';
+import { API_URL } from './tokens';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
+  const apiUrl = inject(API_URL);
   const currentUser = authService.currentUserSignal();
 
-  if (currentUser && currentUser.token) {
+  const apiOrigin = apiUrl.startsWith('http')
+    ? new URL(apiUrl).origin
+    : (typeof window !== 'undefined' ? window.location.origin : '');
+  const esApi = req.url.startsWith(apiOrigin) || req.url.startsWith('/api/') || req.url.startsWith('api/');
+
+  if (currentUser && currentUser.token && esApi) {
     const headers: Record<string, string> = {
       Authorization: `Bearer ${currentUser.token}`
     };
-    // Identidad transitoria para el PEP de las fachadas (hasta el JWT de M2).
-    if (currentUser.userId != null) {
-      headers['X-User-Id'] = String(currentUser.userId);
-    }
     const authReq = req.clone({ setHeaders: headers });
     return next(authReq);
   }
