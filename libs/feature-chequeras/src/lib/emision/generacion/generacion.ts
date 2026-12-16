@@ -1,5 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { AuthService, resolverSedeSeleccionada } from '@tesoreria/shared-api';
 import { PermisoDirective } from '@tesoreria/ui-layout';
 import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
 import { descargarBlob } from '../../cobranzas/shared/descarga-archivo';
@@ -41,6 +50,7 @@ export class GeneracionBorradoresComponent implements OnInit, OnDestroy {
   private readonly servicio = inject(GeneracionService);
   private readonly entrega = inject(EntregaService);
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
   private polling?: Subscription;
 
   readonly lectivos = signal<GeneracionLectivoOpcion[]>([]);
@@ -49,7 +59,10 @@ export class GeneracionBorradoresComponent implements OnInit, OnDestroy {
   readonly clases = signal<GeneracionClaseOpcion[]>([]);
 
   readonly lectivoId = signal<number | null>(null);
-  readonly sedeId = signal<number | null>(null);
+  private readonly sedeManual = signal<number | null>(null);
+  readonly sedeId = computed(() =>
+    resolverSedeSeleccionada(this.auth.currentUserSignal(), this.sedes(), this.sedeManual(), false),
+  );
   readonly facultadId = signal<number | null>(null);
   readonly claseId = signal<number | null>(null);
   readonly soloNoEnviadas = signal(true);
@@ -83,13 +96,11 @@ export class GeneracionBorradoresComponent implements OnInit, OnDestroy {
         (tarea.estado === 'BORRADOR_CREADO' || tarea.estado === 'BORRADOR_REUTILIZADO'),
     ),
   );
-  readonly omitidas = computed(() =>
-    this.tareas().filter((tarea) => tarea.estado === 'OMITIDA'),
-  );
+  readonly omitidas = computed(() => this.tareas().filter((tarea) => tarea.estado === 'OMITIDA'));
   readonly errores = computed(() => this.tareas().filter((tarea) => tarea.estado === 'ERROR'));
 
   ngOnInit(): void {
-    this.cargarCatalogos();
+    this.auth.whenPerfilListo().subscribe(() => this.cargarCatalogos());
   }
 
   ngOnDestroy(): void {
@@ -102,7 +113,7 @@ export class GeneracionBorradoresComponent implements OnInit, OnDestroy {
   }
 
   cambiarSede(valor: string): void {
-    this.sedeId.set(Number(valor));
+    this.sedeManual.set(Number(valor));
     this.limpiarPadron();
   }
 
@@ -254,7 +265,9 @@ export class GeneracionBorradoresComponent implements OnInit, OnDestroy {
         );
       },
       error: (error) => {
-        this.error.set(mensajeImpresionBorrador(error, this.mensaje(error, 'No se pudo imprimir.')));
+        this.error.set(
+          mensajeImpresionBorrador(error, this.mensaje(error, 'No se pudo imprimir.')),
+        );
         this.imprimiendo.set(null);
       },
     });
@@ -291,8 +304,7 @@ export class GeneracionBorradoresComponent implements OnInit, OnDestroy {
       claseChequeraId: this.claseId(),
       tipoChequeraId: null,
       soloNoEnviadas: this.soloNoEnviadas(),
-      chequeraSerieIds:
-        this.seleccion().size > 0 ? [...this.seleccion()] : null,
+      chequeraSerieIds: this.seleccion().size > 0 ? [...this.seleccion()] : null,
     };
   }
 
@@ -357,9 +369,6 @@ export class GeneracionBorradoresComponent implements OnInit, OnDestroy {
     this.servicio.sedes().subscribe({
       next: (sedes) => {
         this.sedes.set(sedes);
-        if (sedes.length > 0) {
-          this.sedeId.set(sedes[0].geograficaId);
-        }
         this.aplicarParametros();
       },
       error: (error) => this.error.set(this.mensaje(error, 'No se pudieron cargar las sedes.')),
@@ -390,7 +399,7 @@ export class GeneracionBorradoresComponent implements OnInit, OnDestroy {
     }
     const sede = Number(params.get('sede'));
     if (Number.isFinite(sede) && this.sedes().some((item) => item.geograficaId === sede)) {
-      this.sedeId.set(sede);
+      this.sedeManual.set(sede);
     }
     const facultad = Number(params.get('facultad'));
     if (

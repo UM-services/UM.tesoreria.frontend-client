@@ -1,8 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { AuthService } from '@tesoreria/shared-api';
-import { forkJoin } from 'rxjs';
+import { AuthService, resolverSedeSeleccionada } from '@tesoreria/shared-api';
+import { forkJoin, switchMap } from 'rxjs';
 import { descargarBlob } from '../../cobranzas/shared/descarga-archivo';
 import { ChequeraSerie } from '../../cobranzas/models/chequera-consulta.models';
 import { ChequeraSedeService } from '../data-access/chequera-sede.service';
@@ -29,7 +36,10 @@ export class EstadoSinPersonaComponent implements OnInit {
   readonly tipos = signal<TipoChequeraOpcion[]>([]);
   readonly lectivos = signal<LectivoOpcion[]>([]);
   readonly facultadId = signal<number | null>(null);
-  readonly geograficaId = signal<number | null>(null);
+  private readonly sedeManual = signal<number | null>(null);
+  readonly geograficaId = computed(() =>
+    resolverSedeSeleccionada(this.auth.currentUserSignal(), this.sedes(), this.sedeManual(), false),
+  );
   readonly tipoChequeraId = signal<number | null>(null);
   readonly lectivoId = signal<number | null>(null);
   readonly numero = signal('');
@@ -41,28 +51,32 @@ export class EstadoSinPersonaComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargando.set(true);
-    forkJoin({
-      facultades: this.servicio.facultades(),
-      sedes: this.servicio.sedes(),
-      lectivos: this.servicio.lectivos(),
-    }).subscribe({
-      next: ({ facultades, sedes, lectivos }) => {
-        this.facultades.set(facultades);
-        this.sedes.set(sedes);
-        this.lectivos.set(lectivos);
-        const sedeUsuario = this.auth.currentUserSignal()?.geograficaId ?? null;
-        const sede = sedes.find((item) => item.geograficaId === sedeUsuario) ?? sedes[0] ?? null;
-        this.facultadId.set(facultades[0]?.facultadId ?? null);
-        this.geograficaId.set(sede?.geograficaId ?? null);
-        this.lectivoId.set(lectivos[0]?.lectivoId ?? null);
-        this.cargando.set(false);
-        this.cargarTipos();
-      },
-      error: (error) => {
-        this.error.set(this.mensaje(error));
-        this.cargando.set(false);
-      },
-    });
+    this.auth
+      .whenPerfilListo()
+      .pipe(
+        switchMap(() =>
+          forkJoin({
+            facultades: this.servicio.facultades(),
+            sedes: this.servicio.sedes(),
+            lectivos: this.servicio.lectivos(),
+          }),
+        ),
+      )
+      .subscribe({
+        next: ({ facultades, sedes, lectivos }) => {
+          this.facultades.set(facultades);
+          this.sedes.set(sedes);
+          this.lectivos.set(lectivos);
+          this.facultadId.set(facultades[0]?.facultadId ?? null);
+          this.lectivoId.set(lectivos[0]?.lectivoId ?? null);
+          this.cargando.set(false);
+          this.cargarTipos();
+        },
+        error: (error) => {
+          this.error.set(this.mensaje(error));
+          this.cargando.set(false);
+        },
+      });
   }
 
   cambiarFacultad(valor: string): void {
@@ -73,7 +87,7 @@ export class EstadoSinPersonaComponent implements OnInit {
   }
 
   cambiarSede(valor: string): void {
-    this.geograficaId.set(this.numeroValido(valor));
+    this.sedeManual.set(this.numeroValido(valor));
     this.tipoChequeraId.set(null);
     this.limpiar();
     this.cargarTipos();

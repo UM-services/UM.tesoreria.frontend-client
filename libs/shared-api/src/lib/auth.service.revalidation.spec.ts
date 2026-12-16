@@ -110,4 +110,65 @@ describe('AuthService session revalidation (server is the source of truth)', () 
     // El merge conserva el token emitido por /login.
     expect(service.currentUserValue?.token).toBe('jwt-2');
   });
+
+  it('whenPerfilListo espera al /me en curso y emite el perfil hidratado', () => {
+    const stored: LoginResponse = {
+      token: 'jwt-3',
+      userId: 20,
+      login: 'mgigena',
+      nombre: 'Martín Gigena',
+      sede: 'Mendoza',
+    };
+    localStorage.setItem('currentUser', JSON.stringify(stored));
+    service = TestBed.inject(AuthService);
+
+    const meReq = httpTesting.expectOne(`${AUTH_URL}/me/20`);
+    let recibido: LoginResponse | null | undefined;
+    service.whenPerfilListo().subscribe((user) => {
+      recibido = user;
+    });
+    expect(recibido).toBeUndefined();
+
+    meReq.flush({
+      ...stored,
+      geograficaId: 5,
+      sede: 'Rio Cuarto',
+      administrador: 0,
+      usuarioExterno: 0,
+    });
+
+    expect(recibido?.geograficaId).toBe(5);
+    expect(recibido?.sede).toBe('Rio Cuarto');
+  });
+
+  it('whenPerfilListo emite el usuario almacenado si el /me falla', () => {
+    const stored: LoginResponse = {
+      token: 'jwt-4',
+      userId: 20,
+      login: 'mgigena',
+      nombre: 'Martín Gigena',
+      sede: 'Rio Cuarto',
+      geograficaId: 5,
+    };
+    localStorage.setItem('currentUser', JSON.stringify(stored));
+    service = TestBed.inject(AuthService);
+
+    const meReq = httpTesting.expectOne(`${AUTH_URL}/me/20`);
+    let recibido: LoginResponse | null | undefined;
+    service.whenPerfilListo().subscribe((user) => {
+      recibido = user;
+    });
+    meReq.flush('error', { status: 500, statusText: 'Server Error' });
+
+    expect(recibido?.geograficaId).toBe(5);
+  });
+
+  it('whenPerfilListo emite null cuando no hay sesión', () => {
+    service = TestBed.inject(AuthService);
+    let recibido: LoginResponse | null | undefined;
+    service.whenPerfilListo().subscribe((user) => {
+      recibido = user;
+    });
+    expect(recibido).toBeNull();
+  });
 });

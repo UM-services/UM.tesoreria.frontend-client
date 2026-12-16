@@ -22,6 +22,14 @@ export const facturacionElectronicaRoutes: Route[] = [
       import('./gestion/facturacion-electronica').then((m) => m.FacturacionElectronicaComponent),
   },
   {
+    path: 'automatica',
+    canActivate: [permisoGuard('chequeras.facturacionElectronica.consultar')],
+    loadComponent: () =>
+      import('./automatica/facturacion-electronica-automatica').then(
+        (m) => m.FacturacionElectronicaAutomaticaComponent,
+      ),
+  },
+  {
     path: 'recibos-emitidos',
     canActivate: [permisoGuard('chequeras.facturacionElectronica.recibosEmitidos')],
     loadComponent: () =>

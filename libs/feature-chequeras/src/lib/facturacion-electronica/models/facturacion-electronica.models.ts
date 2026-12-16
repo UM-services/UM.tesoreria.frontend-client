@@ -120,3 +120,72 @@ export const CONDICIONES_IVA = [
   'Responsable Inscripto',
   'Responsable No Inscripto',
 ] as const;
+
+export type EstadoTrabajoFacturacion =
+  | 'PENDIENTE'
+  | 'EN_PROCESO'
+  | 'EMITIDA'
+  | 'ERROR_TRANSITORIO'
+  | 'RECHAZADA'
+  | 'REQUIERE_REVISION';
+
+export interface TrabajoFacturacion {
+  trabajoId: number;
+  chequeraPagoId: number;
+  estado: EstadoTrabajoFacturacion;
+  intentos: number;
+  proximoIntento: string | null;
+  leaseHasta: string | null;
+  heartbeat: string | null;
+  facturacionElectronicaId: number | null;
+  ultimoErrorCodigo: string | null;
+  ultimoErrorMensaje: string | null;
+  creado: string | null;
+  actualizado: string | null;
+  emitido: string | null;
+}
+
+export interface ResumenFacturacionAutomatica {
+  total: number;
+  pendientes: number;
+  enProceso: number;
+  emitidas: number;
+  errorTransitorio: number;
+  rechazadas: number;
+  requiereRevision: number;
+  ultimoEmitido: string | null;
+}
+
+export interface PaginaTrabajosFacturacion {
+  trabajos: TrabajoFacturacion[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface ResultadoProcesamiento {
+  procesados: number;
+  emitidas: number;
+  rechazadas: number;
+  transitorias: number;
+  revision: number;
+  omitidas: number;
+  circuitOpen: boolean;
+}
+
+export interface TrabajosAutomaticaRequest {
+  estado?: EstadoTrabajoFacturacion | '';
+  page?: number;
+  size?: number;
+}
+
+export interface BackfillAutomaticaRequest {
+  fechaDesde?: string | null;
+  fechaHasta?: string | null;
+  limite?: number | null;
+}
+
+export interface BackfillAutomaticaResponse {
+  encolados: number;
+}

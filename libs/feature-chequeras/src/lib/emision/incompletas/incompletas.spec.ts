@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { PermisosService } from '@tesoreria/shared-api';
+import { signal, WritableSignal } from '@angular/core';
+import { AuthService, LoginResponse, PermisosService } from '@tesoreria/shared-api';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EntregaService } from '../data-access/entrega.service';
@@ -33,6 +34,10 @@ const incompletas = [
 describe('IncompletasComponent', () => {
   let fixture: ComponentFixture<IncompletasComponent>;
   let permisos: { hasPermiso: ReturnType<typeof vi.fn> };
+  let auth: {
+    currentUserSignal: WritableSignal<LoginResponse>;
+    whenPerfilListo: ReturnType<typeof vi.fn>;
+  };
   let entrega: { descargarBorrador: ReturnType<typeof vi.fn> };
   let servicio: {
     lectivos: ReturnType<typeof vi.fn>;
@@ -54,6 +59,7 @@ describe('IncompletasComponent', () => {
         { provide: IncompletasService, useValue: servicio },
         { provide: EntregaService, useValue: entrega },
         { provide: PermisosService, useValue: permisos },
+        { provide: AuthService, useValue: auth },
       ],
     });
     fixture = TestBed.createComponent(IncompletasComponent);
@@ -63,14 +69,25 @@ describe('IncompletasComponent', () => {
 
   beforeEach(() => {
     permisos = { hasPermiso: vi.fn().mockReturnValue(true) };
+    const usuario = {
+      token: 'jwt',
+      userId: 1,
+      nombre: 'Operador',
+      sede: 'Centro',
+      geograficaId: 1,
+      administrador: 0,
+    } as LoginResponse;
+    auth = {
+      currentUserSignal: signal(usuario),
+      whenPerfilListo: vi.fn().mockReturnValue(of(usuario)),
+    };
+
     entrega = { descargarBorrador: vi.fn() };
     servicio = {
       lectivos: vi.fn().mockReturnValue(of([{ lectivoId: 38, nombre: 'Lectivo 2026 - 2027' }])),
       sedes: vi.fn().mockReturnValue(of([{ geograficaId: 1, nombre: 'Centro' }])),
       facultades: vi.fn().mockReturnValue(of([{ facultadId: 5, nombre: 'Ingeniería' }])),
-      clasesChequera: vi
-        .fn()
-        .mockReturnValue(of([{ claseChequeraId: 2, nombre: 'Grado' }])),
+      clasesChequera: vi.fn().mockReturnValue(of([{ claseChequeraId: 2, nombre: 'Grado' }])),
       listar: vi.fn().mockReturnValue(of(incompletas)),
       generarBorradores: vi.fn().mockReturnValue(of({})),
       emitir: vi.fn().mockReturnValue(of({})),
@@ -109,7 +126,7 @@ describe('IncompletasComponent', () => {
   it('lista las chequeras incompletas del padrón', async () => {
     await crear();
 
-    const boton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
+    const boton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Buscar'),
     ) as HTMLButtonElement;
     boton.click();
@@ -127,8 +144,8 @@ describe('IncompletasComponent', () => {
     await crear();
 
     const botones = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map(
-      b => b.textContent ?? '',
+      (b) => b.textContent ?? '',
     );
-    expect(botones.some(texto => texto.includes('Generar borradores'))).toBe(false);
+    expect(botones.some((texto) => texto.includes('Generar borradores'))).toBe(false);
   });
 });

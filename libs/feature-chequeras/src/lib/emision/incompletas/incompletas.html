@@ -34,7 +34,9 @@
           (change)="cambiarSede($any($event.target).value)"
         >
           @for (sede of sedes(); track sede.geograficaId) {
-            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+            <option [value]="sede.geograficaId" [selected]="sede.geograficaId === sedeId()">
+              {{ sede.nombre }}
+            </option>
           }
         </select>
       </div>
@@ -79,7 +81,12 @@
         />
         Sólo no enviadas
       </label>
-      <button type="button" class="um-btn-secondary" [disabled]="!puedeBuscar() || enCurso()" (click)="buscar()">
+      <button
+        type="button"
+        class="um-btn-secondary"
+        [disabled]="!puedeBuscar() || enCurso()"
+        (click)="buscar()"
+      >
         @if (cargando()) {
           Buscando…
         } @else {
@@ -158,8 +165,11 @@
             <span class="um-badge ml-2">{{ job.estado }}</span>
           </h2>
           <p class="mt-1 text-sm text-um-muted">
-            {{ job.tareasOk }} ok · {{ job.tareasOmitidas }} omitidas · {{ job.tareasError }} errores ·
-            {{ job.tareasPendientes }} pendientes ({{ job.totalTareas }} en total)
+            {{ job.tareasOk }} ok · {{ job.tareasOmitidas }} omitidas ·
+            {{ job.tareasError }} errores · {{ job.tareasPendientes }} pendientes ({{
+              job.totalTareas
+            }}
+            en total)
           </p>
         </div>
         @if (enCurso()) {

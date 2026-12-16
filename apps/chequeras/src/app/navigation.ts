@@ -121,6 +121,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         permiso: 'chequeras.facturacionElectronica.consultar',
       },
       {
+        label: 'Facturación Automática',
+        path: '/facturacion-electronica/automatica',
+        permiso: 'chequeras.facturacionElectronica.consultar',
+      },
+      {
         label: 'Detalle Recibos Emitidos',
         path: '/facturacion-electronica/recibos-emitidos',
         permiso: 'chequeras.facturacionElectronica.recibosEmitidos',

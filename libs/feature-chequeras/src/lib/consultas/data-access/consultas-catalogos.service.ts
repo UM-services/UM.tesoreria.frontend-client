@@ -1,11 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { AuthService } from '@tesoreria/shared-api';
-import { Observable, forkJoin, map, shareReplay, tap } from 'rxjs';
-import {
-  FacultadOpcion,
-  LectivoOpcion,
-  SedeOpcion,
-} from '../models/consultas.models';
+import { AuthService, esSedeBloqueada, resolverSedeSeleccionada } from '@tesoreria/shared-api';
+import { Observable, forkJoin, map, shareReplay, switchMap, tap } from 'rxjs';
+import { FacultadOpcion, LectivoOpcion, SedeOpcion } from '../models/consultas.models';
 import { ConsultasService } from './consultas.service';
 
 /**
@@ -22,22 +18,21 @@ export class ConsultasCatalogosService {
   readonly lectivos = signal<LectivoOpcion[]>([]);
   readonly cargando = signal(false);
 
-  readonly sedeBloqueada = computed(() => {
-    const user = this.auth.currentUserSignal();
-    const geograficaId = user?.geograficaId;
-    return geograficaId != null && geograficaId > 1 && user?.administrador !== 1;
-  });
+  readonly sedeBloqueada = computed(() => esSedeBloqueada(this.auth.currentUserSignal()));
 
   private carga$?: Observable<void>;
 
   cargar(): Observable<void> {
     if (!this.carga$) {
       this.cargando.set(true);
-      this.carga$ = forkJoin({
-        facultades: this.servicio.facultades(),
-        sedes: this.servicio.sedes(),
-        lectivos: this.servicio.lectivos(),
-      }).pipe(
+      this.carga$ = this.auth.whenPerfilListo().pipe(
+        switchMap(() =>
+          forkJoin({
+            facultades: this.servicio.facultades(),
+            sedes: this.servicio.sedes(),
+            lectivos: this.servicio.lectivos(),
+          }),
+        ),
         tap(({ facultades, sedes, lectivos }) => {
           this.facultades.set(facultades);
           this.sedes.set(sedes);
@@ -51,10 +46,7 @@ export class ConsultasCatalogosService {
     return this.carga$;
   }
 
-  sedeUsuario(): number | null {
-    const geograficaId = this.auth.currentUserSignal()?.geograficaId ?? null;
-    return this.sedes().find((sede) => sede.geograficaId === geograficaId)?.geograficaId
-      ?? this.sedes()[0]?.geograficaId
-      ?? null;
-  }
+  readonly sedeUsuario = computed(() =>
+    resolverSedeSeleccionada(this.auth.currentUserSignal(), this.sedes()),
+  );
 }
