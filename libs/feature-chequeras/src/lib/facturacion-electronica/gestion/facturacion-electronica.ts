@@ -2,9 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
+import { fecha as formatearFecha } from '@tesoreria/shared-api';
 import {
   BuscadorPersonaComponent,
-  FechaPipe,
   PersonaBusqueda,
   PersonaExactaComponent,
   PermisoDirective,
@@ -33,7 +33,6 @@ import {
     BuscadorPersonaComponent,
     PersonaExactaComponent,
     PermisoDirective,
-    FechaPipe,
     DecimalPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -309,6 +308,15 @@ export class FacturacionElectronicaComponent {
 
   tieneFactura(chequeraPagoId: number): boolean {
     return this.recibos().some((recibo) => recibo.chequeraPagoId === chequeraPagoId);
+  }
+
+  /**
+   * Las fechas de recibos, pagos y vencimientos son días calendario guardados a medianoche
+   * UTC. Se formatean desde el texto ISO sin pasar por `Date`, para no correrlas a las
+   * 21:00 del día anterior en la zona horaria del navegador.
+   */
+  fecha(valor: string | null | undefined): string {
+    return formatearFecha(valor);
   }
 
   enviarSeleccionado(): void {
