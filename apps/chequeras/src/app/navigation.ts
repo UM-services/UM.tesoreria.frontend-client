@@ -110,6 +110,24 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
+    label: 'Facturación Electrónica',
+    path: '/facturacion-electronica',
+    descripcion:
+      'Gestión de datos fiscales y recibos electrónicos, y descarga de recibos emitidos.',
+    children: [
+      {
+        label: 'Gestión Facturación Electrónica',
+        path: '/facturacion-electronica/gestion',
+        permiso: 'chequeras.facturacionElectronica.consultar',
+      },
+      {
+        label: 'Detalle Recibos Emitidos',
+        path: '/facturacion-electronica/recibos-emitidos',
+        permiso: 'chequeras.facturacionElectronica.recibosEmitidos',
+      },
+    ],
+  },
+  {
     label: 'Chequera',
     path: '/chequera',
     descripcion: 'Eliminación, reemplazo, emisión general y estado de chequeras.',

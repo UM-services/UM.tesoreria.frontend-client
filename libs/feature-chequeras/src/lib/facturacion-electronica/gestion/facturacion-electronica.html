@@ -1,0 +1,417 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Chequeras / Facturación Electrónica / Gestión</p>
+    <h1 class="um-page-title">Gestión Facturación Electrónica</h1>
+    <p class="um-page-desc">
+      Buscá una persona o una chequera, administrá su delegación fiscal y reenviá o visualizá los
+      recibos emitidos.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <ui-persona-exacta
+        label="Documento"
+        inputId="factElectDocumento"
+        [persona]="persona()"
+        [disabled]="cargando()"
+        (seleccionada)="elegirPersona($event)"
+      />
+      <ui-buscador-persona
+        label="Apellido y nombre"
+        inputId="factElectPersona"
+        [(texto)]="texto"
+        (seleccionada)="elegirPersona($event)"
+      />
+      <div>
+        <label class="um-label" for="factElectLectivo">Lectivo</label>
+        <select
+          id="factElectLectivo"
+          class="um-input mt-1"
+          data-testid="lectivo"
+          [value]="lectivoId() ?? ''"
+          (change)="cambiarLectivo($any($event.target).value)"
+        >
+          <option value="" disabled>Seleccione un lectivo</option>
+          @for (lectivo of lectivos(); track lectivo.lectivoId) {
+            <option [value]="lectivo.lectivoId">{{ lectivo.nombre }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+      <div>
+        <label class="um-label" for="factElectNumero">Número de Chequera</label>
+        <div class="mt-1 flex gap-2">
+          <input
+            id="factElectNumero"
+            type="text"
+            class="um-input"
+            placeholder="facultad/tipo/serie"
+            [value]="numero()"
+            (input)="cambiarNumero($any($event.target).value)"
+            (keydown.enter)="buscarPorNumero()"
+          />
+          <button
+            type="button"
+            class="um-btn-secondary whitespace-nowrap"
+            [disabled]="cargando()"
+            (click)="buscarPorNumero()"
+          >
+            Buscar por Número
+          </button>
+        </div>
+      </div>
+      <div>
+        <label class="um-label" for="factElectMercadoPago">id MercadoPago</label>
+        <div class="mt-1 flex gap-2">
+          <input
+            id="factElectMercadoPago"
+            type="text"
+            class="um-input"
+            [value]="idMercadoPago()"
+            (input)="idMercadoPago.set($any($event.target).value)"
+            (keydown.enter)="buscarPorMercadoPago()"
+          />
+          <button
+            type="button"
+            class="um-btn-secondary whitespace-nowrap"
+            [disabled]="cargando()"
+            (click)="buscarPorMercadoPago()"
+          >
+            Buscar por MP
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (persona(); as persona) {
+      <div class="mt-4 grid gap-3 border-t border-um-line pt-4 text-sm sm:grid-cols-2 xl:grid-cols-5">
+        <div>
+          <p class="um-label">Persona</p>
+          <p class="text-um-ink">{{ persona.personaId }}</p>
+        </div>
+        <div>
+          <p class="um-label">Tipo</p>
+          <p class="text-um-ink">{{ documentoNombre() }}</p>
+        </div>
+        <div>
+          <p class="um-label">Apellido, Nombre</p>
+          <p class="text-um-ink">{{ persona.apellido }}, {{ persona.nombre }}</p>
+        </div>
+        <div>
+          <p class="um-label">e-mail Personal</p>
+          <p class="text-um-ink">{{ mailPersonal() || '—' }}</p>
+        </div>
+        <div>
+          <p class="um-label">e-mail Institucional</p>
+          <p class="text-um-ink">{{ mailInstitucional() || '—' }}</p>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4" role="alert">{{ error }}</div>
+  }
+  @if (aviso(); as aviso) {
+    <div class="um-alert um-alert-success mt-4">{{ aviso }}</div>
+  }
+
+  <div class="um-card mt-6">
+    <h2 class="text-lg font-semibold text-um-ink">Estado</h2>
+    <p class="mt-1 text-sm text-um-muted">Chequeras de la persona en el lectivo seleccionado.</p>
+    @if (cargando() && series().length === 0) {
+      <p class="mt-3 text-sm text-um-muted">Cargando…</p>
+    } @else if (series().length === 0) {
+      <p class="mt-3 text-sm text-um-muted">No hay chequeras para mostrar.</p>
+    } @else {
+      <div class="mt-4 overflow-x-auto">
+        <table class="um-table">
+          <thead>
+            <tr>
+              <th scope="col">Unidad Académica</th>
+              <th scope="col">Sede</th>
+              <th scope="col">Tipo Chequera</th>
+              <th scope="col">Tipo Arancel</th>
+              <th scope="col">Número</th>
+              <th scope="col">Baj</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of series(); track item.serie.chequeraId) {
+              <tr
+                class="cursor-pointer"
+                [class.font-bold]="seleccionada()?.chequeraId === item.serie.chequeraId"
+                [attr.aria-selected]="seleccionada()?.chequeraId === item.serie.chequeraId"
+                (click)="seleccionarChequera(item.serie)"
+              >
+                <td>{{ item.serie.facultad?.nombre ?? item.serie.facultadId }}</td>
+                <td>{{ item.serie.geografica?.nombre ?? '—' }}</td>
+                <td>{{ item.serie.tipoChequera?.nombre ?? item.serie.tipoChequeraId }}</td>
+                <td>{{ item.serie.arancelTipo?.descripcion ?? '—' }}</td>
+                <td class="font-mono">
+                  {{ item.serie.facultadId }}/{{ item.serie.tipoChequeraId }}/{{
+                    item.serie.chequeraSerieId
+                  }}
+                </td>
+                <td>
+                  @if (item.baja) {
+                    <span class="um-badge">Baja</span>
+                  } @else {
+                    <span class="text-um-muted">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  @if (seleccionada(); as serie) {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-semibold text-um-ink">Delegación</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            Número de Chequera:
+            <span class="font-mono text-um-ink">
+              {{ serie.facultadId }}/{{ serie.tipoChequeraId }}/{{ serie.chequeraSerieId }}
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div>
+          <label class="um-label" for="factElectCuit">CUIT</label>
+          <input
+            id="factElectCuit"
+            type="text"
+            class="um-input mt-1"
+            [value]="cuit()"
+            (input)="cuit.set($any($event.target).value)"
+          />
+        </div>
+        <div>
+          <label class="um-label" for="factElectRazonSocial">Razón Social</label>
+          <input
+            id="factElectRazonSocial"
+            type="text"
+            class="um-input mt-1"
+            [value]="razonSocial()"
+            (input)="razonSocial.set($any($event.target).value)"
+          />
+        </div>
+        <div>
+          <label class="um-label" for="factElectDomicilio">Domicilio</label>
+          <input
+            id="factElectDomicilio"
+            type="text"
+            class="um-input mt-1"
+            [value]="domicilio()"
+            (input)="domicilio.set($any($event.target).value)"
+          />
+        </div>
+        <div>
+          <label class="um-label" for="factElectEmail">e-mail</label>
+          <input
+            id="factElectEmail"
+            type="email"
+            class="um-input mt-1"
+            [class.um-input-invalid]="emailInvalido()"
+            [attr.aria-invalid]="emailInvalido() ? 'true' : null"
+            [value]="email()"
+            (input)="email.set($any($event.target).value)"
+            (blur)="emailAlSalir()"
+          />
+        </div>
+        <div>
+          <label class="um-label" for="factElectCondicionIva">Condición IVA</label>
+          <select
+            id="factElectCondicionIva"
+            class="um-input mt-1"
+            data-testid="condicion-iva"
+            [value]="condicionIva()"
+            (change)="condicionIva.set($any($event.target).value)"
+          >
+            <option value="">Seleccione una condición</option>
+            @for (condicion of condicionesIva; track condicion) {
+              <option [value]="condicion">{{ condicion }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button
+          type="button"
+          class="um-btn-primary"
+          *uiPermiso="'chequeras.facturacionElectronica.delegar'"
+          [disabled]="procesando()"
+          (click)="delegar()"
+        >
+          Delegar
+        </button>
+        <button
+          type="button"
+          class="um-btn-secondary"
+          *uiPermiso="'chequeras.facturacionElectronica.eliminar'"
+          [disabled]="procesando()"
+          (click)="eliminarDelegacion()"
+        >
+          Eliminar
+        </button>
+      </div>
+    </div>
+
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-um-ink">Recibos Emitidos</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            Seleccioná un recibo para reenviarlo o descargar su PDF.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button
+            type="button"
+            class="um-btn-primary"
+            *uiPermiso="'chequeras.facturacionElectronica.enviar'"
+            [disabled]="!reciboSeleccionado() || enviando()"
+            (click)="enviarSeleccionado()"
+          >
+            {{ enviando() ? 'Enviando…' : 'Enviar' }}
+          </button>
+          <button
+            type="button"
+            class="um-btn-secondary"
+            [disabled]="!reciboSeleccionado() || cargandoPdf()"
+            (click)="verSeleccionado()"
+          >
+            {{ cargandoPdf() ? 'Descargando…' : 'Ver' }}
+          </button>
+        </div>
+      </div>
+
+      @if (recibos().length === 0) {
+        <p class="mt-3 text-sm text-um-muted">No hay recibos emitidos para la chequera.</p>
+      } @else {
+        <div class="mt-4 overflow-x-auto">
+          <table class="um-table">
+            <thead>
+              <tr>
+                <th scope="col">Comprobante</th>
+                <th scope="col">Número</th>
+                <th scope="col">Apellido/Razón Social</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">CUIT</th>
+                <th scope="col">Importe</th>
+                <th scope="col">CAE</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Retries</th>
+                <th scope="col">En</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (recibo of recibos(); track recibo.facturacionElectronicaId) {
+                <tr
+                  class="cursor-pointer"
+                  [class.font-bold]="
+                    reciboSeleccionado()?.facturacionElectronicaId ===
+                    recibo.facturacionElectronicaId
+                  "
+                  [attr.aria-selected]="
+                    reciboSeleccionado()?.facturacionElectronicaId ===
+                    recibo.facturacionElectronicaId
+                  "
+                  (click)="seleccionarRecibo(recibo)"
+                >
+                  <td>{{ recibo.comprobante?.descripcion ?? '—' }}</td>
+                  <td>{{ recibo.numeroComprobante }}</td>
+                  <td>{{ recibo.apellido }}</td>
+                  <td>{{ recibo.nombre }}</td>
+                  <td>{{ recibo.cuit }}</td>
+                  <td>{{ recibo.importe | number: '1.2-2' }}</td>
+                  <td>{{ recibo.cae }}</td>
+                  <td>{{ recibo.fechaRecibo | umFecha }}</td>
+                  <td>{{ recibo.retries }}</td>
+                  <td>
+                    @if (recibo.enviada === 1) {
+                      <span class="um-badge">Sí</span>
+                    } @else {
+                      <span class="text-um-muted">No</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <div class="um-card mt-6">
+      <h2 class="text-lg font-semibold text-um-ink">Pagos Realizados</h2>
+      @if (pagos().length === 0) {
+        <p class="mt-3 text-sm text-um-muted">No hay pagos registrados para la chequera.</p>
+      } @else {
+        <div class="mt-4 overflow-x-auto">
+          <table class="um-table">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Período</th>
+                <th scope="col">Producto</th>
+                <th scope="col">Alt</th>
+                <th scope="col">Fecha Pago</th>
+                <th scope="col">Importe Pagado</th>
+                <th scope="col">Tipo Pago</th>
+                <th scope="col">Fecha Vencimiento</th>
+                <th scope="col">Importe 1er Vencimiento</th>
+                <th scope="col">FE</th>
+                <th scope="col">Id MercadoPago</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (pago of pagos(); track pago.chequeraPagoId) {
+                <tr>
+                  <td>{{ pago.chequeraPagoId }}</td>
+                  <td>
+                    @if (pago.chequeraCuota; as cuota) {
+                      {{ cuota.mes }}/{{ cuota.anho }}
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>{{ pago.producto?.nombre ?? '—' }}</td>
+                  <td>{{ pago.alternativaId }}</td>
+                  <td>{{ pago.fecha | umFecha }}</td>
+                  <td>{{ pago.importe | number: '1.2-2' }}</td>
+                  <td>{{ pago.tipoPago?.nombre ?? '—' }}</td>
+                  <td>{{ pago.chequeraCuota?.vencimiento1 | umFecha }}</td>
+                  <td>{{ pago.chequeraCuota?.importe1 | number: '1.2-2' }}</td>
+                  <td>
+                    @if (tieneFactura(pago.chequeraPagoId)) {
+                      <span class="um-badge">Sí</span>
+                    } @else {
+                      <span class="text-um-muted">No</span>
+                    }
+                  </td>
+                  <td>{{ pago.idMercadoPago || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/facturacion-electronica">
+    Volver a Facturación Electrónica
+  </a>
+</section>
