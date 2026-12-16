@@ -82,6 +82,33 @@ describe('navegación de Chequeras', () => {
     }
   });
 
+  it('muestra Facturación Electrónica con cualquiera de sus dos permisos', () => {
+    for (const permiso of [
+      'chequeras.facturacionElectronica.consultar',
+      'chequeras.facturacionElectronica.recibosEmitidos',
+    ]) {
+      const fixture = crearDashboard([permiso]);
+      expect(hrefs(fixture), permiso).toContain('/facturacion-electronica');
+      TestBed.resetTestingModule();
+    }
+    expect(hrefs(crearDashboard([]))).not.toContain('/facturacion-electronica');
+  });
+
+  it('el grupo Facturación Electrónica declara sus dos hijos con permiso', () => {
+    const grupo = NAV_GROUPS.find((item) => item.label === 'Facturación Electrónica');
+    expect(grupo?.path).toBe('/facturacion-electronica');
+    expect(grupo?.children).toEqual([
+      expect.objectContaining({
+        path: '/facturacion-electronica/gestion',
+        permiso: 'chequeras.facturacionElectronica.consultar',
+      }),
+      expect.objectContaining({
+        path: '/facturacion-electronica/recibos-emitidos',
+        permiso: 'chequeras.facturacionElectronica.recibosEmitidos',
+      }),
+    ]);
+  });
+
   it('los permisos de cada tarjeta cubren todos los hijos del grupo', () => {
     for (const grupo of NAV_GROUPS) {
       const permisos = permisosDeGrupo(grupo);
