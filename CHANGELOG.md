@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.77.0] - 2026-12-16
+
+### Added
+
+- feat(chequeras): **Facturación Electrónica** en la app chequeras (`/facturacion-electronica`, `facturacionElectronicaRoutes`), con grupo en el menú lateral y tarjetas en la home filtrados por permiso. **Gestión Facturación Electrónica** (`/facturacion-electronica/gestion`, `chequeras.facturacionElectronica.consultar`) busca a la persona por documento exacto o por apellido y nombre con los buscadores compartidos, o una chequera por número (`facultad/tipo/serie`) o por `id MercadoPago`, y lista las chequeras de la persona en el lectivo elegido con sede, tipo de chequera, tipo de arancel, número y marca de baja. Al seleccionar una chequera consulta su detalle —delegación, recibos emitidos y pagos realizados—, permite guardar y eliminar los datos fiscales (CUIT, razón social, domicilio, e-mail validado y condición IVA) con `chequeras.facturacionElectronica.delegar`/`eliminar`, reenviar el recibo seleccionado con `chequeras.facturacionElectronica.enviar` y descargar su PDF desde el sender. **Detalle Recibos Emitidos** (`/facturacion-electronica/recibos-emitidos`, `chequeras.facturacionElectronica.recibosEmitidos`) descarga la planilla de recibos emitidos (libro IVA) para un rango de fechas indicado con `ui-input-fecha` ([facturacion-electronica.ts], [facturacion-electronica.html], [detalle-recibos-emitidos.ts], [detalle-recibos-emitidos.html], [facturacion-electronica.service.ts], [facturacion-electronica.models.ts], [facturacion-electronica.routes.ts], [navigation.ts], [app.routes.ts]).
+- docs: `README.md` y `docs/architecture.md` documentan Facturación Electrónica, suman sus rutas y componentes a los diagramas de la app/librería Chequeras y actualizan la versión a **0.77.0**.
+
+### Tests
+
+- test(chequeras): `facturacion-electronica.service.spec.ts` cubre catálogos y domicilio, detalle/delegación/envío, PDF del recibo desde el sender, planilla por POST, búsquedas sin resultado y validación de e-mail; `facturacion-electronica.spec.ts` cubre catálogos con `<select>`, carga de persona con domicilio y chequeras con bajas, selección de chequera, búsqueda por número y MercadoPago, delegación con validación de condición IVA y e-mail y confirmación, eliminación, reenvío y descarga de PDF; `facturacion-electronica-home.spec.ts` verifica las dos tarjetas y su filtrado por permiso; `detalle-recibos-emitidos.spec.ts` cubre fechas por defecto, copia Desde→Hasta, descarga y error; `dashboard.component.spec.ts` suma las rutas, hijos y permisos en navegación.
+
+### Requisitos
+
+- El core debe exponer `GET /chequera/facturacionElectronica/{facultadId}/{tipoChequeraId}/{chequeraSerieId}`, `PUT` y `DELETE .../delegacion`, `POST .../recibo/{facturacionElectronicaId}/enviar` y `POST .../recibos-emitidos`, además de los endpoints de lectivo reverse, documento, domicilio unique, persona, chequeraSerie, baja, chequeraPago y `/tool/mailvalidate`; el sender debe exponer `GET /recibo/pdf/{facturacionElectronicaId}`. `permisos.yaml` debe registrar `chequeras.facturacionElectronica.consultar`, `chequeras.facturacionElectronica.recibosEmitidos`, `chequeras.facturacionElectronica.delegar`, `chequeras.facturacionElectronica.eliminar` y `chequeras.facturacionElectronica.enviar`.
+
 ## [0.76.1] - 2026-12-14
 
 ### Changed

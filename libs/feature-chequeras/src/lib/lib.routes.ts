@@ -3,6 +3,7 @@ export { chequeraAdminRoutes } from './chequera/chequera-admin.routes';
 export { cobranzaRoutes } from './cobranzas/cobranza.routes';
 export { consultaRoutes } from './consultas/consulta.routes';
 export { emisionRoutes } from './emision/emision.routes';
+export { facturacionElectronicaRoutes } from './facturacion-electronica/facturacion-electronica.routes';
 export { pendientesRoutes } from './pendientes/pendientes.routes';
 export { ChequerasEmitidasComponent } from './consultas/chequeras-emitidas/chequeras-emitidas';
 export { RegistroPagosComponent } from './consultas/registro-pagos/registro-pagos';

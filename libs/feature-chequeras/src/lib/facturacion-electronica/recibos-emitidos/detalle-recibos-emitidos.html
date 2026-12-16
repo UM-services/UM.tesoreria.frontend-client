@@ -1,0 +1,61 @@
+<section class="p-6">
+  <header class="um-page-header">
+    <p class="um-eyebrow">Chequeras / Facturación Electrónica / Recibos Emitidos</p>
+    <h1 class="um-page-title">Detalle Recibos Emitidos</h1>
+    <p class="um-page-desc">
+      Descargá la planilla de recibos emitidos (libro IVA) para un rango de fechas.
+    </p>
+  </header>
+
+  <div class="um-card mt-6">
+    <div class="grid gap-4 md:grid-cols-3">
+      <div>
+        <ui-input-fecha
+          inputId="recibosEmitidosDesde"
+          label="Desde"
+          [valor]="fechaDesde()"
+          (valorChange)="fechaDesde.set($event)"
+        />
+      </div>
+      <div class="flex items-end gap-2">
+        <div class="min-w-0 flex-1">
+          <ui-input-fecha
+            inputId="recibosEmitidosHasta"
+            label="Hasta"
+            [valor]="fechaHasta()"
+            (valorChange)="fechaHasta.set($event)"
+          />
+        </div>
+        <button
+          type="button"
+          class="um-btn-secondary"
+          title="Copiar Desde a Hasta"
+          aria-label="Copiar Desde a Hasta"
+          (click)="duplicarDesde()"
+        >
+          &gt;
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap gap-3">
+      <button
+        type="button"
+        class="um-btn-primary"
+        [disabled]="descargando()"
+        [attr.aria-busy]="descargando()"
+        (click)="descargar()"
+      >
+        {{ descargando() ? 'Generando planilla…' : 'Planilla' }}
+      </button>
+    </div>
+  </div>
+
+  @if (error(); as error) {
+    <div class="um-alert um-alert-error mt-4" role="alert">{{ error }}</div>
+  }
+
+  <a class="um-link-btn mt-6 inline-block" routerLink="/facturacion-electronica">
+    Volver a Facturación Electrónica
+  </a>
+</section>

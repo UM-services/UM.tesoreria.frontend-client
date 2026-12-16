@@ -38,6 +38,13 @@ export const appRoutes: Route[] = [
     data: { eyebrow: 'Chequeras / Chequera' },
   },
   {
+    path: 'facturacion-electronica',
+    loadChildren: () =>
+      import('@tesoreria/feature-chequeras').then((m) => m.facturacionElectronicaRoutes),
+    canActivate: [authGuard, usuarioInternoGuard],
+    data: { eyebrow: 'Chequeras / Facturación Electrónica' },
+  },
+  {
     path: 'pendientes',
     loadChildren: () => import('@tesoreria/feature-chequeras').then((m) => m.pendientesRoutes),
     canActivate: [authGuard, usuarioInternoGuard],
