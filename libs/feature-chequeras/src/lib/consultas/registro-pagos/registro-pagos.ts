@@ -8,8 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { AuthService } from '@tesoreria/shared-api';
-import { forkJoin } from 'rxjs';
+import { AuthService, esSedeBloqueada, resolverSedeSeleccionada } from '@tesoreria/shared-api';
+import { forkJoin, switchMap } from 'rxjs';
 import { ConsultasService } from '../data-access/consultas.service';
 import {
   FacultadOpcion,
@@ -35,43 +35,46 @@ export class RegistroPagosComponent implements OnInit {
   readonly lectivos = signal<LectivoOpcion[]>([]);
   readonly tipos = signal<TipoChequeraSedeOpcion[]>([]);
   readonly facultadId = signal<number | null>(null);
-  readonly geograficaId = signal<number | null>(null);
+  private readonly sedeManual = signal<number | null>(null);
+  readonly geograficaId = computed(() =>
+    resolverSedeSeleccionada(this.auth.currentUserSignal(), this.sedes(), this.sedeManual()),
+  );
   readonly lectivoId = signal<number | null>(null);
   readonly tipoChequeraId = signal<number | null>(null);
   readonly cargando = signal(false);
   readonly descargando = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly sedeBloqueada = computed(() => {
-    const user = this.auth.currentUserSignal();
-    const geograficaId = user?.geograficaId;
-    return geograficaId != null && geograficaId > 1 && user?.administrador !== 1;
-  });
+  readonly sedeBloqueada = computed(() => esSedeBloqueada(this.auth.currentUserSignal()));
 
   ngOnInit(): void {
     this.cargando.set(true);
-    forkJoin({
-      facultades: this.servicio.facultades(),
-      sedes: this.servicio.sedes(),
-      lectivos: this.servicio.lectivos(),
-    }).subscribe({
-      next: ({ facultades, sedes, lectivos }) => {
-        this.facultades.set(facultades);
-        this.sedes.set(sedes);
-        this.lectivos.set(lectivos);
-        const sedeUsuario = this.auth.currentUserSignal()?.geograficaId ?? null;
-        const sede = sedes.find((item) => item.geograficaId === sedeUsuario) ?? sedes[0] ?? null;
-        this.facultadId.set(facultades[0]?.facultadId ?? null);
-        this.geograficaId.set(sede?.geograficaId ?? null);
-        this.lectivoId.set(lectivos[0]?.lectivoId ?? null);
-        this.cargando.set(false);
-        this.cargarTipos();
-      },
-      error: (error) => {
-        this.error.set(this.mensaje(error));
-        this.cargando.set(false);
-      },
-    });
+    this.auth
+      .whenPerfilListo()
+      .pipe(
+        switchMap(() =>
+          forkJoin({
+            facultades: this.servicio.facultades(),
+            sedes: this.servicio.sedes(),
+            lectivos: this.servicio.lectivos(),
+          }),
+        ),
+      )
+      .subscribe({
+        next: ({ facultades, sedes, lectivos }) => {
+          this.facultades.set(facultades);
+          this.sedes.set(sedes);
+          this.lectivos.set(lectivos);
+          this.facultadId.set(facultades[0]?.facultadId ?? null);
+          this.lectivoId.set(lectivos[0]?.lectivoId ?? null);
+          this.cargando.set(false);
+          this.cargarTipos();
+        },
+        error: (error) => {
+          this.error.set(this.mensaje(error));
+          this.cargando.set(false);
+        },
+      });
   }
 
   cambiarFacultad(valor: string): void {
@@ -80,7 +83,10 @@ export class RegistroPagosComponent implements OnInit {
   }
 
   cambiarSede(valor: string): void {
-    this.geograficaId.set(this.numero(valor));
+    if (this.sedeBloqueada()) {
+      return;
+    }
+    this.sedeManual.set(this.numero(valor));
     this.cargarTipos();
   }
 
@@ -98,13 +104,16 @@ export class RegistroPagosComponent implements OnInit {
     const tipoChequeraId = this.tipoChequeraId();
     const lectivoId = this.lectivoId();
     const geograficaId = this.geograficaId();
-    if (
-      facultadId === null ||
-      tipoChequeraId === null ||
-      lectivoId === null ||
-      geograficaId === null
-    ) {
+    if (facultadId === null || tipoChequeraId === null || lectivoId === null) {
       this.error.set('Seleccioná unidad académica, lectivo, tipo de chequera y sede.');
+      return;
+    }
+    if (geograficaId === null) {
+      this.error.set(
+        this.sedeBloqueada()
+          ? 'La sede asignada no está disponible en el catálogo.'
+          : 'Seleccioná unidad académica, lectivo, tipo de chequera y sede.',
+      );
       return;
     }
     this.descargando.set(true);

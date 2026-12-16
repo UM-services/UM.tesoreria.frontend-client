@@ -42,7 +42,9 @@
           (change)="cambiarSede($any($event.target).value)"
         >
           @for (sede of sedes(); track sede.geograficaId) {
-            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+            <option [value]="sede.geograficaId" [selected]="sede.geograficaId === geograficaId()">
+              {{ sede.nombre }}
+            </option>
           }
         </select>
       </label>

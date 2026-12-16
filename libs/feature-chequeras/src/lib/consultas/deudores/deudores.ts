@@ -8,8 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { AuthService } from '@tesoreria/shared-api';
-import { forkJoin } from 'rxjs';
+import { AuthService, esSedeBloqueada, resolverSedeSeleccionada } from '@tesoreria/shared-api';
+import { forkJoin, switchMap } from 'rxjs';
 import { ConsultasService } from '../data-access/consultas.service';
 import {
   DeudorChequera,
@@ -36,7 +36,10 @@ export class DeudoresComponent implements OnInit {
   readonly lectivos = signal<LectivoOpcion[]>([]);
   readonly tipos = signal<TipoChequeraSedeOpcion[]>([]);
   readonly facultadId = signal<number | null>(null);
-  readonly geograficaId = signal<number | null>(null);
+  private readonly sedeManual = signal<number | null>(null);
+  readonly geograficaId = computed(() =>
+    resolverSedeSeleccionada(this.auth.currentUserSignal(), this.sedes(), this.sedeManual()),
+  );
   readonly lectivoId = signal<number | null>(null);
   readonly tipoChequeraId = signal(0);
   readonly cuotas = signal(1);
@@ -49,36 +52,36 @@ export class DeudoresComponent implements OnInit {
     this.deudores().reduce((acumulado, deudor) => acumulado + deudor.importeDeuda, 0),
   );
 
-  readonly sedeBloqueada = computed(() => {
-    const user = this.auth.currentUserSignal();
-    const geograficaId = user?.geograficaId;
-    return geograficaId != null && geograficaId > 1 && user?.administrador !== 1;
-  });
+  readonly sedeBloqueada = computed(() => esSedeBloqueada(this.auth.currentUserSignal()));
 
   ngOnInit(): void {
     this.cargando.set(true);
-    forkJoin({
-      facultades: this.servicio.facultades(),
-      sedes: this.servicio.sedes(),
-      lectivos: this.servicio.lectivos(),
-    }).subscribe({
-      next: ({ facultades, sedes, lectivos }) => {
-        this.facultades.set(facultades);
-        this.sedes.set(sedes);
-        this.lectivos.set(lectivos);
-        const sedeUsuario = this.auth.currentUserSignal()?.geograficaId ?? null;
-        const sede = sedes.find((item) => item.geograficaId === sedeUsuario) ?? sedes[0] ?? null;
-        this.facultadId.set(facultades[0]?.facultadId ?? null);
-        this.geograficaId.set(sede?.geograficaId ?? null);
-        this.lectivoId.set(lectivos[0]?.lectivoId ?? null);
-        this.cargando.set(false);
-        this.cargarTipos();
-      },
-      error: (error) => {
-        this.error.set(this.mensaje(error));
-        this.cargando.set(false);
-      },
-    });
+    this.auth
+      .whenPerfilListo()
+      .pipe(
+        switchMap(() =>
+          forkJoin({
+            facultades: this.servicio.facultades(),
+            sedes: this.servicio.sedes(),
+            lectivos: this.servicio.lectivos(),
+          }),
+        ),
+      )
+      .subscribe({
+        next: ({ facultades, sedes, lectivos }) => {
+          this.facultades.set(facultades);
+          this.sedes.set(sedes);
+          this.lectivos.set(lectivos);
+          this.facultadId.set(facultades[0]?.facultadId ?? null);
+          this.lectivoId.set(lectivos[0]?.lectivoId ?? null);
+          this.cargando.set(false);
+          this.cargarTipos();
+        },
+        error: (error) => {
+          this.error.set(this.mensaje(error));
+          this.cargando.set(false);
+        },
+      });
   }
 
   cambiarFacultad(valor: string): void {
@@ -88,7 +91,10 @@ export class DeudoresComponent implements OnInit {
   }
 
   cambiarSede(valor: string): void {
-    this.geograficaId.set(this.numero(valor));
+    if (this.sedeBloqueada()) {
+      return;
+    }
+    this.sedeManual.set(this.numero(valor));
     this.limpiar();
     this.cargarTipos();
   }
@@ -114,8 +120,16 @@ export class DeudoresComponent implements OnInit {
     const facultadId = this.facultadId();
     const lectivoId = this.lectivoId();
     const geograficaId = this.geograficaId();
-    if (facultadId === null || lectivoId === null || geograficaId === null) {
+    if (facultadId === null || lectivoId === null) {
       this.error.set('Seleccioná unidad académica, lectivo y sede.');
+      return;
+    }
+    if (geograficaId === null) {
+      this.error.set(
+        this.sedeBloqueada()
+          ? 'La sede asignada no está disponible en el catálogo.'
+          : 'Seleccioná unidad académica, lectivo y sede.',
+      );
       return;
     }
     this.cargando.set(true);
@@ -159,8 +173,14 @@ export class DeudoresComponent implements OnInit {
         deudor.importeDeuda.toFixed(2),
       ]),
     ];
-    const csv = filas.map((fila) => fila.map((valor) => `"${valor.replace(/"/g, '""')}"`).join(';')).join('\n');
-    descargarBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }), 'deudores.csv', null);
+    const csv = filas
+      .map((fila) => fila.map((valor) => `"${valor.replace(/"/g, '""')}"`).join(';'))
+      .join('\n');
+    descargarBlob(
+      new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }),
+      'deudores.csv',
+      null,
+    );
   }
 
   private cargarTipos(): void {
@@ -175,7 +195,10 @@ export class DeudoresComponent implements OnInit {
     this.servicio.tiposChequeraSede(lectivoId, facultadId, geograficaId).subscribe({
       next: (tipos) => {
         this.tipos.set(tipos);
-        if (this.tipoChequeraId() !== 0 && !tipos.some((tipo) => tipo.tipoChequeraId === this.tipoChequeraId())) {
+        if (
+          this.tipoChequeraId() !== 0 &&
+          !tipos.some((tipo) => tipo.tipoChequeraId === this.tipoChequeraId())
+        ) {
           this.tipoChequeraId.set(0);
         }
       },

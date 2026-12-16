@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { PermisosService } from '@tesoreria/shared-api';
+import { signal, WritableSignal } from '@angular/core';
+import { AuthService, LoginResponse, PermisosService } from '@tesoreria/shared-api';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GeneracionService } from '../generacion/data-access/generacion.service';
@@ -53,6 +54,10 @@ const padron = [
 describe('EnvioChequerasComponent', () => {
   let fixture: ComponentFixture<EnvioChequerasComponent>;
   let permisos: { hasPermiso: ReturnType<typeof vi.fn> };
+  let auth: {
+    currentUserSignal: WritableSignal<LoginResponse>;
+    whenPerfilListo: ReturnType<typeof vi.fn>;
+  };
   let servicio: {
     lectivos: ReturnType<typeof vi.fn>;
     sedes: ReturnType<typeof vi.fn>;
@@ -77,6 +82,7 @@ describe('EnvioChequerasComponent', () => {
         { provide: EnvioService, useValue: servicio },
         { provide: GeneracionService, useValue: generacion },
         { provide: PermisosService, useValue: permisos },
+        { provide: AuthService, useValue: auth },
       ],
     });
     fixture = TestBed.createComponent(EnvioChequerasComponent);
@@ -92,6 +98,19 @@ describe('EnvioChequerasComponent', () => {
 
   beforeEach(() => {
     permisos = { hasPermiso: vi.fn().mockReturnValue(true) };
+    const usuario = {
+      token: 'jwt',
+      userId: 1,
+      nombre: 'Operador',
+      sede: 'Centro',
+      geograficaId: 1,
+      administrador: 0,
+    } as LoginResponse;
+    auth = {
+      currentUserSignal: signal(usuario),
+      whenPerfilListo: vi.fn().mockReturnValue(of(usuario)),
+    };
+
     servicio = {
       lectivos: vi.fn().mockReturnValue(of([{ lectivoId: 37, nombre: 'Lectivo 2026 - 2027' }])),
       sedes: vi.fn().mockReturnValue(of([{ geograficaId: 1, nombre: 'Centro' }])),
@@ -160,7 +179,7 @@ describe('EnvioChequerasComponent', () => {
   it('lista el padrón y cuenta enviadas y sin correo válido', async () => {
     await crear();
 
-    const boton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
+    const boton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Buscar'),
     ) as HTMLButtonElement;
     boton.click();
@@ -178,7 +197,7 @@ describe('EnvioChequerasComponent', () => {
   it('con «Sólo no enviadas» oculta las ya enviadas', async () => {
     await crear();
 
-    const boton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
+    const boton = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Buscar'),
     ) as HTMLButtonElement;
     boton.click();
@@ -214,18 +233,18 @@ describe('EnvioChequerasComponent', () => {
     await crear();
 
     const botones = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map(
-      b => b.textContent ?? '',
+      (b) => b.textContent ?? '',
     );
-    expect(botones.some(texto => texto.includes('Capturar correos'))).toBe(false);
-    expect(botones.some(texto => texto.includes('Extender débitos'))).toBe(false);
+    expect(botones.some((texto) => texto.includes('Capturar correos'))).toBe(false);
+    expect(botones.some((texto) => texto.includes('Extender débitos'))).toBe(false);
   });
 
   it('muestra los borradores abiertos y lanza la generación previa', async () => {
     vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
     await crear();
 
-    const buscar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Buscar'),
+    const buscar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.includes('Buscar'),
     ) as HTMLButtonElement;
     buscar.click();
     fixture.detectChanges();
@@ -236,7 +255,7 @@ describe('EnvioChequerasComponent', () => {
     expect(texto).toContain('2 borradores abiertos');
 
     const generar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
-      b => b.textContent?.includes('Generar chequeras desde borradores'),
+      (b) => b.textContent?.includes('Generar chequeras desde borradores'),
     ) as HTMLButtonElement;
     generar.click();
     fixture.detectChanges();
@@ -247,5 +266,32 @@ describe('EnvioChequerasComponent', () => {
       expect.objectContaining({ lectivoId: 37, facultadId: 5, geograficaId: 1 }),
     );
     expect(generacion.job).toHaveBeenCalledWith(9);
+  });
+
+  it('preselecciona la sede asignada al usuario si está en el catálogo', async () => {
+    auth.currentUserSignal.set({
+      token: 'jwt',
+      userId: 20,
+      nombre: 'Martín Gigena',
+      sede: 'Rio Cuarto',
+      geograficaId: 5,
+      administrador: 0,
+    } as LoginResponse);
+    servicio.sedes.mockReturnValue(
+      of([
+        { geograficaId: 1, nombre: 'Mendoza' },
+        { geograficaId: 5, nombre: 'Rio Cuarto' },
+      ]),
+    );
+    await crear();
+
+    const buscar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.includes('Buscar'),
+    ) as HTMLButtonElement;
+    buscar.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(servicio.altas).toHaveBeenCalledWith(37, 5, 5);
   });
 });

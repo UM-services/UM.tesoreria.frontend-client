@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.78.0] - 2026-12-16
+
+### Added
+
+- feat(chequeras): **Facturación Automática** en la app chequeras (`/facturacion-electronica/automatica`, `chequeras.facturacionElectronica.consultar`), con tarjeta en la home de Facturación Electrónica y entrada **Facturación Automática** en el grupo del menú lateral. La pantalla muestra el resumen de la cola electrónica (pendientes, en proceso, emitidas, requieren revisión, error transitorio, rechazadas, total y último emitido), lista los trabajos paginados y filtrables por estado (pendiente, en proceso, emitida, error transitorio, rechazada y requiere revisión) con sus intentos, factura, próximo intento y último error, y ofrece **Actualizar**, **Procesar ahora** (`chequeras.facturacionElectronica.procesar`), **Reintentar** trabajos no emitidos ni en proceso (`chequeras.facturacionElectronica.reintentar`), **Reconciliar** trabajos en revisión (`chequeras.facturacionElectronica.reconciliar`) y **Encolar pendientes históricos (backfill)** con rango de fechas `ui-input-fecha` y límite validado (`chequeras.facturacionElectronica.backfill`); informa el resultado del lote (incluido el circuit breaker abierto de AFIP) y los errores del backend ([facturacion-electronica-automatica.ts], [facturacion-electronica-automatica.html], [facturacion-electronica.service.ts], [facturacion-electronica.models.ts], [facturacion-electronica.routes.ts], [facturacion-electronica-home.ts], [navigation.ts]).
+- feat(shared-api): `@tesoreria/shared-api` exporta los helpers `esSedeBloqueada` y `resolverSedeSeleccionada` y `AuthService.whenPerfilListo()` para esperar a que termine el `GET /me/{userId}` en curso —con el usuario almacenado como respaldo si falla— antes de resolver la sede y cargar catálogos; un operador de sede no administrador con `geograficaId > 1` queda fijado a su sede asignada y nunca cae a la primera del catálogo ([sede-usuario.ts], [auth.service.ts], [index.ts]).
+
+### Fixed
+
+- fix(chequeras): **Eliminación**, **Estado sin persona**, **Chequeras emitidas**, **Registro de pagos**, **Deudores**, **Pendientes de grado y preuniversitarios**, **Generación masiva**, **Chequeras incompletas**, **Envío** y el servicio de catálogos de **Consultas** esperan el perfil hidratado con `whenPerfilListo()` y resuelven la sede con `esSedeBloqueada`/`resolverSedeSeleccionada`; los selectores de sede marcan la opción activa, rechazan cambios de sede a usuarios bloqueados y, si la sede asignada no está en el catálogo, muestran el aviso «La sede asignada no está disponible en el catálogo.» en lugar de consultar con otra sede ([eliminacion-chequera.ts], [sin-persona.ts], [chequeras-emitidas.ts], [registro-pagos.ts], [deudores.ts], [pendientes-grado.ts], [pendientes-preuniversitario.ts], [generacion.ts], [incompletas.ts], [envio.ts], [consultas-catalogos.service.ts]).
+
+### Changed
+
+- docs: `README.md` y `docs/architecture.md` documentan Facturación Automática y los helpers de sede/perfil, y actualizan la versión a **0.78.0**.
+
+### Tests
+
+- test(chequeras): `facturacion-electronica-automatica.spec.ts` cubre carga de resumen y trabajos, filtro por estado, procesar, reintentar, reconciliar, error de reconciliación y validación de backfill; `consultas-catalogos.service.spec.ts` verifica la espera del perfil y la resolución de sede; `pendientes-preuniversitario.spec.ts` cubre la hidratación tardía del perfil, la sede bloqueada y el selector habilitado para administradores; `dashboard.component.spec.ts` y `facturacion-electronica-home.spec.ts` suman la nueva ruta y tarjeta; `envio.spec.ts`, `generacion.spec.ts` e `incompletas.spec.ts` se adaptan a `whenPerfilListo`.
+- test(shared-api): `sede-usuario.spec.ts` cubre `esSedeBloqueada` y `resolverSedeSeleccionada`, y `auth.service.revalidation.spec.ts` suma los casos de `whenPerfilListo` (perfil hidratado, fallo de `/me` y ausencia de sesión).
+
+### Requisitos
+
+- El core debe exponer bajo `GET/POST /chequera/facturacionElectronica/automatica`: `GET /estado`, `POST /trabajos`, `POST /procesar`, `POST /trabajo/{trabajoId}/reintentar`, `POST /trabajo/{trabajoId}/reconciliar` y `POST /backfill`, y `permisos.yaml` debe registrar `chequeras.facturacionElectronica.procesar`, `chequeras.facturacionElectronica.reintentar`, `chequeras.facturacionElectronica.reconciliar` y `chequeras.facturacionElectronica.backfill`.
+
 ## [0.77.1] - 2026-12-16
 
 ### Fixed
