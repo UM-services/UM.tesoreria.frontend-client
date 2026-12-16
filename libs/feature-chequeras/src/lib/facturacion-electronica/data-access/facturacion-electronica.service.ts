@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { API_URL } from '@tesoreria/shared-api';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import {
+  BackfillAutomaticaRequest,
+  BackfillAutomaticaResponse,
   BajaFacturacion,
   ChequeraPagoMercadoPago,
   ChequeraSerieFacturacion,
@@ -13,7 +15,12 @@ import {
   DocumentoOpcion,
   EnvioReciboRespuesta,
   LectivoOpcion,
+  PaginaTrabajosFacturacion,
   PersonaBusqueda,
+  ResultadoProcesamiento,
+  ResumenFacturacionAutomatica,
+  TrabajoFacturacion,
+  TrabajosAutomaticaRequest,
 } from '../models/facturacion-electronica.models';
 
 /**
@@ -141,5 +148,40 @@ export class FacturacionElectronicaService {
 
   validarEmail(mail: string): Observable<boolean> {
     return this.http.post<boolean>(`${this.core}/tool/mailvalidate`, [mail]);
+  }
+
+  estadoAutomatica(): Observable<ResumenFacturacionAutomatica> {
+    return this.http.get<ResumenFacturacionAutomatica>(`${this.base}/automatica/estado`);
+  }
+
+  trabajosAutomatica(request: TrabajosAutomaticaRequest): Observable<PaginaTrabajosFacturacion> {
+    return this.http.post<PaginaTrabajosFacturacion>(`${this.base}/automatica/trabajos`, request);
+  }
+
+  procesarAutomatica(limite?: number | null): Observable<ResultadoProcesamiento> {
+    return this.http.post<ResultadoProcesamiento>(`${this.base}/automatica/procesar`, {
+      limite: limite ?? null,
+    });
+  }
+
+  reintentarTrabajo(trabajoId: number): Observable<TrabajoFacturacion> {
+    return this.http.post<TrabajoFacturacion>(
+      `${this.base}/automatica/trabajo/${trabajoId}/reintentar`,
+      {},
+    );
+  }
+
+  reconciliarTrabajo(trabajoId: number): Observable<TrabajoFacturacion> {
+    return this.http.post<TrabajoFacturacion>(
+      `${this.base}/automatica/trabajo/${trabajoId}/reconciliar`,
+      {},
+    );
+  }
+
+  backfillAutomatica(request: BackfillAutomaticaRequest): Observable<BackfillAutomaticaResponse> {
+    return this.http.post<BackfillAutomaticaResponse>(
+      `${this.base}/automatica/backfill`,
+      request,
+    );
   }
 }

@@ -1,11 +1,11 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, finalize, shareReplay, tap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { LoginRequest, LoginResponse, ChangePasswordRequest } from './auth.models';
 import { API_URL } from './tokens';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -55,33 +55,48 @@ export class AuthService {
     if (this.pendingUserRequest$ && this.pendingUserId === userId) {
       return this.pendingUserRequest$;
     }
-    const request$ = this.http
-      .get<LoginResponse>(`${this.apiUrl}/me/${userId}`)
-      .pipe(
-        tap((fullUser) => {
-          if (fullUser && (fullUser.login != null || fullUser.userId != null)) {
-            // /me no es emisor de tokens: algunos entornos devuelven un JWT de
-            // placeholder que invalidaría la sesión. El token real sólo lo fija
-            // el flujo de login/changePassword.
-            const { token: _omitToken, ...profile } = fullUser;
-            const current = this.currentUserValue;
-            const merged: LoginResponse = current
-              ? { ...current, ...profile }
-              : fullUser;
-            this.storage?.setItem('currentUser', JSON.stringify(merged));
-            this.currentUserSubject.next(merged);
-            this.currentUserSignal.set(merged);
-          }
-        }),
-        finalize(() => {
-          this.pendingUserRequest$ = null;
-          this.pendingUserId = null;
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
+    const request$ = this.http.get<LoginResponse>(`${this.apiUrl}/me/${userId}`).pipe(
+      tap((fullUser) => {
+        if (fullUser && (fullUser.login != null || fullUser.userId != null)) {
+          // /me no es emisor de tokens: algunos entornos devuelven un JWT de
+          // placeholder que invalidaría la sesión. El token real sólo lo fija
+          // el flujo de login/changePassword.
+          const { token: _omitToken, ...profile } = fullUser;
+          const current = this.currentUserValue;
+          const merged: LoginResponse = current ? { ...current, ...profile } : fullUser;
+          this.storage?.setItem('currentUser', JSON.stringify(merged));
+          this.currentUserSubject.next(merged);
+          this.currentUserSignal.set(merged);
+        }
+      }),
+      finalize(() => {
+        this.pendingUserRequest$ = null;
+        this.pendingUserId = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
     this.pendingUserRequest$ = request$;
     this.pendingUserId = userId;
     return request$;
+  }
+
+  /**
+   * Emite cuando el perfil del usuario ya está hidratado: si hay un `GET /me/:userId` en curso
+   * espera a que termine; si no hay revalidación pendiente emite el usuario actual de inmediato.
+   * Ante error de red emite el usuario almacenado para no bloquear la navegación.
+   */
+  public whenPerfilListo(): Observable<LoginResponse | null> {
+    const current = this.currentUserValue;
+    if (!current) {
+      return of(null);
+    }
+    if (this.pendingUserRequest$ && this.pendingUserId === current.userId) {
+      return this.pendingUserRequest$.pipe(
+        map((user) => user ?? this.currentUserValue),
+        catchError(() => of(this.currentUserValue)),
+      );
+    }
+    return of(current);
   }
 
   public login(credentials: LoginRequest): Observable<LoginResponse> {

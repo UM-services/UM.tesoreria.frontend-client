@@ -30,7 +30,7 @@
             FeatureGuarani["@tesoreria/feature-guarani<br/>GUARANI_ROUTES<br/>Pendientes, Matriculados, Ubicaciones<br/>Beneficios, Datos Personales<br/>permisoGuard y SedePrincipalGuard"]
             FeatureExterno["@tesoreria/feature-externo-consulta<br/>ChequerasComponent<br/>ChequerasBusquedaStore<br/>ChequerasService"]
             FeatureContable["@tesoreria/feature-contable<br/>CUENTAS_BANCARIAS_ROUTES<br/>CuentasBancariasComponent<br/>BancariaService<br/>ASIENTO_INGRESO_ROUTES<br/>AsientoIngresoComponent<br/>AsientoIngresoService<br/>MAYOR_ROUTES<br/>MayorComponent, MayorService"]
-            FeatureChequeras["@tesoreria/feature-chequeras<br/>facturacionElectronicaRoutes, cobranzaRoutes,<br/>chequeraRoutes, chequeraAdminRoutes,<br/>pendientesRoutes, consultaRoutes, emisionRoutes<br/>FacturacionElectronicaHome, FacturacionElectronica,<br/>DetalleRecibosEmitidos, FacturacionElectronicaService<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, HabilitacionDeudor,<br/>EstadoSinPersona<br/>PendientesHome, PendientesGrado,<br/>PendientesPreuniversitario<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ConsolidadoEmision, ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
+            FeatureChequeras["@tesoreria/feature-chequeras<br/>facturacionElectronicaRoutes, cobranzaRoutes,<br/>chequeraRoutes, chequeraAdminRoutes,<br/>pendientesRoutes, consultaRoutes, emisionRoutes<br/>FacturacionElectronicaHome, FacturacionElectronica,<br/>FacturacionElectronicaAutomatica, DetalleRecibosEmitidos,<br/>FacturacionElectronicaService<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, HabilitacionDeudor,<br/>EstadoSinPersona<br/>PendientesHome, PendientesGrado,<br/>PendientesPreuniversitario<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ConsolidadoEmision, ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
             FeatureContratados["@tesoreria/feature-contratados<br/>CONTRATADOS_ROUTES<br/>Contratos, Ajustes, Planilla<br/>Facturación y Envíos Santander"]
             FeatureSede["@tesoreria/feature-sede<br/>sedeRoutes<br/>SedeHome, Pendientes y Consultas"]
             FeaturePagos["@tesoreria/feature-pagos<br/>PAGOS_ROUTES, FACTURAS_ROUTES,<br/>COSTOS_ROUTES, ORDENES_PAGO_ROUTES,<br/>ORDENES_PAGO_DIRECTAS_ROUTES,<br/>VALORES_ROUTES, TRAZA_CONTABLE_ROUTES<br/>y ANULACIONES_ROUTES<br/>Comprobantes, Facturas, Costos,<br/>Órdenes de pago y directas, Valores,<br/>Traza contable y Anulaciones"]
@@ -178,6 +178,11 @@ app y tras el login: el backend es la fuente de verdad y debe denegar 401/403 en
 correspondan. El `errorInterceptor` distingue ambos casos: **401** cierra la sesión y vuelve al
 login con `motivo=sesion-expirada`; **403** es un resultado de autorización y **no** cierra la
 sesión, sólo publica el detalle en `AccesoDenegadoService` para que el shell muestre un aviso.
+Mientras la revalidación `GET /auth/me/{userId}` está en curso, `AuthService.whenPerfilListo()`
+permite a las pantallas de Chequeras esperar el perfil hidratado antes de pedir catálogos y
+resolver la sede con `esSedeBloqueada`/`resolverSedeSeleccionada`: un operador de sede no
+administrador con `geograficaId > 1` queda fijado a su sede asignada (nunca a la primera del
+catálogo) y ve un aviso si esa sede no está disponible.
 
 ### Gating de permisos
 
@@ -312,6 +317,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
 
     FacturacionElectronica --> FacturacionHome["FacturacionElectronicaHome Component<br/>tarjetas por permiso<br/>chequeras.facturacionElectronica.consultar<br/>y chequeras.facturacionElectronica.recibosEmitidos"]
     FacturacionElectronica --> GestionFE["FacturacionElectronica Component<br/>chequeras.facturacionElectronica.consultar"]
+    FacturacionElectronica --> AutomaticaFE["FacturacionElectronicaAutomatica Component<br/>chequeras.facturacionElectronica.consultar<br/>procesar, reintentar, reconciliar y backfill"]
     FacturacionElectronica --> DetalleFE["DetalleRecibosEmitidos Component<br/>chequeras.facturacionElectronica.recibosEmitidos"]
 
     Cobranzas --> CobranzasHome["CobranzasHome Component<br/>chequeras.cobranzas.*"]

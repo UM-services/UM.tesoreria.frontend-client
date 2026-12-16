@@ -27,13 +27,14 @@ function hrefs(fixture: ReturnType<typeof crear>): string[] {
 }
 
 describe('FacturacionElectronicaHomeComponent', () => {
-  it('muestra las dos tarjetas con sus permisos', () => {
+  it('muestra las tres tarjetas con sus permisos', () => {
     const fixture = crear([
       'chequeras.facturacionElectronica.consultar',
       'chequeras.facturacionElectronica.recibosEmitidos',
     ]);
     expect(hrefs(fixture)).toEqual([
       '/facturacion-electronica/gestion',
+      '/facturacion-electronica/automatica',
       '/facturacion-electronica/recibos-emitidos',
     ]);
   });
@@ -41,6 +42,7 @@ describe('FacturacionElectronicaHomeComponent', () => {
   it('filtra cada tarjeta por su permiso', () => {
     expect(hrefs(crear(['chequeras.facturacionElectronica.consultar']))).toEqual([
       '/facturacion-electronica/gestion',
+      '/facturacion-electronica/automatica',
     ]);
     expect(hrefs(crear(['chequeras.facturacionElectronica.recibosEmitidos']))).toEqual([
       '/facturacion-electronica/recibos-emitidos',
