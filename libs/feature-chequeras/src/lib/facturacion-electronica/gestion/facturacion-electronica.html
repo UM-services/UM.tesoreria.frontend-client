@@ -337,7 +337,7 @@
                   <td>{{ recibo.cuit }}</td>
                   <td>{{ recibo.importe | number: '1.2-2' }}</td>
                   <td>{{ recibo.cae }}</td>
-                  <td>{{ recibo.fechaRecibo | umFecha }}</td>
+                  <td>{{ fecha(recibo.fechaRecibo) }}</td>
                   <td>{{ recibo.retries }}</td>
                   <td>
                     @if (recibo.enviada === 1) {
@@ -389,10 +389,10 @@
                   </td>
                   <td>{{ pago.producto?.nombre ?? '—' }}</td>
                   <td>{{ pago.alternativaId }}</td>
-                  <td>{{ pago.fecha | umFecha }}</td>
+                  <td>{{ fecha(pago.fecha) }}</td>
                   <td>{{ pago.importe | number: '1.2-2' }}</td>
                   <td>{{ pago.tipoPago?.nombre ?? '—' }}</td>
-                  <td>{{ pago.chequeraCuota?.vencimiento1 | umFecha }}</td>
+                  <td>{{ fecha(pago.chequeraCuota?.vencimiento1) }}</td>
                   <td>{{ pago.chequeraCuota?.importe1 | number: '1.2-2' }}</td>
                   <td>
                     @if (tieneFactura(pago.chequeraPagoId)) {

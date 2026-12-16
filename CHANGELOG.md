@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.77.1] - 2026-12-16
+
+### Fixed
+
+- fix(chequeras): las fechas de recibos, pagos y vencimientos en **Gestión Facturación Electrónica** se formatean con el helper `fecha` de `@tesoreria/shared-api` directamente desde el texto ISO, sin pasar por `Date`, para mostrar el día calendario UTC sin corrimiento horario (antes `umFecha` podía mostrarlas como el día anterior en zonas UTC−) ([facturacion-electronica.ts], [facturacion-electronica.html], [formato-consulta.ts]).
+
+### Tests
+
+- test(chequeras): `facturacion-electronica.spec.ts` suma un caso que verifica el formateo de días calendario UTC (`2026-12-15T00:00:00Z`, `2002-12-20T00:00:00Z`, `2026-12-15T00:00:00+0000` y `null`).
+
 ## [0.77.0] - 2026-12-16
 
 ### Added

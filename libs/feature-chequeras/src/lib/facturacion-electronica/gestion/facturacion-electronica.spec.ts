@@ -161,6 +161,15 @@ describe('FacturacionElectronicaComponent', () => {
     expect(componente.documentoNombre()).toBe('DNI');
   });
 
+  it('formatea las fechas como día calendario UTC sin corrimiento horario', () => {
+    crear();
+
+    expect(componente.fecha('2026-12-15T00:00:00Z')).toBe('15/12/2026');
+    expect(componente.fecha('2002-12-20T00:00:00Z')).toBe('20/12/2002');
+    expect(componente.fecha('2026-12-15T00:00:00+0000')).toBe('15/12/2026');
+    expect(componente.fecha(null)).toBe('');
+  });
+
   it('seleccionar chequera carga delegación, recibos y pagos', () => {
     crear();
     componente.seleccionarChequera(serie);
