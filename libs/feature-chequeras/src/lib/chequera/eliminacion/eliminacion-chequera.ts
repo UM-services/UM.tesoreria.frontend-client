@@ -8,8 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { AuthService } from '@tesoreria/shared-api';
-import { forkJoin } from 'rxjs';
+import { AuthService, resolverSedeSeleccionada } from '@tesoreria/shared-api';
+import { forkJoin, switchMap } from 'rxjs';
 import { ChequeraPago, ChequeraSerie } from '../../cobranzas/models/chequera-consulta.models';
 import { ChequeraSedeService } from '../data-access/chequera-sede.service';
 import { FacultadOpcion, SedeOpcion, TipoChequeraOpcion } from '../models/chequera-sede.models';
@@ -29,7 +29,10 @@ export class EliminacionChequeraComponent implements OnInit {
   readonly sedes = signal<SedeOpcion[]>([]);
   readonly tipos = signal<TipoChequeraOpcion[]>([]);
   readonly facultadId = signal<number | null>(null);
-  readonly geograficaId = signal<number | null>(null);
+  private readonly sedeManual = signal<number | null>(null);
+  readonly geograficaId = computed(() =>
+    resolverSedeSeleccionada(this.auth.currentUserSignal(), this.sedes(), this.sedeManual(), false),
+  );
   readonly tipoChequeraId = signal<number | null>(null);
   readonly numero = signal('');
   readonly series = signal<ChequeraSerie[]>([]);
@@ -47,22 +50,26 @@ export class EliminacionChequeraComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargando.set(true);
-    forkJoin({ facultades: this.servicio.facultades(), sedes: this.servicio.sedes() }).subscribe({
-      next: ({ facultades, sedes }) => {
-        this.facultades.set(facultades);
-        this.sedes.set(sedes);
-        const sedeUsuario = this.auth.currentUserSignal()?.geograficaId ?? null;
-        const sede = sedes.find((item) => item.geograficaId === sedeUsuario) ?? sedes[0] ?? null;
-        this.facultadId.set(facultades[0]?.facultadId ?? null);
-        this.geograficaId.set(sede?.geograficaId ?? null);
-        this.cargando.set(false);
-        this.cargarTipos();
-      },
-      error: (error) => {
-        this.error.set(this.mensaje(error));
-        this.cargando.set(false);
-      },
-    });
+    this.auth
+      .whenPerfilListo()
+      .pipe(
+        switchMap(() =>
+          forkJoin({ facultades: this.servicio.facultades(), sedes: this.servicio.sedes() }),
+        ),
+      )
+      .subscribe({
+        next: ({ facultades, sedes }) => {
+          this.facultades.set(facultades);
+          this.sedes.set(sedes);
+          this.facultadId.set(facultades[0]?.facultadId ?? null);
+          this.cargando.set(false);
+          this.cargarTipos();
+        },
+        error: (error) => {
+          this.error.set(this.mensaje(error));
+          this.cargando.set(false);
+        },
+      });
   }
 
   cambiarFacultad(valor: string): void {
@@ -75,7 +82,7 @@ export class EliminacionChequeraComponent implements OnInit {
 
   cambiarSede(valor: string): void {
     const id = Number(valor);
-    this.geograficaId.set(Number.isFinite(id) && id > 0 ? id : null);
+    this.sedeManual.set(Number.isFinite(id) && id > 0 ? id : null);
     this.tipoChequeraId.set(null);
     this.limpiarResultados();
     this.cargarTipos();

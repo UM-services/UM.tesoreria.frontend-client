@@ -2,9 +2,7 @@
   <header class="um-page-header">
     <p class="um-eyebrow">Chequeras / Consultas / Grado por carrera</p>
     <h1 class="um-page-title">Chequeras de Grado por Carrera</h1>
-    <p class="um-page-desc">
-      Chequeras de grado de un lectivo y sede, con plan, carrera y curso.
-    </p>
+    <p class="um-page-desc">Chequeras de grado de un lectivo y sede, con plan, carrera y curso.</p>
   </header>
 
   <div class="um-card mt-6">
@@ -31,7 +29,9 @@
           (change)="cambiarSede($any($event.target).value)"
         >
           @for (sede of catalogos.sedes(); track sede.geograficaId) {
-            <option [value]="sede.geograficaId">{{ sede.nombre }}</option>
+            <option [value]="sede.geograficaId" [selected]="sede.geograficaId === geograficaId()">
+              {{ sede.nombre }}
+            </option>
           }
         </select>
       </label>

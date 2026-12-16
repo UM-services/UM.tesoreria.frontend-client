@@ -1,5 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterModule } from '@angular/router';
+import { AuthService, resolverSedeSeleccionada } from '@tesoreria/shared-api';
 import { PermisoDirective } from '@tesoreria/ui-layout';
 import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
 import { descargarBlob } from '../../cobranzas/shared/descarga-archivo';
@@ -39,6 +48,7 @@ const POLLING_MS = 1500;
 export class IncompletasComponent implements OnInit, OnDestroy {
   private readonly servicio = inject(IncompletasService);
   private readonly entrega = inject(EntregaService);
+  private readonly auth = inject(AuthService);
   private polling?: Subscription;
 
   readonly lectivos = signal<LectivoOpcion[]>([]);
@@ -47,7 +57,10 @@ export class IncompletasComponent implements OnInit, OnDestroy {
   readonly clases = signal<ClaseChequeraOpcion[]>([]);
 
   readonly lectivoId = signal<number | null>(null);
-  readonly sedeId = signal<number | null>(null);
+  private readonly sedeManual = signal<number | null>(null);
+  readonly sedeId = computed(() =>
+    resolverSedeSeleccionada(this.auth.currentUserSignal(), this.sedes(), this.sedeManual(), false),
+  );
   readonly facultadId = signal<number | null>(null);
   readonly claseId = signal<number | null>(null);
   readonly soloNoEnviadas = signal(false);
@@ -85,7 +98,7 @@ export class IncompletasComponent implements OnInit, OnDestroy {
   readonly paso = computed<'BORRADORES' | 'EMISION' | null>(() => this.job()?.etapa ?? null);
 
   ngOnInit(): void {
-    this.cargarCatalogos();
+    this.auth.whenPerfilListo().subscribe(() => this.cargarCatalogos());
   }
 
   ngOnDestroy(): void {
@@ -100,7 +113,7 @@ export class IncompletasComponent implements OnInit, OnDestroy {
   }
 
   cambiarSede(valor: string): void {
-    this.sedeId.set(Number(valor));
+    this.sedeManual.set(Number(valor));
     this.facultadId.set(null);
     this.filas.set([]);
     this.cargarFacultades();
@@ -302,10 +315,7 @@ export class IncompletasComponent implements OnInit, OnDestroy {
     this.servicio.sedes().subscribe({
       next: (sedes) => {
         this.sedes.set(sedes);
-        if (sedes.length > 0) {
-          this.sedeId.set(sedes[0].geograficaId);
-          this.cargarFacultades();
-        }
+        this.cargarFacultades();
       },
       error: (err) => this.error.set(this.mensaje(err, 'No se pudieron cargar las sedes.')),
     });

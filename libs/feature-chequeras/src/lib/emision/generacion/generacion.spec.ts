@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { PermisosService } from '@tesoreria/shared-api';
+import { signal, WritableSignal } from '@angular/core';
+import { AuthService, LoginResponse, PermisosService } from '@tesoreria/shared-api';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EntregaService } from '../data-access/entrega.service';
@@ -74,6 +75,10 @@ const tareaBorrador = {
 describe('GeneracionBorradoresComponent', () => {
   let fixture: ComponentFixture<GeneracionBorradoresComponent>;
   let permisos: { hasPermiso: ReturnType<typeof vi.fn> };
+  let auth: {
+    currentUserSignal: WritableSignal<LoginResponse>;
+    whenPerfilListo: ReturnType<typeof vi.fn>;
+  };
   let entrega: { descargarBorrador: ReturnType<typeof vi.fn> };
   let servicio: Record<string, ReturnType<typeof vi.fn>>;
 
@@ -85,6 +90,7 @@ describe('GeneracionBorradoresComponent', () => {
         { provide: GeneracionService, useValue: servicio },
         { provide: EntregaService, useValue: entrega },
         { provide: PermisosService, useValue: permisos },
+        { provide: AuthService, useValue: auth },
       ],
     });
     fixture = TestBed.createComponent(GeneracionBorradoresComponent);
@@ -100,6 +106,19 @@ describe('GeneracionBorradoresComponent', () => {
 
   beforeEach(() => {
     permisos = { hasPermiso: vi.fn().mockReturnValue(true) };
+    const usuario = {
+      token: 'jwt',
+      userId: 1,
+      nombre: 'Operador',
+      sede: 'Centro',
+      geograficaId: 1,
+      administrador: 0,
+    } as LoginResponse;
+    auth = {
+      currentUserSignal: signal(usuario),
+      whenPerfilListo: vi.fn().mockReturnValue(of(usuario)),
+    };
+
     entrega = { descargarBorrador: vi.fn() };
     servicio = {
       lectivos: vi.fn().mockReturnValue(of([{ lectivoId: 38, nombre: 'Lectivo 2026 - 2027' }])),
@@ -108,13 +127,15 @@ describe('GeneracionBorradoresComponent', () => {
       clases: vi.fn().mockReturnValue(of([{ claseChequeraId: 1, nombre: 'Grado' }])),
       preview: vi.fn().mockReturnValue(of(padron)),
       iniciarBorradores: vi.fn().mockReturnValue(of({ ...jobBorradores, estado: 'PENDIENTE' })),
-      iniciarEmision: vi.fn().mockReturnValue(of({
-        ...jobBorradores,
-        jobId: 43,
-        etapa: 'EMISION',
-        jobOrigenId: 42,
-        estado: 'PENDIENTE',
-      })),
+      iniciarEmision: vi.fn().mockReturnValue(
+        of({
+          ...jobBorradores,
+          jobId: 43,
+          etapa: 'EMISION',
+          jobOrigenId: 42,
+          estado: 'PENDIENTE',
+        }),
+      ),
       iniciarEmisionDirecta: vi.fn().mockReturnValue(of({ ...jobBorradores, etapa: 'EMISION' })),
       job: vi.fn().mockReturnValue(of({ job: jobBorradores, tareas: [tareaBorrador] })),
       cancelar: vi.fn().mockReturnValue(of(jobBorradores)),
@@ -125,7 +146,12 @@ describe('GeneracionBorradoresComponent', () => {
     await crear();
 
     const elemento = fixture.nativeElement as HTMLElement;
-    for (const id of ['generacionLectivo', 'generacionSede', 'generacionFacultad', 'generacionClase']) {
+    for (const id of [
+      'generacionLectivo',
+      'generacionSede',
+      'generacionFacultad',
+      'generacionClase',
+    ]) {
       const control = elemento.querySelector(`#${id}`);
       expect(control?.tagName).toBe('SELECT');
       expect(control?.querySelectorAll('option').length).toBeGreaterThan(0);
@@ -141,8 +167,8 @@ describe('GeneracionBorradoresComponent', () => {
     vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
     await crear();
 
-    const buscar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Revisar padrón'),
+    const buscar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.includes('Revisar padrón'),
     ) as HTMLButtonElement;
     buscar.click();
     fixture.detectChanges();
@@ -158,8 +184,8 @@ describe('GeneracionBorradoresComponent', () => {
       chequeraSerieIds: null,
     });
 
-    const generar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Generar borradores'),
+    const generar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.includes('Generar borradores'),
     ) as HTMLButtonElement;
     generar.click();
     fixture.detectChanges();
@@ -177,15 +203,15 @@ describe('GeneracionBorradoresComponent', () => {
     vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
     await crear();
 
-    const buscar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Revisar padrón'),
+    const buscar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.includes('Revisar padrón'),
     ) as HTMLButtonElement;
     buscar.click();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const generar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(b =>
-      b.textContent?.includes('Generar borradores'),
+    const generar = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent?.includes('Generar borradores'),
     ) as HTMLButtonElement;
     generar.click();
     fixture.detectChanges();

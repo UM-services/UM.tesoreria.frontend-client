@@ -94,12 +94,16 @@ describe('navegación de Chequeras', () => {
     expect(hrefs(crearDashboard([]))).not.toContain('/facturacion-electronica');
   });
 
-  it('el grupo Facturación Electrónica declara sus dos hijos con permiso', () => {
+  it('el grupo Facturación Electrónica declara sus tres hijos con permiso', () => {
     const grupo = NAV_GROUPS.find((item) => item.label === 'Facturación Electrónica');
     expect(grupo?.path).toBe('/facturacion-electronica');
     expect(grupo?.children).toEqual([
       expect.objectContaining({
         path: '/facturacion-electronica/gestion',
+        permiso: 'chequeras.facturacionElectronica.consultar',
+      }),
+      expect.objectContaining({
+        path: '/facturacion-electronica/automatica',
         permiso: 'chequeras.facturacionElectronica.consultar',
       }),
       expect.objectContaining({

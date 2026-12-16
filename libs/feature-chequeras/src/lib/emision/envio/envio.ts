@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { AuthService, resolverSedeSeleccionada } from '@tesoreria/shared-api';
 import { PermisoDirective } from '@tesoreria/ui-layout';
 import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
 import { GeneracionService } from '../generacion/data-access/generacion.service';
@@ -47,6 +48,7 @@ const POLLING_MS = 1500;
 export class EnvioChequerasComponent implements OnInit, OnDestroy {
   private readonly servicio = inject(EnvioService);
   private readonly generacion = inject(GeneracionService);
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private polling?: Subscription;
   private generacionPolling?: Subscription;
@@ -56,7 +58,10 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
   readonly facultades = signal<EnvioFacultadOpcion[]>([]);
 
   readonly lectivoId = signal<number | null>(null);
-  readonly sedeId = signal<number | null>(null);
+  private readonly sedeManual = signal<number | null>(null);
+  readonly sedeId = computed(() =>
+    resolverSedeSeleccionada(this.auth.currentUserSignal(), this.sedes(), this.sedeManual(), false),
+  );
   readonly facultadId = signal<number | null>(null);
   readonly soloNoEnviadas = signal(true);
   readonly codigoBarras = signal(false);
@@ -98,23 +103,17 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
   );
   readonly tituloJob = computed(() => etiquetaOperacion(this.job()?.operacion ?? null));
   readonly exitosas = computed(() =>
-    this.tareas().filter(
-      (tarea) => tarea.estado === 'ENVIADA' || tarea.estado === 'RETENIDA',
-    ),
+    this.tareas().filter((tarea) => tarea.estado === 'ENVIADA' || tarea.estado === 'RETENIDA'),
   );
   readonly omitidas = computed(() =>
-    this.tareas().filter(
-      (tarea) => tarea.estado === 'OMITIDA' || tarea.estado === 'SIN_CORREOS',
-    ),
+    this.tareas().filter((tarea) => tarea.estado === 'OMITIDA' || tarea.estado === 'SIN_CORREOS'),
   );
   readonly errores = computed(() =>
-    this.tareas().filter(
-      (tarea) => tarea.estado === 'ERROR' || tarea.estado === 'ERROR_SMTP',
-    ),
+    this.tareas().filter((tarea) => tarea.estado === 'ERROR' || tarea.estado === 'ERROR_SMTP'),
   );
 
   ngOnInit(): void {
-    this.cargarCatalogos();
+    this.auth.whenPerfilListo().subscribe(() => this.cargarCatalogos());
   }
 
   ngOnDestroy(): void {
@@ -128,7 +127,7 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
   }
 
   cambiarSede(valor: string): void {
-    this.sedeId.set(Number(valor));
+    this.sedeManual.set(Number(valor));
     this.filas.set([]);
   }
 
@@ -228,7 +227,9 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
     if (filas.length === 0) {
       return;
     }
-    const avisos = [`Se va a enviar la chequera a ${filas.length} series del lectivo seleccionado.`];
+    const avisos = [
+      `Se va a enviar la chequera a ${filas.length} series del lectivo seleccionado.`,
+    ];
     const enviadas = this.enviadas();
     if (enviadas > 0) {
       avisos.push(`Atención: ${enviadas} ya fueron enviadas y se van a reenviar.`);
@@ -389,12 +390,7 @@ export class EnvioChequerasComponent implements OnInit, OnDestroy {
       error: (err) => this.error.set(this.mensaje(err, 'No se pudieron cargar los lectivos.')),
     });
     this.servicio.sedes().subscribe({
-      next: (sedes) => {
-        this.sedes.set(sedes);
-        if (sedes.length > 0) {
-          this.sedeId.set(sedes[0].geograficaId);
-        }
-      },
+      next: (sedes) => this.sedes.set(sedes),
       error: (err) => this.error.set(this.mensaje(err, 'No se pudieron cargar las sedes.')),
     });
     this.servicio.facultades().subscribe({

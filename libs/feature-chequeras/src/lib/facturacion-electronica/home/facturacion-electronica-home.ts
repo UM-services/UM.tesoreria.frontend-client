@@ -25,7 +25,7 @@ interface AccesoFacturacion {
         </p>
       </header>
 
-      <div class="mt-6 grid gap-4 md:grid-cols-2">
+      <div class="mt-6 grid gap-4 md:grid-cols-3">
         @for (acceso of accesos; track acceso.path) {
           <a
             *uiPermisoAlguno="acceso.permisos"
@@ -48,6 +48,13 @@ export class FacturacionElectronicaHomeComponent {
       path: '/facturacion-electronica/gestion',
       descripcion:
         'Buscá una chequera, administrá su delegación fiscal y reenviá o visualizá sus recibos.',
+      permisos: ['chequeras.facturacionElectronica.consultar'],
+    },
+    {
+      label: 'Facturación Automática',
+      path: '/facturacion-electronica/automatica',
+      descripcion:
+        'Consultá el estado de la emisión automática, los pendientes y reintentá o reconciliá trabajos.',
       permisos: ['chequeras.facturacionElectronica.consultar'],
     },
     {
