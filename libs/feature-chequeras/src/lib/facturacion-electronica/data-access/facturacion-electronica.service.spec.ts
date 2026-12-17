@@ -84,11 +84,31 @@ describe('FacturacionElectronicaService', () => {
 
     service.enviarRecibo(12).subscribe();
     const enviar = http.expectOne(
-      '/api/tesoreria/core/chequera/facturacionElectronica/recibo/12/enviar',
+      '/api/tesoreria/core/chequera/facturacionElectronica/envio/12/reenviar',
     );
     expect(enviar.request.method).toBe('POST');
     expect(enviar.request.body).toEqual({});
-    enviar.flush({ mensaje: 'Proceso de envío iniciado' });
+    enviar.flush({ mensaje: 'Reenvío encolado' });
+
+    service.resumenEnvios().subscribe();
+    const resumen = http.expectOne(
+      '/api/tesoreria/core/chequera/facturacionElectronica/envio/resumen',
+    );
+    expect(resumen.request.method).toBe('GET');
+    resumen.flush({
+      total: 1,
+      pendientes: 0,
+      enviando: 0,
+      enviadas: 1,
+      errorTransitorio: 0,
+      errorDefinitivo: 0,
+      prioritarios: 0,
+      pendienteMasAntiguo: null,
+      proximoIntento: null,
+      ultimoEnviadoAt: null,
+      ultimoError: null,
+      ultimosErrores: [],
+    });
   });
 
   it('descarga PDF del recibo desde sender y planilla por POST', () => {

@@ -9,9 +9,8 @@ las pantallas de Chequera y Facturas viven en `@tesoreria/feature-chequeras` y
 - Rutas: `sedeRoutes` (`/`), montadas desde `apps/sede` con `loadChildren`.
 - `/` (`SedeHomeComponent`): tarjetas a Chequera, Pendientes, Consultas, Facturas y Personas,
   cada una con `*uiPermisoAlguno` sobre las claves de su grupo.
-- `/pendientes`: `pendientesRoutes` de `@tesoreria/feature-chequeras` (grado y
-  preuniversitario), detrás de `permisoAlgunoGuard` con `chequeras.pendientes.grado` y
-  `chequeras.pendientes.preuniversitario`.
+- `/pendientes`: `pendientesRoutes` de `@tesoreria/feature-chequeras` (grado), detrás de
+  `permisoAlgunoGuard` con `chequeras.pendientes.grado`.
 - `/consultas` (`consultasRoutes`): chequeras emitidas, registro de pagos, alumnos deudores,
   morosidad mensual y global, chequeras de grado por carrera y por curso, bajas por carrera,
   deudores por período y auditoría de envíos. Cada ruta reutiliza el componente de

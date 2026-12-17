@@ -40,7 +40,7 @@ import { PermisoAlgunoDirective } from '@tesoreria/ui-layout';
         >
           <h2 class="text-lg font-semibold text-um-ink">Pendientes</h2>
           <p class="mt-1 text-sm text-um-muted">
-            Alumnos de grado y preuniversitarios que todavía no tienen chequera.
+            Alumnos de grado que todavía no tienen chequera.
           </p>
           <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
         </a>
@@ -94,10 +94,7 @@ export class SedeHomeComponent {
     'chequeras.reemplazo.ejecutar',
     'chequeras.reemplazo.deshacer',
   ];
-  readonly permisosPendientes = [
-    'chequeras.pendientes.grado',
-    'chequeras.pendientes.preuniversitario',
-  ];
+  readonly permisosPendientes = ['chequeras.pendientes.grado'];
   readonly permisosConsultas = [
     'chequeras.consultas.emitidas',
     'chequeras.consultas.registroPagos',
