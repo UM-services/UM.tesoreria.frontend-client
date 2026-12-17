@@ -119,6 +119,96 @@
     <div class="um-alert um-alert-success mt-4">{{ aviso }}</div>
   }
 
+  @if (resumenEnvio(); as resumen) {
+    <div class="um-card mt-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-um-ink">Estado de envío de facturas</h2>
+          <p class="mt-1 text-sm text-um-muted">
+            Resumen global de la cola de envío de recibos electrónicos.
+          </p>
+        </div>
+        <button type="button" class="um-btn-secondary" (click)="cargarResumenEnvio()">
+          Actualizar
+        </button>
+      </div>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div>
+          <p class="um-label">Total</p>
+          <p class="text-xl font-semibold text-um-ink">{{ resumen.total }}</p>
+        </div>
+        <div>
+          <p class="um-label">Pendientes</p>
+          <p class="text-xl font-semibold text-um-ink">{{ resumen.pendientes }}</p>
+        </div>
+        <div>
+          <p class="um-label">Enviando ahora</p>
+          <p class="text-xl font-semibold text-um-ink">{{ resumen.enviando }}</p>
+        </div>
+        <div>
+          <p class="um-label">Enviadas</p>
+          <p class="text-xl font-semibold text-um-ink">{{ resumen.enviadas }}</p>
+        </div>
+        <div>
+          <p class="um-label">Error transitorio</p>
+          <p class="text-xl font-semibold text-um-ink">{{ resumen.errorTransitorio }}</p>
+        </div>
+        <div>
+          <p class="um-label">Error definitivo</p>
+          <p class="text-xl font-semibold text-um-ink">{{ resumen.errorDefinitivo }}</p>
+        </div>
+        <div>
+          <p class="um-label">Reenvíos prioritarios</p>
+          <p class="text-xl font-semibold text-um-ink">{{ resumen.prioritarios }}</p>
+        </div>
+        <div>
+          <p class="um-label">Próximo intento</p>
+          <p class="text-sm font-medium text-um-ink">{{ resumen.proximoIntento | umFecha }}</p>
+        </div>
+        <div>
+          <p class="um-label">Pendiente más antiguo</p>
+          <p class="text-sm font-medium text-um-ink">
+            {{ resumen.pendienteMasAntiguo ? '#' + resumen.pendienteMasAntiguo.facturacionElectronicaId : '—' }}
+          </p>
+        </div>
+        <div>
+          <p class="um-label">Último enviado</p>
+          <p class="text-sm font-medium text-um-ink">{{ resumen.ultimoEnviadoAt | umFecha }}</p>
+        </div>
+      </div>
+      @if (resumen.ultimosErrores.length > 0) {
+        <div class="mt-4 overflow-x-auto">
+          <table class="um-table">
+            <thead>
+              <tr>
+                <th scope="col">Factura</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Intentos</th>
+                <th scope="col">Próximo intento</th>
+                <th scope="col">Actualizado</th>
+                <th scope="col">Código</th>
+                <th scope="col">Mensaje</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (error of resumen.ultimosErrores; track error.facturacionElectronicaId) {
+                <tr>
+                  <td class="font-mono">{{ error.facturacionElectronicaId }}</td>
+                  <td><span class="um-badge">{{ estadoEnvioEtiqueta(error.estado) }}</span></td>
+                  <td>{{ error.intentos }}</td>
+                  <td>{{ error.proximoIntento ? (error.proximoIntento | umFecha) : '—' }}</td>
+                  <td>{{ error.updated ? (error.updated | umFecha) : '—' }}</td>
+                  <td class="font-mono text-xs">{{ error.errorCodigo ?? '—' }}</td>
+                  <td>{{ error.errorMensaje ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
   <div class="um-card mt-6">
     <h2 class="text-lg font-semibold text-um-ink">Estado</h2>
     <p class="mt-1 text-sm text-um-muted">Chequeras de la persona en el lectivo seleccionado.</p>
@@ -281,10 +371,10 @@
             type="button"
             class="um-btn-primary"
             *uiPermiso="'chequeras.facturacionElectronica.enviar'"
-            [disabled]="!reciboSeleccionado() || enviando()"
+            [disabled]="!puedeEnviarSeleccionado()"
             (click)="enviarSeleccionado()"
           >
-            {{ enviando() ? 'Enviando…' : 'Enviar' }}
+            {{ textoEnviar() }}
           </button>
           <button
             type="button"
@@ -312,8 +402,11 @@
                 <th scope="col">Importe</th>
                 <th scope="col">CAE</th>
                 <th scope="col">Fecha</th>
-                <th scope="col">Retries</th>
-                <th scope="col">En</th>
+                <th scope="col">Estado envío</th>
+                <th scope="col">Intentos</th>
+                <th scope="col">Próx. envío</th>
+                <th scope="col">Enviado</th>
+                <th scope="col">Error</th>
               </tr>
             </thead>
             <tbody>
@@ -338,12 +431,16 @@
                   <td>{{ recibo.importe | number: '1.2-2' }}</td>
                   <td>{{ recibo.cae }}</td>
                   <td>{{ fecha(recibo.fechaRecibo) }}</td>
-                  <td>{{ recibo.retries }}</td>
+                  <td><span class="um-badge">{{ estadoEnvioEtiqueta(recibo.estadoEnvio) }}</span></td>
+                  <td>{{ recibo.intentosEnvio }}</td>
+                  <td>{{ recibo.proximoIntentoEnvio ? (recibo.proximoIntentoEnvio | umFecha) : '—' }}</td>
+                  <td>{{ recibo.enviadoAt ? (recibo.enviadoAt | umFecha) : '—' }}</td>
                   <td>
-                    @if (recibo.enviada === 1) {
-                      <span class="um-badge">Sí</span>
+                    @if (recibo.errorEnvioCodigo || recibo.errorEnvioMensaje) {
+                      <span class="font-mono text-xs">{{ recibo.errorEnvioCodigo ?? '' }}</span>
+                      <span class="block text-xs text-um-muted">{{ recibo.errorEnvioMensaje ?? '' }}</span>
                     } @else {
-                      <span class="text-um-muted">No</span>
+                      —
                     }
                   </td>
                 </tr>
@@ -353,6 +450,66 @@
         </div>
       }
     </div>
+
+    @if (reciboSeleccionado(); as recibo) {
+      <div class="um-card mt-6">
+        <h2 class="text-lg font-semibold text-um-ink">
+          Detalle del recibo {{ recibo.numeroComprobante }}
+        </h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div>
+            <p class="um-label">Estado de envío</p>
+            <p class="text-sm font-medium text-um-ink">{{ estadoEnvioEtiqueta(recibo.estadoEnvio) }}</p>
+          </div>
+          <div>
+            <p class="um-label">Intentos de envío</p>
+            <p class="text-sm font-medium text-um-ink">{{ recibo.intentosEnvio }}</p>
+          </div>
+          <div>
+            <p class="um-label">Próximo intento</p>
+            <p class="text-sm font-medium text-um-ink">
+              {{ recibo.proximoIntentoEnvio ? (recibo.proximoIntentoEnvio | umFecha) : '—' }}
+            </p>
+          </div>
+          <div>
+            <p class="um-label">Enviado el</p>
+            <p class="text-sm font-medium text-um-ink">
+              {{ recibo.enviadoAt ? (recibo.enviadoAt | umFecha) : '—' }}
+            </p>
+          </div>
+          <div>
+            <p class="um-label">Última actualización del envío</p>
+            <p class="text-sm font-medium text-um-ink">
+              {{ recibo.actualizadoEnvio ? (recibo.actualizadoEnvio | umFecha) : '—' }}
+            </p>
+          </div>
+          <div>
+            <p class="um-label">CAE</p>
+            <p class="text-sm font-medium text-um-ink">{{ recibo.cae }}</p>
+          </div>
+          <div>
+            <p class="um-label">CUIT</p>
+            <p class="text-sm font-medium text-um-ink">{{ recibo.cuit }}</p>
+          </div>
+          <div>
+            <p class="um-label">Importe</p>
+            <p class="text-sm font-medium text-um-ink">{{ recibo.importe | number: '1.2-2' }}</p>
+          </div>
+          <div>
+            <p class="um-label">Fecha recibo</p>
+            <p class="text-sm font-medium text-um-ink">{{ fecha(recibo.fechaRecibo) }}</p>
+          </div>
+          <div>
+            <p class="um-label">Código de error</p>
+            <p class="text-sm font-medium text-um-ink">{{ recibo.errorEnvioCodigo || '—' }}</p>
+          </div>
+          <div class="sm:col-span-2">
+            <p class="um-label">Mensaje de error</p>
+            <p class="text-sm font-medium text-um-ink">{{ recibo.errorEnvioMensaje || '—' }}</p>
+          </div>
+        </div>
+      </div>
+    }
 
     <div class="um-card mt-6">
       <h2 class="text-lg font-semibold text-um-ink">Pagos Realizados</h2>

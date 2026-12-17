@@ -7,23 +7,13 @@ import { permisoAlgunoGuard, permisoGuard } from '@tesoreria/shared-api';
 export const pendientesRoutes: Route[] = [
   {
     path: '',
-    canActivate: [
-      permisoAlgunoGuard(['chequeras.pendientes.grado', 'chequeras.pendientes.preuniversitario']),
-    ],
+    canActivate: [permisoAlgunoGuard(['chequeras.pendientes.grado'])],
     loadComponent: () => import('./home/pendientes-home').then((m) => m.PendientesHomeComponent),
   },
   {
     path: 'grado',
     canActivate: [permisoGuard('chequeras.pendientes.grado')],
     loadComponent: () => import('./grado/pendientes-grado').then((m) => m.PendientesGradoComponent),
-  },
-  {
-    path: 'preuniversitario',
-    canActivate: [permisoGuard('chequeras.pendientes.preuniversitario')],
-    loadComponent: () =>
-      import('./preuniversitario/pendientes-preuniversitario').then(
-        (m) => m.PendientesPreuniversitarioComponent,
-      ),
   },
   {
     path: '**',

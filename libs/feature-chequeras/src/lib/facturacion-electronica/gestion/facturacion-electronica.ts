@@ -5,6 +5,7 @@ import { RouterModule } from '@angular/router';
 import { fecha as formatearFecha } from '@tesoreria/shared-api';
 import {
   BuscadorPersonaComponent,
+  FechaPipe,
   PersonaBusqueda,
   PersonaExactaComponent,
   PermisoDirective,
@@ -19,10 +20,12 @@ import {
   DelegacionFacturacionElectronica,
   DomicilioFacturacion,
   DocumentoOpcion,
+  EstadoEnvioFacturacion,
   LectivoOpcion,
   PagoFacturacionElectronica,
   PersonaBusqueda as PersonaFacturacion,
   ReciboFacturacionElectronica,
+  ResumenEnvioFacturacion,
 } from '../models/facturacion-electronica.models';
 
 @Component({
@@ -34,6 +37,7 @@ import {
     PersonaExactaComponent,
     PermisoDirective,
     DecimalPipe,
+    FechaPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './facturacion-electronica.html',
@@ -66,6 +70,7 @@ export class FacturacionElectronicaComponent {
 
   readonly recibos = signal<ReciboFacturacionElectronica[]>([]);
   readonly pagos = signal<PagoFacturacionElectronica[]>([]);
+  readonly resumenEnvio = signal<ResumenEnvioFacturacion | null>(null);
   readonly reciboSeleccionado = signal<ReciboFacturacionElectronica | null>(null);
 
   readonly cargando = signal(false);
@@ -104,6 +109,7 @@ export class FacturacionElectronicaComponent {
         // Si falla el catálogo, se muestra el documentoId.
       },
     });
+    this.cargarResumenEnvio();
   }
 
   elegirPersona(persona: PersonaBusqueda): void {
@@ -319,10 +325,51 @@ export class FacturacionElectronicaComponent {
     return formatearFecha(valor);
   }
 
+  estadoEnvioEtiqueta(estado: EstadoEnvioFacturacion | null | undefined): string {
+    switch (estado) {
+      case 'PENDIENTE':
+        return 'Pendiente';
+      case 'ENVIANDO':
+        return 'Enviando';
+      case 'ENVIADA':
+        return 'Enviada';
+      case 'ERROR_TRANSITORIO':
+        return 'Error transitorio';
+      case 'ERROR_DEFINITIVO':
+        return 'Error definitivo';
+      default:
+        return '—';
+    }
+  }
+
+  esErrorEnvio(estado: EstadoEnvioFacturacion | null | undefined): boolean {
+    return estado === 'ERROR_TRANSITORIO' || estado === 'ERROR_DEFINITIVO';
+  }
+
+  puedeEnviarSeleccionado(): boolean {
+    const recibo = this.reciboSeleccionado();
+    return !!recibo && recibo.estadoEnvio !== 'ENVIANDO' && !this.enviando();
+  }
+
+  textoEnviar(): string {
+    if (this.enviando()) {
+      return 'Enviando…';
+    }
+    const estado = this.reciboSeleccionado()?.estadoEnvio;
+    return estado === 'ENVIADA' || this.esErrorEnvio(estado) ? 'Reenviar' : 'Enviar';
+  }
+
+  cargarResumenEnvio(): void {
+    this.servicio.resumenEnvios().subscribe({
+      next: (resumen) => this.resumenEnvio.set(resumen),
+      error: () => this.resumenEnvio.set(null),
+    });
+  }
+
   enviarSeleccionado(): void {
     const recibo = this.reciboSeleccionado();
     const serie = this.seleccionada();
-    if (!recibo || !serie || this.enviando()) {
+    if (!recibo || !serie || this.enviando() || recibo.estadoEnvio === 'ENVIANDO') {
       return;
     }
     this.enviando.set(true);
@@ -333,6 +380,7 @@ export class FacturacionElectronicaComponent {
         this.aviso.set(respuesta.mensaje);
         this.enviando.set(false);
         this.recargarRecibosYPagos(serie);
+        this.cargarResumenEnvio();
       },
       error: (error) => {
         this.error.set(this.mensaje(error));
@@ -505,6 +553,7 @@ export class FacturacionElectronicaComponent {
                 (recibo) => recibo.facturacionElectronicaId === seleccionadoId,
               ) ?? null),
         );
+        this.cargarResumenEnvio();
       },
       error: (error) => {
         this.error.set(this.mensaje(error));
