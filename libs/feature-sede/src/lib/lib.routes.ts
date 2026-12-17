@@ -12,9 +12,7 @@ export const sedeRoutes: Route[] = [
   },
   {
     path: 'pendientes',
-    canActivate: [
-      permisoAlgunoGuard(['chequeras.pendientes.grado', 'chequeras.pendientes.preuniversitario']),
-    ],
+    canActivate: [permisoAlgunoGuard(['chequeras.pendientes.grado'])],
     loadChildren: () => import('@tesoreria/feature-chequeras').then((m) => m.pendientesRoutes),
   },
   {

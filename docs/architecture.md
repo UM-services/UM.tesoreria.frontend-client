@@ -30,7 +30,7 @@
             FeatureGuarani["@tesoreria/feature-guarani<br/>GUARANI_ROUTES<br/>Pendientes, Matriculados, Ubicaciones<br/>Beneficios, Datos Personales<br/>permisoGuard y SedePrincipalGuard"]
             FeatureExterno["@tesoreria/feature-externo-consulta<br/>ChequerasComponent<br/>ChequerasBusquedaStore<br/>ChequerasService"]
             FeatureContable["@tesoreria/feature-contable<br/>CUENTAS_BANCARIAS_ROUTES<br/>CuentasBancariasComponent<br/>BancariaService<br/>ASIENTO_INGRESO_ROUTES<br/>AsientoIngresoComponent<br/>AsientoIngresoService<br/>MAYOR_ROUTES<br/>MayorComponent, MayorService"]
-            FeatureChequeras["@tesoreria/feature-chequeras<br/>facturacionElectronicaRoutes, cobranzaRoutes,<br/>chequeraRoutes, chequeraAdminRoutes,<br/>pendientesRoutes, consultaRoutes, emisionRoutes<br/>FacturacionElectronicaHome, FacturacionElectronica,<br/>FacturacionElectronicaAutomatica, DetalleRecibosEmitidos,<br/>FacturacionElectronicaService<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, HabilitacionDeudor,<br/>EstadoSinPersona<br/>PendientesHome, PendientesGrado,<br/>PendientesPreuniversitario<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ConsolidadoEmision, ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
+            FeatureChequeras["@tesoreria/feature-chequeras<br/>facturacionElectronicaRoutes, cobranzaRoutes,<br/>chequeraRoutes, chequeraAdminRoutes,<br/>pendientesRoutes, consultaRoutes, emisionRoutes<br/>FacturacionElectronicaHome, FacturacionElectronica,<br/>FacturacionElectronicaAutomatica, DetalleRecibosEmitidos,<br/>FacturacionElectronicaService<br/>CobranzasHome, Importar, Importaciones<br/>Generar, PagoManual, BajaChequera<br/>ChequeraAdminHome, Eliminacion, Reemplazo<br/>ChequerasPorPersona, HabilitacionDeudor,<br/>EstadoSinPersona<br/>PendientesHome, PendientesGrado<br/>ConsultasHome, DetalleCuotas, RegistroPagos,<br/>Deudores, Morosidad, GradoCarrera,<br/>BajasCarrera, GradoCurso, DeudoresPeriodo,<br/>ConsolidadoEmision, ChequerasEmitidas<br/>EmisionHome, EmisionIndividual<br/>BorradoresPendientes, Generacion<br/>Incompletas, Envio, Bandeja, Procesos<br/>EmisionService, EntregaService,<br/>IncompletasService, EnvioService,<br/>ProcesosService, ConsultasService"]
             FeatureContratados["@tesoreria/feature-contratados<br/>CONTRATADOS_ROUTES<br/>Contratos, Ajustes, Planilla<br/>Facturación y Envíos Santander"]
             FeatureSede["@tesoreria/feature-sede<br/>sedeRoutes<br/>SedeHome, Pendientes y Consultas"]
             FeaturePagos["@tesoreria/feature-pagos<br/>PAGOS_ROUTES, FACTURAS_ROUTES,<br/>COSTOS_ROUTES, ORDENES_PAGO_ROUTES,<br/>ORDENES_PAGO_DIRECTAS_ROUTES,<br/>VALORES_ROUTES, TRAZA_CONTABLE_ROUTES<br/>y ANULACIONES_ROUTES<br/>Comprobantes, Facturas, Costos,<br/>Órdenes de pago y directas, Valores,<br/>Traza contable y Anulaciones"]
@@ -316,7 +316,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     AppRoutes --> FacturacionElectronica["facturacionElectronicaRoutes<br/>@tesoreria/feature-chequeras<br/>permisoAlgunoGuard"]
 
     FacturacionElectronica --> FacturacionHome["FacturacionElectronicaHome Component<br/>tarjetas por permiso<br/>chequeras.facturacionElectronica.consultar<br/>y chequeras.facturacionElectronica.recibosEmitidos"]
-    FacturacionElectronica --> GestionFE["FacturacionElectronica Component<br/>chequeras.facturacionElectronica.consultar"]
+    FacturacionElectronica --> GestionFE["FacturacionElectronica Component<br/>chequeras.facturacionElectronica.consultar<br/>estado y detalle de envío de recibo"]
     FacturacionElectronica --> AutomaticaFE["FacturacionElectronicaAutomatica Component<br/>chequeras.facturacionElectronica.consultar<br/>procesar, reintentar, reconciliar y backfill"]
     FacturacionElectronica --> DetalleFE["DetalleRecibosEmitidos Component<br/>chequeras.facturacionElectronica.recibosEmitidos"]
 
@@ -351,7 +351,6 @@ asignación efectiva se hace en la pantalla de Usuarios.
 
     Pendientes --> PendientesHome["PendientesHome Component"]
     Pendientes --> PendientesGrado["PendientesGrado Component<br/>chequeras.pendientes.grado"]
-    Pendientes --> PendientesPre["PendientesPreuniversitario Component<br/>chequeras.pendientes.preuniversitario"]
 
     Emision --> EmisionHome["EmisionHome Component<br/>tarjetas por permiso<br/>chequeras.emision.individual,<br/>generacion.borradores,<br/>incompletas.consultar, envio.consultar,<br/>auditoria.consultar y proceso.consultar"]
     Emision --> EmisionIndividual["EmisionIndividual Component<br/>wizard de 4 pasos<br/>chequeras.emision.individual"]
@@ -391,10 +390,9 @@ asignación efectiva se hace en la pantalla de Usuarios.
     DeudoresPeriodo --> ConsultasAPI
     ChequerasEmitidas --> EmitidasAPI["core: POST /sheet/generatedeuda"]
     PendientesGrado --> PendientesAPI["core: /persona/pendientes"]
-    PendientesPre --> PendientesAPI
     EmisionIndividual --> BuscadorPersona
     EmisionIndividual --> InputFecha["InputFecha Component<br/>@tesoreria/ui-layout"]
-    GestionFE --> FacturacionAPI["core: /chequera/facturacionElectronica<br/>detalle, delegación GET/PUT/DELETE,<br/>envío de recibo y recibos-emitidos;<br/>/chequeraSerie, /baja, /chequeraPago,<br/>/domicilio, /lectivo, /documento,<br/>/persona y /tool/mailvalidate"]
+    GestionFE --> FacturacionAPI["core: /chequera/facturacionElectronica<br/>detalle, delegación GET/PUT/DELETE,<br/>estado de envío GET /envio/resumen,<br/>reenvío POST /envio/{id}/reenviar<br/>y recibos-emitidos;<br/>/chequeraSerie, /baja, /chequeraPago,<br/>/domicilio, /lectivo, /documento,<br/>/persona y /tool/mailvalidate"]
     GestionFE --> FacturacionSender["tesoreria-sender:<br/>PDF del recibo<br/>/recibo/pdf/{facturacionElectronicaId}"]
     GestionFE --> BuscadorPersona
     GestionFE --> PersonaExacta["PersonaExacta Component<br/>@tesoreria/ui-layout"]
@@ -466,7 +464,6 @@ asignación efectiva se hace en la pantalla de Usuarios.
 
     Pendientes --> PendientesHome["PendientesHome Component"]
     Pendientes --> PendientesGrado["PendientesGrado Component<br/>chequeras.pendientes.grado"]
-    Pendientes --> PendientesPre["PendientesPreuniversitario Component<br/>chequeras.pendientes.preuniversitario"]
 
     Consultas --> ConsultasHome["ConsultasHome Component"]
     Consultas --> ChequerasEmitidas["ChequerasEmitidas Component<br/>chequeras.consultas.emitidas"]
@@ -477,8 +474,7 @@ asignación efectiva se hace en la pantalla de Usuarios.
     Consultas --> PorCurso["GradoCurso Component<br/>chequeras.consultas.porCurso"]
     Consultas --> DeudoresPeriodo["DeudoresPeriodo Component<br/>chequeras.consultas.deudoresPeriodo"]
 
-    PendientesGrado --> PendientesAPI["core: /persona/pendientes/grado y preuniversitario"]
-    PendientesPre --> PendientesAPI
+    PendientesGrado --> PendientesAPI["core: /persona/pendientes/grado"]
     ChequerasEmitidas --> EmitidasAPI["core: POST /sheet/generatedeuda"]
     RegistroPagos --> PagosReport["report: /chequeras/planilla/pagos"]
     Deudores --> DeudoresAPI["core: /persona/deudores/detalle"]

@@ -50,6 +50,59 @@ const delegacion: DelegacionFacturacionElectronica = {
   condicionIva: 'Exento',
 };
 
+const resumenEnvio = {
+  total: 3,
+  pendientes: 1,
+  enviando: 0,
+  enviadas: 1,
+  errorTransitorio: 0,
+  errorDefinitivo: 1,
+  prioritarios: 0,
+  pendienteMasAntiguo: {
+    facturacionElectronicaId: 12,
+    estado: 'PENDIENTE' as const,
+    intentos: 0,
+    proximoIntento: null,
+    leaseHasta: null,
+    prioridad: 0,
+    errorCodigo: null,
+    errorMensaje: null,
+    enviadoAt: null,
+    created: '2026-12-15T00:00:00Z',
+    updated: '2026-12-15T00:00:00Z',
+  },
+  proximoIntento: null,
+  ultimoEnviadoAt: '2026-12-15T12:00:00Z',
+  ultimoError: {
+    facturacionElectronicaId: 13,
+    estado: 'ERROR_DEFINITIVO' as const,
+    intentos: 1,
+    proximoIntento: null,
+    leaseHasta: null,
+    prioridad: 0,
+    errorCodigo: 'SIN_EMAIL',
+    errorMensaje: 'Sin e-mails para ENVIAR',
+    enviadoAt: null,
+    created: '2026-12-15T00:00:00Z',
+    updated: '2026-12-15T00:00:00Z',
+  },
+  ultimosErrores: [
+    {
+      facturacionElectronicaId: 13,
+      estado: 'ERROR_DEFINITIVO' as const,
+      intentos: 1,
+      proximoIntento: null,
+      leaseHasta: null,
+      prioridad: 0,
+      errorCodigo: 'SIN_EMAIL',
+      errorMensaje: 'Sin e-mails para ENVIAR',
+      enviadoAt: null,
+      created: '2026-12-15T00:00:00Z',
+      updated: '2026-12-15T00:00:00Z',
+    },
+  ],
+};
+
 const detalle = {
   delegacion,
   recibos: [
@@ -66,8 +119,13 @@ const detalle = {
       importe: 1500.5,
       cae: '123',
       fechaRecibo: '2026-12-15T00:00:00Z',
-      enviada: 1,
-      retries: 0,
+      estadoEnvio: 'ENVIADA' as const,
+      intentosEnvio: 1,
+      proximoIntentoEnvio: null,
+      enviadoAt: '2026-12-15T12:00:00Z',
+      errorEnvioCodigo: null,
+      errorEnvioMensaje: null,
+      actualizadoEnvio: '2026-12-15T12:00:00Z',
     },
   ],
   pagos: [
@@ -126,7 +184,8 @@ describe('FacturacionElectronicaComponent', () => {
       detalle: vi.fn().mockReturnValue(of(detalle)),
       guardarDelegacion: vi.fn().mockReturnValue(of(delegacion)),
       eliminarDelegacion: vi.fn().mockReturnValue(of(undefined)),
-      enviarRecibo: vi.fn().mockReturnValue(of({ mensaje: 'Proceso de envío iniciado' })),
+      enviarRecibo: vi.fn().mockReturnValue(of({ mensaje: 'Reenvío encolado' })),
+      resumenEnvios: vi.fn().mockReturnValue(of(resumenEnvio)),
       pdfRecibo: vi.fn(),
       personaPorDocumento: vi.fn().mockReturnValue(of(persona)),
       validarEmail: vi.fn().mockReturnValue(of(true)),
@@ -301,9 +360,46 @@ describe('FacturacionElectronicaComponent', () => {
     componente.enviarSeleccionado();
 
     expect(servicio['enviarRecibo']).toHaveBeenCalledWith(12);
-    expect(componente.aviso()).toBe('Proceso de envío iniciado');
+    expect(componente.aviso()).toBe('Reenvío encolado');
     expect(servicio['detalle']).toHaveBeenCalledWith(serie);
     expect(componente.enviando()).toBe(false);
+  });
+
+  it('carga el resumen de envíos y muestra el estado detallado del recibo', () => {
+    const fixture = crear(true);
+    fixture.detectChanges();
+    expect(servicio['resumenEnvios']).toHaveBeenCalled();
+    expect(componente.resumenEnvio()).toEqual(resumenEnvio);
+
+    componente.seleccionarChequera(serie);
+    componente.seleccionarRecibo(componente.recibos()[0]);
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Estado de envío de facturas');
+    expect(texto).toContain('Enviado el');
+    expect(texto).toContain('Detalle del recibo 1000');
+    expect(componente.estadoEnvioEtiqueta('ENVIADA')).toBe('Enviada');
+    expect(componente.estadoEnvioEtiqueta('ERROR_DEFINITIVO')).toBe('Error definitivo');
+    expect(componente.textoEnviar()).toBe('Reenviar');
+    expect(componente.puedeEnviarSeleccionado()).toBe(true);
+  });
+
+  it('no permite reenviar mientras el recibo está ENVIANDO', () => {
+    servicio['detalle'].mockReturnValue(
+      of({
+        ...detalle,
+        recibos: [{ ...detalle.recibos[0], estadoEnvio: 'ENVIANDO' }],
+      }),
+    );
+    crear();
+    componente.seleccionarChequera(serie);
+    componente.seleccionarRecibo(componente.recibos()[0]);
+
+    expect(componente.puedeEnviarSeleccionado()).toBe(false);
+    expect(componente.textoEnviar()).toBe('Enviar');
+    componente.enviarSeleccionado();
+    expect(servicio['enviarRecibo']).not.toHaveBeenCalled();
   });
 
   it('descarga el PDF del recibo seleccionado', () => {

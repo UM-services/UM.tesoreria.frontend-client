@@ -3,7 +3,7 @@
 Vistas del módulo **Chequeras**. Contiene **Cobranzas** (importación de rendiciones, historial
 de importados, generación de archivos, pago manual y baja de chequera), **Chequera**
 (eliminación, reemplazo, emitidas, estado, por persona y estado sin persona), **Pendientes**
-(alumnos de grado y preuniversitarios sin chequera), **Consultas** (planillas de cuotas,
+(alumnos de grado sin chequera), **Consultas** (planillas de cuotas,
 pagos, deudores, morosidad y chequeras por carrera/curso) y **Emisión** (emisión individual de
 chequeras con borradores pendientes, envío, control de envíos, auditoría de envíos y entrega
 posterior).
@@ -27,8 +27,7 @@ posterior).
   `GET /api/tesoreria/report/chequeras/planilla/pagos/facultad/{facultadId}/tipoChequera/{tipoChequeraId}/lectivo/{lectivoId}/geografica/{geograficaId}`
   y las planillas se descargan con `GET {url}/xlsx` (los deudores, además, se exportan a CSV en el
   cliente).
-- Backend Pendientes: `GET /persona/pendientes/grado/{facultadId}/{lectivoId}/{geograficaId}/{curso}`
-  y `GET /persona/pendientes/preuniversitario/{facultadId}/{lectivoId}/{geograficaId}`.
+- Backend Pendientes: `GET /persona/pendientes/grado/{facultadId}/{lectivoId}/{geograficaId}/{curso}`.
 - Backend Emisión: borradores, contexto, catálogos de diseño, cuotas, beca y emisión en
   `/api/tesoreria/core/emision/chequera/**`; el envío y el reenvío de correo se piden al core
   (`POST /api/tesoreria/core/envio/chequera/reenvio`, que reactiva la solicitud en el ledger) y
@@ -42,7 +41,7 @@ posterior).
   `chequeras.reemplazo.consultar|ejecutar|deshacer`, `chequeras.consultas.emitidas`,
   `chequeras.estado.consultar`, `chequeras.porPersona.consultar` y
   `chequeras.estadoSinPersona.consultar`; la raíz autoriza con `permisoAlgunoGuard`.
-- Permisos Pendientes: `chequeras.pendientes.grado` y `chequeras.pendientes.preuniversitario`.
+- Permisos Pendientes: `chequeras.pendientes.grado`.
 - Permisos Consultas: `chequeras.consultas.detalleCuotas` (chequeras emitidas) y
   `chequeras.consultas.detalleCuotasBorrador` (borradores abiertos); la ruta autoriza con
   `permisoAlgunoGuard` (al menos una clave). Las consultas nuevas usan
@@ -61,8 +60,7 @@ posterior).
   `/chequera/emitidas`, `/chequera/estado`, `/chequera/por-persona` y `/chequera/sin-persona`.
   `/chequera/estado` monta `ChequerasComponent` con `data.acciones` y habilita el panel de
   observaciones, recalcular pagado y suspender/reactivar para usuarios con `chequeras.modificar`.
-- Pantallas Pendientes: `/pendientes` (home), `/pendientes/grado` y
-  `/pendientes/preuniversitario`.
+- Pantallas Pendientes: `/pendientes` (home) y `/pendientes/grado`.
 - Pantallas Consultas: `/consultas` (home), `/consultas/detalle-cuotas`,
   `/consultas/registro-pagos`, `/consultas/deudores`, `/consultas/morosidad-mensual`,
   `/consultas/morosidad-global`, `/consultas/grado-carrera`, `/consultas/bajas-carrera`,

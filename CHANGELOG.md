@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.79.0] - 2026-12-17
+
+### Added
+
+- **feat(chequeras)**: Gestión Facturación Electrónica muestra el panel global **Estado de envío de facturas** (total, pendientes, enviando, enviadas, errores transitorios/definitivos, reenvíos prioritarios, próximo intento, pendiente más antiguo, último enviado y tabla de últimos errores con código/mensaje) desde `GET /chequera/facturacionElectronica/envio/resumen`.
+- **feat(chequeras)**: la tabla de recibos muestra estado de envío, intentos, próximo intento, fecha de envío y error; al seleccionar un recibo se muestra un detalle ampliado (estado, intentos, próximo intento, envío, actualización, CAE, CUIT, importe, fecha, código y mensaje de error).
+- **feat(chequeras)**: el botón de envío usa `POST /chequera/facturacionElectronica/envio/{id}/reenviar`, cambia su texto a **Reenviar** cuando corresponde y se deshabilita si el recibo está `ENVIANDO`.
+
+### Changed
+
+- **refactor(chequeras)**: los modelos de recibo reemplazan `enviada`/`retries` por los campos detallados del nuevo slice de envío; el servicio agrega `resumenEnvios()`.
+- **refactor(chequeras)**: se elimina la opción **Pendientes Preuniversitario** de las apps chequeras y sede (entrada de menú lateral en ambas apps, tarjeta en `PendientesHome`, tarjeta y permiso del dashboard de Sede, ruta `/pendientes/preuniversitario`, componente y método `PendientesService.preuniversitario`); `/pendientes` queda sólo con **Pendientes de Grado** y los enlaces viejos redirigen a `/pendientes`. Se retiraron también del core el endpoint `/persona/pendientes/preuniversitario`, su caso de uso y la clave `chequeras.pendientes.preuniversitario`.
+- docs: `README.md` y `docs/architecture.md` documentan el estado de envío de facturación electrónica y actualizan la versión a **0.79.0**; `README.md`, `docs/architecture.md` y los README de `feature-chequeras` y `feature-sede` reflejan el retiro de Pendientes Preuniversitario.
+
+### Tests
+
+- `facturacion-electronica.spec.ts` cubre el resumen, el detalle, el texto/estado del reenvío y el bloqueo de reenvío mientras está `ENVIANDO`; `facturacion-electronica.service.spec.ts` verifica las rutas nuevas de reenvío y resumen.
+
+### Requisitos
+
+- El core debe exponer `GET /chequera/facturacionElectronica/envio/resumen` y `POST /chequera/facturacionElectronica/envio/{facturacionElectronicaId}/reenviar`; el detalle de recibos debe devolver `estadoEnvio`, `intentosEnvio`, `proximoIntentoEnvio`, `enviadoAt`, `errorEnvioCodigo`, `errorEnvioMensaje` y `actualizadoEnvio`.
+
 ## [0.78.0] - 2026-12-16
 
 ### Added

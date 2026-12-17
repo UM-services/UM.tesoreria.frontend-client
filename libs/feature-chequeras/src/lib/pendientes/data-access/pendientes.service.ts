@@ -39,16 +39,6 @@ export class PendientesService {
     );
   }
 
-  preuniversitario(
-    facultadId: number,
-    lectivoId: number,
-    geograficaId: number,
-  ): Observable<PendienteChequera[]> {
-    return this.lista<PendienteChequera>(
-      `${this.coreBase}/persona/pendientes/preuniversitario/${facultadId}/${lectivoId}/${geograficaId}`,
-    );
-  }
-
   private lista<T>(url: string): Observable<T[]> {
     return this.http
       .get<T[] | { content?: T[] }>(url)
