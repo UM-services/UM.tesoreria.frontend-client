@@ -71,11 +71,6 @@ export class AppComponent {
           path: '/pendientes/grado',
           permiso: 'chequeras.pendientes.grado',
         },
-        {
-          label: 'Pendientes Preuniversitario',
-          path: '/pendientes/preuniversitario',
-          permiso: 'chequeras.pendientes.preuniversitario',
-        },
       ],
     },
     {

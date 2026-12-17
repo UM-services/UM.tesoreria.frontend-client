@@ -18,6 +18,7 @@ import {
   PaginaTrabajosFacturacion,
   PersonaBusqueda,
   ResultadoProcesamiento,
+  ResumenEnvioFacturacion,
   ResumenFacturacionAutomatica,
   TrabajoFacturacion,
   TrabajosAutomaticaRequest,
@@ -123,9 +124,13 @@ export class FacturacionElectronicaService {
 
   enviarRecibo(facturacionElectronicaId: number): Observable<EnvioReciboRespuesta> {
     return this.http.post<EnvioReciboRespuesta>(
-      `${this.base}/recibo/${facturacionElectronicaId}/enviar`,
+      `${this.base}/envio/${facturacionElectronicaId}/reenviar`,
       {},
     );
+  }
+
+  resumenEnvios(): Observable<ResumenEnvioFacturacion> {
+    return this.http.get<ResumenEnvioFacturacion>(`${this.base}/envio/resumen`);
   }
 
   pdfRecibo(facturacionElectronicaId: number): Observable<HttpResponse<Blob>> {
