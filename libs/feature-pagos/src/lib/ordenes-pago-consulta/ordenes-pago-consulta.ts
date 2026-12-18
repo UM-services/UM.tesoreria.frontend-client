@@ -15,7 +15,6 @@ import {
   BuscadorProveedorComponent,
   FechaPipe,
   InputFechaComponent,
-  PermisoDirective,
   ProveedorSearchResponse,
 } from '@tesoreria/ui-layout';
 import {
@@ -50,7 +49,6 @@ interface Edicion {
     FechaPipe,
     BuscadorProveedorComponent,
     InputFechaComponent,
-    PermisoDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ordenes-pago-consulta.html',
