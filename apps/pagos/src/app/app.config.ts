@@ -2,7 +2,12 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { appRoutes } from './app.routes';
-import { API_URL, authInterceptor, errorInterceptor, provideAppEnvInfo } from '@tesoreria/shared-api';
+import {
+  API_URL,
+  authInterceptor,
+  errorInterceptor,
+  provideAppEnvInfo,
+} from '@tesoreria/shared-api';
 import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
@@ -11,6 +16,6 @@ export const appConfig: ApplicationConfig = {
     provideRouter(appRoutes),
     provideHttpClient(withXhr(), withInterceptors([authInterceptor, errorInterceptor])),
     { provide: API_URL, useValue: environment.apiUrl },
-    provideAppEnvInfo({ name: environment.env, version: environment.version })
+    provideAppEnvInfo({ name: environment.env, version: environment.version }),
   ],
 };

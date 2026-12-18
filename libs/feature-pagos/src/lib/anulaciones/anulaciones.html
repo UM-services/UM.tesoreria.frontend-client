@@ -4,8 +4,8 @@
       <p class="um-eyebrow">Pagos</p>
       <h1 class="um-page-title">Anulaciones</h1>
       <p class="um-page-desc">
-        Anulá o eliminá comprobantes de proveedor y anulá órdenes de pago. Las dos operaciones
-        son destructivas: el core revalida las reglas de negocio y cada acción pide confirmación.
+        Anulá o eliminá comprobantes de proveedor y anulá órdenes de pago. Las dos operaciones son
+        destructivas: el core revalida las reglas de negocio y cada acción pide confirmación.
       </p>
     </div>
   </div>
@@ -133,7 +133,12 @@
         />
       </div>
       <div class="flex items-end gap-2">
-        <button type="button" class="um-btn-secondary" [disabled]="buscando()" (click)="buscarPorId()">
+        <button
+          type="button"
+          class="um-btn-secondary"
+          [disabled]="buscando()"
+          (click)="buscarPorId()"
+        >
           Por id
         </button>
         <button
@@ -148,12 +153,15 @@
     </div>
 
     @if (ordenResuelta(); as orden) {
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border border-um-border-strong p-4">
+      <div
+        class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border border-um-border-strong p-4"
+      >
         <div>
           <p class="text-base font-bold text-um-ink">{{ orden.nombreBeneficiario }}</p>
           <p class="text-sm text-um-muted">
             {{ orden.comprobante?.descripcion ?? 'Comprobante' }}
-            {{ orden.prefijo }}-{{ orden.numeroComprobante }} · {{ orden.fechaComprobante | umFecha }}
+            {{ orden.prefijo }}-{{ orden.numeroComprobante }} ·
+            {{ orden.fechaComprobante | umFecha }}
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -163,7 +171,9 @@
           <button
             type="button"
             class="um-btn-primary"
-            *uiPermiso="modo() === 'comprobante' ? 'pagos.comprobantes.anular' : 'pagos.orden_pago.anular'"
+            *uiPermiso="
+              modo() === 'comprobante' ? 'pagos.comprobantes.anular' : 'pagos.orden_pago.anular'
+            "
             [disabled]="orden.fechaAnulacion !== null"
             (click)="abrirConfirmacionOrden()"
           >
@@ -251,7 +261,10 @@
 
   @if (confirmacion(); as confirmacion) {
     <div class="um-card border-red-300 p-6">
-      <h2 class="um-section">Confirmar {{ confirmacion.modo === 'comprobante' ? 'anulación' : 'anulación de la orden de pago' }}</h2>
+      <h2 class="um-section">
+        Confirmar
+        {{ confirmacion.modo === 'comprobante' ? 'anulación' : 'anulación de la orden de pago' }}
+      </h2>
       <p class="mt-2 text-sm text-um-ink">
         {{ confirmacion.descripcion }} {{ confirmacion.comprobante }} — id
         {{ confirmacion.proveedorMovimientoId }}.
@@ -313,7 +326,9 @@
                 <td>{{ resultado.comprobante }}</td>
                 <td>
                   @if (resultado.ok) {
-                    <span class="um-badge bg-green-100 text-green-800">{{ resultado.mensaje }}</span>
+                    <span class="um-badge bg-green-100 text-green-800">{{
+                      resultado.mensaje
+                    }}</span>
                   } @else {
                     <span class="text-sm text-red-700">{{ resultado.mensaje }}</span>
                   }

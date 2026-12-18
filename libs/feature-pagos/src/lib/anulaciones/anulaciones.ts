@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
 import { mensajeDeError, PermisosService } from '@tesoreria/shared-api';
 import {
@@ -17,14 +18,8 @@ import {
   PermisoDirective,
   ProveedorSearchResponse,
 } from '@tesoreria/ui-layout';
-import {
-  AnulacionRechazada,
-  AnulacionesService,
-} from './anulaciones.service';
-import {
-  ProveedorMovimientoResumen,
-  textoMotivo,
-} from '../models/comprobantes.models';
+import { AnulacionRechazada, AnulacionesService } from './anulaciones.service';
+import { ProveedorMovimientoResumen, textoMotivo } from '../models/comprobantes.models';
 import { OrdenPagoReferencia } from '../traza-contable/traza-contable.service';
 
 /** Permiso adicional para anular comprobantes que son orden de pago. */
@@ -69,12 +64,7 @@ function haceUnAnio(): string {
 @Component({
   selector: 'app-anulaciones',
   standalone: true,
-  imports: [
-    BuscadorProveedorComponent,
-    InputFechaComponent,
-    FechaPipe,
-    PermisoDirective,
-  ],
+  imports: [BuscadorProveedorComponent, InputFechaComponent, FechaPipe, PermisoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './anulaciones.html',
 })
@@ -82,6 +72,7 @@ export class AnulacionesComponent {
   private readonly api = inject(AnulacionesService);
   private readonly permisos = inject(PermisosService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly modo = signal<Modo>('comprobante');
   readonly proveedor = signal<ProveedorSearchResponse | null>(null);
@@ -120,6 +111,16 @@ export class AnulacionesComponent {
       ? 'Elimina el comprobante, sus pagos, valores y asientos contables. No se puede deshacer.'
       : 'Marca la orden de pago como anulada y anula sus valores, sin borrar los registros.',
   );
+
+  constructor() {
+    // Desde la consulta de órdenes de pago se llega con `?id=<proveedorMovimientoId>`.
+    const id = Number(this.route?.snapshot.queryParamMap.get('id'));
+    if (Number.isInteger(id) && id > 0) {
+      this.modo.set('ordenPago');
+      this.movimientoId.set(id);
+      this.buscarPorId();
+    }
+  }
 
   setModo(modo: Modo): void {
     this.modo.set(modo);
@@ -228,9 +229,7 @@ export class AnulacionesComponent {
       if (!movimiento.anulable) {
         return false;
       }
-      return (
-        !movimiento.requierePrivilegioOp || this.permisos.hasPermiso(PERMISO_ANULAR_OP)
-      );
+      return !movimiento.requierePrivilegioOp || this.permisos.hasPermiso(PERMISO_ANULAR_OP);
     }
     return true;
   }

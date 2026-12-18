@@ -46,6 +46,17 @@ export class AppComponent {
         },
       ],
     },
+    {
+      label: 'Consultas',
+      path: '/consultas/ordenes-pago',
+      children: [
+        {
+          label: 'Órdenes de pago',
+          path: '/consultas/ordenes-pago',
+          permiso: 'pagos.orden_pago.consultar',
+        },
+      ],
+    },
     { label: 'Anulación de OP', path: '/anulaciones', permiso: 'pagos.orden_pago.anular' },
     { label: 'Traza Contable', path: '/traza-contable', permiso: 'pagos.traza.consultar' },
     { label: 'Facturas Pendientes', path: '/pendientes' },
