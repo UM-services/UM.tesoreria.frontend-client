@@ -96,3 +96,14 @@ export const ASIENTO_CIERRE_ROUTES: Route[] = [
     pathMatch: 'full',
   },
 ];
+
+/** Coeficiente de inflación: ficha por mes y año. */
+export const COEFICIENTE_INFLACION_ROUTES: Route[] = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./coeficiente-inflacion/coeficiente-inflacion').then(
+        (m) => m.CoeficienteInflacionComponent,
+      ),
+  },
+];
