@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.79.1] - 2026-12-17
+
+### Added
+
+- feat(contable): pantalla **Coeficiente inflación** en la app contable (`/asientos/inflacion/coeficientes`, menú Asientos), equivalente a `frmCoefInflacion` del VB6: ficha por mes y año, botones `<` y `>` que cruzan el año, coeficiente con cuatro decimales (acepta coma o punto) y Guardar. Un mes sin registro muestra `0,0000`. No guarda con mes o año fuera de rango ni con coeficiente que no sea mayor a 0 ([coeficiente-inflacion.ts], [coeficiente-inflacion.html], [coeficiente-inflacion.service.ts], [lib.routes.ts], [app.routes.ts], [app.ts]).
+
+### Tests
+
+- test(contable): `coeficiente-inflacion.spec.ts` cubre la navegación de meses, el parseo del coeficiente, la consulta inicial y sin registro, el guardado, las validaciones, el descarte de respuestas viejas y los errores de consulta y guardado.
 ## [0.79.0] - 2026-12-17
 
 ### Added
