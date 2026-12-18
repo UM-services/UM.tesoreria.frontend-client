@@ -182,17 +182,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: 'Pendientes',
     path: '/pendientes',
-    descripcion: 'Alumnos de grado y preuniversitarios que todavía no tienen chequera.',
+    descripcion: 'Alumnos de grado que todavía no tienen chequera.',
     children: [
       {
         label: 'Pendientes de Grado',
         path: '/pendientes/grado',
         permiso: 'chequeras.pendientes.grado',
-      },
-      {
-        label: 'Pendientes Preuniversitario',
-        path: '/pendientes/preuniversitario',
-        permiso: 'chequeras.pendientes.preuniversitario',
       },
     ],
   },

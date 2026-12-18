@@ -61,6 +61,13 @@ export interface DelegacionRequest {
   condicionIva: string;
 }
 
+export type EstadoEnvioFacturacion =
+  | 'PENDIENTE'
+  | 'ENVIANDO'
+  | 'ENVIADA'
+  | 'ERROR_TRANSITORIO'
+  | 'ERROR_DEFINITIVO';
+
 export interface ReciboFacturacionElectronica {
   facturacionElectronicaId: number;
   chequeraPagoId: number;
@@ -75,8 +82,13 @@ export interface ReciboFacturacionElectronica {
   cae: string;
   fechaRecibo: string | null;
   fechaVencimientoCae?: string | null;
-  enviada: number;
-  retries: number;
+  estadoEnvio: EstadoEnvioFacturacion;
+  intentosEnvio: number;
+  proximoIntentoEnvio: string | null;
+  enviadoAt: string | null;
+  errorEnvioCodigo: string | null;
+  errorEnvioMensaje: string | null;
+  actualizadoEnvio: string | null;
 }
 
 export interface PagoFacturacionElectronica {
@@ -108,8 +120,38 @@ export interface ChequeraPagoMercadoPago {
   chequeraSerieId: number;
 }
 
+export interface EnvioFacturacion {
+  facturacionElectronicaId: number;
+  estado: EstadoEnvioFacturacion;
+  intentos: number;
+  proximoIntento: string | null;
+  leaseHasta: string | null;
+  prioridad: number;
+  errorCodigo: string | null;
+  errorMensaje: string | null;
+  enviadoAt: string | null;
+  created: string | null;
+  updated: string | null;
+}
+
+export interface ResumenEnvioFacturacion {
+  total: number;
+  pendientes: number;
+  enviando: number;
+  enviadas: number;
+  errorTransitorio: number;
+  errorDefinitivo: number;
+  prioritarios: number;
+  pendienteMasAntiguo: EnvioFacturacion | null;
+  proximoIntento: string | null;
+  ultimoEnviadoAt: string | null;
+  ultimoError: EnvioFacturacion | null;
+  ultimosErrores: EnvioFacturacion[];
+}
+
 export interface EnvioReciboRespuesta {
   mensaje: string;
+  envio?: EnvioFacturacion | null;
 }
 
 export const CONDICIONES_IVA = [

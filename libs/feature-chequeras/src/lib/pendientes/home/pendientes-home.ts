@@ -29,18 +29,6 @@ import { PermisoDirective } from '@tesoreria/ui-layout';
           </p>
           <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
         </a>
-
-        <a
-          *uiPermiso="'chequeras.pendientes.preuniversitario'"
-          routerLink="/pendientes/preuniversitario"
-          class="um-card block transition hover:bg-um-surface"
-        >
-          <h2 class="text-lg font-semibold text-um-ink">Pendientes Preuniversitario</h2>
-          <p class="mt-1 text-sm text-um-muted">
-            Alumnos preuniversitarios sin chequera por facultad, lectivo y sede.
-          </p>
-          <span class="mt-4 inline-block text-sm font-semibold text-um-primary">Ingresar →</span>
-        </a>
       </div>
     </section>
   `,
