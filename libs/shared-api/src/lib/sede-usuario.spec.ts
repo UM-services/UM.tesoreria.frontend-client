@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { LoginResponse } from './auth.models';
-import { esSedeBloqueada, resolverSedeSeleccionada } from './sede-usuario';
+import {
+  alcanceGeografico,
+  esSedeBloqueada,
+  esUsuarioCentral,
+  resolverSedeSeleccionada,
+} from './sede-usuario';
 
 const sedes = [
   { geograficaId: 1, nombre: 'Mendoza' },
@@ -56,5 +61,30 @@ describe('resolverSedeSeleccionada', () => {
 
   it('con forzarSedeAsignada=false permite la selección manual aunque el usuario esté bloqueado', () => {
     expect(resolverSedeSeleccionada(usuario(), sedes, 1, false)).toBe(1);
+  });
+});
+
+describe('alcanceGeografico', () => {
+  // protects=la regla de Gestión: nula, 0 o 1 es Central; mayor a 1 es sede aunque sea administrador; fails_when=un administrador de sede cuenta como central; no_claim=no prueba la guard
+  it('clasifica Central y sede como Gestión de escritorio', () => {
+    expect(alcanceGeografico({ geograficaId: null as unknown as number })).toBe('central');
+    expect(alcanceGeografico(usuario({ geograficaId: 0 }))).toBe('central');
+    expect(alcanceGeografico(usuario({ geograficaId: 1 }))).toBe('central');
+    expect(alcanceGeografico(usuario({ geograficaId: 5 }))).toBe('sede');
+    expect(alcanceGeografico(usuario({ geograficaId: 5, administrador: 1 }))).toBe('sede');
+    expect(esUsuarioCentral(usuario({ geograficaId: 1 }))).toBe(true);
+    expect(esUsuarioCentral(usuario({ geograficaId: 5, administrador: 1 }))).toBe(false);
+  });
+
+  // protects=perfil no cargado (campo ausente) no equivale a geográfica nula; fails_when=una sesión sin el campo autoriza; no_claim=no prueba /me
+  it('distingue campo ausente de geográfica nula', () => {
+    const sinCampo: Partial<LoginResponse> = usuario();
+    delete sinCampo.geograficaId;
+    expect(alcanceGeografico(sinCampo)).toBe('desconocido');
+    expect(alcanceGeografico(null)).toBe('desconocido');
+    expect(alcanceGeografico({ geograficaId: '1' as unknown as number })).toBe('desconocido');
+    expect(alcanceGeografico({ geograficaId: -1 })).toBe('desconocido');
+    expect(alcanceGeografico({ geograficaId: 0.5 })).toBe('desconocido');
+    expect(esUsuarioCentral(sinCampo)).toBe(false);
   });
 });

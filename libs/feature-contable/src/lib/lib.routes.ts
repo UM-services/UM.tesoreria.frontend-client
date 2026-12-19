@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { confirmarSalida } from '@tesoreria/shared-api';
 
 /** Cuentas bancarias (`bancaria` del core): lista, alta, edición y baja. */
 export const CUENTAS_BANCARIAS_ROUTES: Route[] = [
@@ -105,5 +106,17 @@ export const COEFICIENTE_INFLACION_ROUTES: Route[] = [
       import('./coeficiente-inflacion/coeficiente-inflacion').then(
         (m) => m.CoeficienteInflacionComponent,
       ),
+  },
+];
+
+/** Asignación de cuentas contables a los productos de cada tipo de chequera (sólo Central). */
+export const ASIGNACION_CUENTAS_ROUTES: Route[] = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./ingresos/asignacion-cuentas/asignacion-cuentas').then(
+        (m) => m.AsignacionCuentasComponent,
+      ),
+    canDeactivate: [confirmarSalida('Hay una cuenta elegida sin guardar. ¿Salir igual?')],
   },
 ];

@@ -3,6 +3,7 @@ import {
   authGuard,
   permisoGuard,
   SIN_ACCESO_RUTA,
+  usuarioCentralGuard,
   usuarioInternoGuard,
 } from '@tesoreria/shared-api';
 import { NoAccesoComponent } from '@tesoreria/ui-layout';
@@ -125,6 +126,13 @@ export const appRoutes: Route[] = [
     loadChildren: () =>
       import('@tesoreria/feature-contable').then(m => m.COEFICIENTE_INFLACION_ROUTES),
     canActivate: [authGuard, usuarioInternoGuard],
+  },
+  {
+    // Asignación de cuentas contables por producto; como en Gestión, sólo usuarios de Central.
+    path: 'ingresos/asignacion-cuentas',
+    loadChildren: () =>
+      import('@tesoreria/feature-contable').then(m => m.ASIGNACION_CUENTAS_ROUTES),
+    canActivate: [authGuard, usuarioInternoGuard, usuarioCentralGuard],
   },
   {
     path: '',

@@ -1,17 +1,28 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject } from '@angular/core';
+import { AuthService, esUsuarioCentral } from '@tesoreria/shared-api';
 import { ShellMenuItem, UiShellComponent } from '@tesoreria/ui-layout';
+
+/** Menú de Ingresos: sólo para usuarios de Central, como Gestión de escritorio. */
+const INGRESOS: ShellMenuItem = {
+  label: 'Ingresos',
+  path: '/ingresos',
+  soloGrupo: true,
+  children: [{ label: 'Asignación de cuentas', path: '/ingresos/asignacion-cuentas' }],
+};
 
 @Component({
   standalone: true,
   imports: [UiShellComponent],
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `<ui-shell moduleName="Contable" [menuItems]="menuItems" />`,
+  template: `<ui-shell moduleName="Contable" [menuItems]="menuItems()" />`,
 })
 export class AppComponent {
+  private readonly auth = inject(AuthService);
+
   title = 'contable';
 
-  readonly menuItems: ShellMenuItem[] = [
+  private readonly menuBase: ShellMenuItem[] = [
     { label: 'Inicio', path: '/' },
     { label: 'Plan de cuentas', path: '/plan-cuentas' },
     { label: 'Ejercicios', path: '/ejercicios' },
@@ -62,6 +73,11 @@ export class AppComponent {
         { label: 'Asiento', path: '/consultas/asiento' },
       ],
     },
-    
   ];
+
+  readonly menuItems = computed<ShellMenuItem[]>(() => {
+    if (!esUsuarioCentral(this.auth.currentUserSignal())) return this.menuBase;
+    const consultas = this.menuBase.findIndex((item) => item.path === '/consultas');
+    return [...this.menuBase.slice(0, consultas), INGRESOS, ...this.menuBase.slice(consultas)];
+  });
 }
