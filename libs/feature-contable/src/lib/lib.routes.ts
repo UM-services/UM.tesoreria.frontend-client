@@ -107,3 +107,12 @@ export const COEFICIENTE_INFLACION_ROUTES: Route[] = [
       ),
   },
 ];
+
+/** Asiento de ajuste por inflación: resultado y bienes de uso. */
+export const ASIENTO_INFLACION_ROUTES: Route[] = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./asiento-inflacion/asiento-inflacion').then((m) => m.AsientoInflacionComponent),
+  },
+];
