@@ -235,6 +235,13 @@ describe('usuarioCentralGuard', () => {
   });
 
   const motivo = () => TestBed.inject(AccesoDenegadoService).detalle();
+  /** Perfil sin verificar: `sin-acceso` con el motivo y la ruta en la URL (sobrevive a F5). */
+  const sinVerificar = (decision: unknown) => {
+    expect(decision).toBeInstanceOf(UrlTree);
+    expect((decision as UrlTree).toString()).toBe(
+      '/sin-acceso?motivo=perfil&volver=%2Fingresos%2Fasignacion-cuentas',
+    );
+  };
 
   // protects=un operador de sede no entra aunque sea administrador, como Gestión; fails_when=un administrador de sede accede por URL directa; no_claim=no prueba el menú
   it('bloquea geográfica mayor a 1 aunque sea administrador', () => {
@@ -257,7 +264,7 @@ describe('usuarioCentralGuard', () => {
     httpTesting
       .expectOne('/me/2')
       .error(new ProgressEvent('error'), { status: 503, statusText: 'Unavailable' });
-    sinAcceso(caido.value);
+    sinVerificar(caido.value);
     expect(motivo()).toMatchObject({
       tipo: 'perfil',
       reintentarUrl: '/ingresos/asignacion-cuentas',
@@ -266,7 +273,7 @@ describe('usuarioCentralGuard', () => {
     TestBed.inject(AccesoDenegadoService).limpiar();
     const incompleto = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
     httpTesting.expectOne('/me/2').flush(user({}));
-    sinAcceso(incompleto.value);
+    sinVerificar(incompleto.value);
     expect(motivo()?.tipo).toBe('perfil');
 
     TestBed.inject(AccesoDenegadoService).limpiar();
@@ -300,12 +307,12 @@ describe('usuarioCentralGuard', () => {
     httpTesting
       .expectOne('/me/2')
       .error(new ProgressEvent('error'), { status: 500, statusText: 'Server Error' });
-    sinAcceso(fallo.value);
+    sinVerificar(fallo.value);
 
     auth.currentUserSignal.set(user({}));
     const sinDato = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
     httpTesting.expectOne('/me/2').flush(user({}));
-    sinAcceso(sinDato.value);
+    sinVerificar(sinDato.value);
   });
 
   // protects=con una revalidación de /me en curso decide con el perfil nuevo, no con el guardado; fails_when=una sesión guardada como Central entra aunque el perfil actual sea de sede; no_claim=no prueba el interceptor
@@ -326,7 +333,7 @@ describe('usuarioCentralGuard', () => {
     httpTesting
       .expectOne('/me/2')
       .error(new ProgressEvent('error'), { status: 503, statusText: 'Unavailable' });
-    sinAcceso(pending.value);
+    sinVerificar(pending.value);
   });
 
   // protects=después de una revalidación fallida la geográfica guardada no vuelve a autorizar: la segunda navegación pide /me otra vez y sólo entra si lo confirma; fails_when=el segundo intento entra con la sesión guardada sin consultar; no_claim=no prueba el menú
@@ -337,7 +344,7 @@ describe('usuarioCentralGuard', () => {
     httpTesting
       .expectOne('/me/2')
       .error(new ProgressEvent('error'), { status: 503, statusText: 'Unavailable' });
-    sinAcceso(primera.value);
+    sinVerificar(primera.value);
     expect(auth.perfilSinVerificar()).toBe(2);
 
     const segunda = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
@@ -345,7 +352,7 @@ describe('usuarioCentralGuard', () => {
     httpTesting
       .expectOne('/me/2')
       .error(new ProgressEvent('error'), { status: 503, statusText: 'Unavailable' });
-    sinAcceso(segunda.value);
+    sinVerificar(segunda.value);
 
     const tercera = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
     httpTesting.expectOne('/me/2').flush(user({ geograficaId: 1 }));
@@ -360,7 +367,7 @@ describe('usuarioCentralGuard', () => {
     const auth = TestBed.inject(AuthService);
     const primera = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
     httpTesting.expectOne('/me/2').flush(user({}));
-    sinAcceso(primera.value);
+    sinVerificar(primera.value);
     expect(auth.currentUserSignal()?.geograficaId).toBe(1);
     const segunda = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
     httpTesting.expectOne('/me/2').flush(user({ geograficaId: 5 }));

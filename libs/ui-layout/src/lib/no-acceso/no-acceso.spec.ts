@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { describe, expect, it } from 'vitest';
 import { API_URL, AccesoDenegadoService } from '@tesoreria/shared-api';
 import { NoAccesoComponent } from './no-acceso';
@@ -115,6 +116,65 @@ describe('NoAccesoComponent', () => {
     expect(TestBed.inject(Router).url).toBe('/sin-acceso');
     expect(boton().textContent).toContain('Reintentar');
     expect(boton().disabled).toBe(false);
+  });
+
+  // protects=al recargar /sin-acceso (aviso en memoria perdido) el motivo «perfil» se lee de la URL y se sigue ofreciendo Reintentar hacia la ruta pedida, sin Solicitar acceso; fails_when=tras F5 un Central ve «módulo no habilitado» y «Solicitar acceso»; no_claim=no recarga un navegador real
+  it('perfil sin verificar sobrevive a la recarga por la URL', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'sin-acceso', component: NoAccesoComponent },
+          { path: 'ingresos/asignacion-cuentas', component: LoginStubComponent },
+        ]),
+        provideHttpClient(),
+        { provide: API_URL, useValue: '' },
+      ],
+    }).compileComponents();
+    localStorage.setItem(
+      'currentUser',
+      JSON.stringify({ token: 'jwt', userId: 9, nombre: 'Central', sede: 'Mendoza' }),
+    );
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(
+      '/sin-acceso?motivo=perfil&volver=%2Fingresos%2Fasignacion-cuentas',
+    );
+    const texto = harness.routeNativeElement?.textContent ?? '';
+    expect(texto).toContain('No pudimos verificar tu perfil');
+    expect(texto).not.toContain('Solicitar acceso');
+    const reintentar = [...(harness.routeNativeElement?.querySelectorAll('button') ?? [])].find(
+      (b) => b.textContent?.includes('Reintentar'),
+    ) as HTMLButtonElement;
+    reintentar.click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/ingresos/asignacion-cuentas');
+  });
+
+  // protects=sin motivo en la URL (rechazo de sede) la recarga muestra el módulo no habilitado, y un «volver» externo no se usa; fails_when=un sede ve Reintentar o se navega a una URL de otro origen; no_claim=no prueba la guard
+  it('sin motivo en la URL sigue siendo módulo no habilitado y no acepta rutas externas', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'sin-acceso', component: NoAccesoComponent }]),
+        provideHttpClient(),
+        { provide: API_URL, useValue: '' },
+      ],
+    }).compileComponents();
+    const harness = await RouterTestingHarness.create();
+    const sede = await harness.navigateByUrl('/sin-acceso', NoAccesoComponent);
+    expect(sede.esPerfil).toBe(false);
+    expect(harness.routeNativeElement?.textContent).toContain(
+      'Este módulo no está habilitado para su usuario',
+    );
+    expect(harness.routeNativeElement?.textContent).not.toContain('Reintentar');
+
+    TestBed.inject(AccesoDenegadoService).limpiar();
+    await harness.navigateByUrl('/');
+    const externo = await harness.navigateByUrl(
+      '/sin-acceso?motivo=perfil&volver=%2F%2Fotro.example',
+      NoAccesoComponent,
+    );
+    expect(externo.detalle?.reintentarUrl).toBe('/');
   });
 
   // protects=el usuario de sede conserva el mensaje y Solicitar acceso, sin Reintentar; fails_when=el cambio del perfil sin verificar altera la pantalla de módulo; no_claim=no prueba el modal

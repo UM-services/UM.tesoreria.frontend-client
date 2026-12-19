@@ -15,6 +15,14 @@ import { alcanceGeografico } from './sede-usuario';
  */
 export const SIN_ACCESO_RUTA = 'sin-acceso';
 
+/**
+ * Motivo de `sin-acceso` cuando no se pudo verificar el perfil. Viaja también en la URL
+ * (`?motivo=perfil&volver=<ruta>`) para que un recargue de la página no lo convierta en
+ * «módulo no habilitado».
+ */
+export const MENSAJE_PERFIL_SIN_VERIFICAR =
+  'No pudimos confirmar tu perfil con el servidor. Reintentá en unos segundos.';
+
 function denegar(
   router: Router,
   accesoDenegado: AccesoDenegadoService,
@@ -106,10 +114,12 @@ export const usuarioCentralGuard: CanActivateFn = (_route, state) => {
   const sinVerificar = (): UrlTree => {
     accesoDenegado.reportar({
       tipo: 'perfil',
-      mensaje: 'No pudimos confirmar con el servidor que tu usuario sea de Central.',
+      mensaje: MENSAJE_PERFIL_SIN_VERIFICAR,
       reintentarUrl: state.url,
     });
-    return router.parseUrl(`/${SIN_ACCESO_RUTA}`);
+    return router.createUrlTree([`/${SIN_ACCESO_RUTA}`], {
+      queryParams: { motivo: 'perfil', volver: state.url },
+    });
   };
   const decidir = (perfil: Parameters<typeof alcanceGeografico>[0]): boolean | UrlTree => {
     if (!mismaSesion()) return denegar(router, accesoDenegado, mensaje);
