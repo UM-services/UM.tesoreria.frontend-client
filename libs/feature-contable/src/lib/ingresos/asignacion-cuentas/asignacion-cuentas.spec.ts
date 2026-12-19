@@ -592,6 +592,19 @@ describe('AsignacionCuentasComponent', () => {
     expect(c.errorEdicion()).toContain('Sólo los usuarios de Central');
   });
 
+  // protects=un descarte pendiente hacia otra fila no abre su editor si el perfil dejó de estar verificado mientras tanto; fails_when=se abre el editor de otra fila para un perfil sin verificar; no_claim=la escritura la bloquean los controles previos
+  it('confirmar el descarte no abre otra fila si el perfil dejó de estar verificado', () => {
+    iniciar();
+    hastaGrilla();
+    boton(/^\s*Asignar\s*$/).click();
+    c.elegirCuenta({ numeroCuenta: 40103, nombre: 'Cuotas', cuentaContableId: 3 });
+    c.editar(c.filas()[0]);
+    expect(c.pidiendoDescarte()).toBe(true);
+    auth.perfilSinVerificar.set(8);
+    c.confirmarDescarte();
+    expect(c.seleccionada()?.productoId).toBe(2);
+  });
+
   // protects=con la sesión cerrada (401) la guard de salida no retiene la navegación al login; fails_when=aparece el confirm al vencer la sesión; no_claim=no prueba el interceptor
   it('sin sesión no retiene la salida', () => {
     iniciar();

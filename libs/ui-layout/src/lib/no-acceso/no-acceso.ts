@@ -2,12 +2,13 @@ import { Location } from '@angular/common';
 import {
   Component,
   OnDestroy,
-  OnInit,
   ChangeDetectionStrategy,
+  computed,
   inject,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import {
   AccesoDenegadoDetalle,
   AccesoDenegadoService,
@@ -15,6 +16,21 @@ import {
   MENSAJE_PERFIL_SIN_VERIFICAR,
 } from '@tesoreria/shared-api';
 import { SolicitarAccesoModalComponent } from '../solicitar-acceso/solicitar-acceso';
+
+/**
+ * Tras recargar la página el aviso en memoria se pierde: el motivo «perfil» y la ruta a reintentar
+ * vienen en la URL. Sólo se aceptan rutas internas de la app.
+ */
+function detalleDesdeUrl(params: ParamMap): AccesoDenegadoDetalle | null {
+  if (params.get('motivo') !== 'perfil') return null;
+  const volver = params.get('volver');
+  return {
+    tipo: 'perfil',
+    mensaje: MENSAJE_PERFIL_SIN_VERIFICAR,
+    reintentarUrl: volver && /^\/(?![/\\])/.test(volver) ? volver : '/',
+    timestamp: 0,
+  };
+}
 
 /**
  * Pantalla pública mostrada por las guards de acceso (`administradorGuard`,
@@ -83,15 +99,28 @@ import { SolicitarAccesoModalComponent } from '../solicitar-acceso/solicitar-acc
     />
   `,
 })
-export class NoAccesoComponent implements OnInit, OnDestroy {
+export class NoAccesoComponent implements OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly accesoDenegado = inject(AccesoDenegadoService);
   private readonly route = inject(ActivatedRoute);
 
-  detalle: AccesoDenegadoDetalle | null = null;
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  /**
+   * Motivo vigente: el que informó la última guard o, tras recargar la página, el de la URL. Es
+   * reactivo porque el Router reutiliza esta pantalla si otra guard vuelve a `sin-acceso`.
+   */
+  private readonly detalleActual = computed(
+    () => this.accesoDenegado.detalle() ?? detalleDesdeUrl(this.queryParams()),
+  );
   solicitudAbierta = false;
+
+  get detalle(): AccesoDenegadoDetalle | null {
+    return this.detalleActual();
+  }
   readonly reintentando = signal(false);
 
   /** El perfil no se pudo verificar: no es una falta de permiso, así que no se pide acceso. */
@@ -117,26 +146,6 @@ export class NoAccesoComponent implements OnInit, OnDestroy {
     return this.detalle?.modulo ?? 'Acceso a módulo';
   }
 
-  ngOnInit(): void {
-    this.detalle = this.accesoDenegado.detalle() ?? this.detalleDesdeUrl();
-  }
-
-  /**
-   * Tras recargar la página el aviso en memoria se pierde: el motivo «perfil» y la ruta a
-   * reintentar vienen en la URL. Sólo se aceptan rutas internas de la app.
-   */
-  private detalleDesdeUrl(): AccesoDenegadoDetalle | null {
-    const params = this.route.snapshot.queryParamMap;
-    if (params.get('motivo') !== 'perfil') return null;
-    const volver = params.get('volver');
-    return {
-      tipo: 'perfil',
-      mensaje: MENSAJE_PERFIL_SIN_VERIFICAR,
-      reintentarUrl: volver && /^\/(?![/\\])/.test(volver) ? volver : '/',
-      timestamp: Date.now(),
-    };
-  }
-
   ngOnDestroy(): void {
     // El aviso ya se mostró en esta pantalla: se limpia para que no reaparezca
     // al volver a otra ruta.
@@ -152,10 +161,7 @@ export class NoAccesoComponent implements OnInit, OnDestroy {
     if (this.reintentando()) return;
     this.reintentando.set(true);
     const destino = this.detalle?.reintentarUrl ?? '/';
-    void this.router.navigateByUrl(destino).finally(() => {
-      this.reintentando.set(false);
-      this.detalle = this.accesoDenegado.detalle() ?? this.detalle;
-    });
+    void this.router.navigateByUrl(destino).finally(() => this.reintentando.set(false));
   }
 
   abrirSolicitud(): void {

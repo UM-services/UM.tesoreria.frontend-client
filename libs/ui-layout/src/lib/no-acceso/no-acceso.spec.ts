@@ -177,6 +177,33 @@ describe('NoAccesoComponent', () => {
     expect(externo.detalle?.reintentarUrl).toBe('/');
   });
 
+  // protects=si otra guard vuelve a sin-acceso con otro motivo, el Router reutiliza la pantalla y el mensaje se actualiza; fails_when=queda «No pudimos verificar tu perfil» con Reintentar para un rechazo de módulo; no_claim=no prueba la guard real
+  it('reutilizada por el Router muestra el motivo nuevo', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'sin-acceso', component: NoAccesoComponent }]),
+        provideHttpClient(),
+        { provide: API_URL, useValue: '' },
+      ],
+    }).compileComponents();
+    const harness = await RouterTestingHarness.create();
+    const primera = await harness.navigateByUrl(
+      '/sin-acceso?motivo=perfil&volver=%2Fingresos%2Fasignacion-cuentas',
+      NoAccesoComponent,
+    );
+    expect(primera.esPerfil).toBe(true);
+    TestBed.inject(AccesoDenegadoService).reportar({
+      tipo: 'modulo',
+      mensaje: 'Esta pantalla es sólo para usuarios de Central.',
+    });
+    const segunda = await harness.navigateByUrl('/sin-acceso', NoAccesoComponent);
+    expect(segunda).toBe(primera);
+    const texto = harness.routeNativeElement?.textContent ?? '';
+    expect(texto).toContain('Este módulo no está habilitado para su usuario');
+    expect(texto).not.toContain('Reintentar');
+  });
+
   // protects=el usuario de sede conserva el mensaje y Solicitar acceso, sin Reintentar; fails_when=el cambio del perfil sin verificar altera la pantalla de módulo; no_claim=no prueba el modal
   it('módulo no habilitado: sin reintentar y con solicitar acceso', () => {
     TestBed.inject(AccesoDenegadoService).reportar({

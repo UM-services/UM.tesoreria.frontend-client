@@ -474,6 +474,7 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
   }
 
   private abrirEditor(fila: FilaProducto): void {
+    if (!this.esCentral()) return;
     this.seleccionada.set(fila);
     this.cuentaNueva.set(null);
     this.confirmando.set(false);
