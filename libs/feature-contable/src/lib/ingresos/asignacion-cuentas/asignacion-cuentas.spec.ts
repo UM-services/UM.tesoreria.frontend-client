@@ -394,6 +394,7 @@ describe('AsignacionCuentasComponent', () => {
     expect(c.lectivoId()).toBe(25);
     expect(c.cuentaNueva()).toBeNull();
     expect(c.seleccionada()).toBeNull();
+    expect(document.activeElement).toBe(select('asig-lectivo'));
     expect(el().textContent).not.toContain('¿Descartarla?');
   });
 

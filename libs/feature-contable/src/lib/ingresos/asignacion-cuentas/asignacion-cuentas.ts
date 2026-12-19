@@ -199,6 +199,7 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
   /** Hay un cambio de contexto o de producto esperando que se confirme el descarte. */
   readonly pidiendoDescarte = signal(false);
   private descartePendiente: (() => void) | null = null;
+  private origenDescarte: HTMLElement | null = null;
 
   /** Central con la geográfica confirmada: una revalidación de `/me` fallida o incompleta no alcanza. */
   readonly esCentral = computed(() => {
@@ -287,7 +288,6 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
       });
   }
 
-  /** Cambio de combo: con una cuenta elegida sin guardar pide confirmación antes de descartarla. */
   /**
    * Cambio de combo: con una cuenta elegida sin guardar deja el combo como estaba y pide en la
    * pantalla confirmar el descarte; recién al confirmarlo aplica el valor nuevo.
@@ -295,31 +295,36 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
   cambiarLectivo(select: HTMLSelectElement): void {
     const valor = select.value === '' ? null : Number(select.value);
     select.value = this.lectivoId()?.toString() ?? '';
-    this.siDescarta(() => this.aplicarLectivo(valor));
+    this.siDescarta(() => this.aplicarLectivo(valor), select);
   }
 
   cambiarFacultad(select: HTMLSelectElement): void {
     const valor = select.value === '' ? null : Number(select.value);
     select.value = this.facultadId()?.toString() ?? '';
-    this.siDescarta(() => this.aplicarFacultad(valor));
+    this.siDescarta(() => this.aplicarFacultad(valor), select);
   }
 
   cambiarTipo(select: HTMLSelectElement): void {
     const valor = select.value === '' ? null : Number(select.value);
     select.value = this.tipoChequeraId()?.toString() ?? '';
-    this.siDescarta(() => this.aplicarTipo(valor));
+    this.siDescarta(() => this.aplicarTipo(valor), select);
   }
 
-  /** Ejecuta la acción si no hay cambios pendientes; si los hay, la deja esperando confirmación. */
-  private siDescarta(accion: () => void): void {
+  /**
+   * Ejecuta la acción si no hay cambios pendientes; si los hay, la deja esperando confirmación.
+   * `origen` es el control que la pidió: recibe el foco cuando se confirma el descarte.
+   */
+  private siDescarta(accion: () => void, origen: HTMLElement | null = null): void {
     if (this.guardando()) return;
     if (!this.hayCambioPendiente()) {
       this.descartePendiente = null;
+      this.origenDescarte = null;
       this.pidiendoDescarte.set(false);
       accion();
       return;
     }
     this.descartePendiente = accion;
+    this.origenDescarte = origen;
     this.pidiendoDescarte.set(true);
     afterNextRender(() => this.descarteBoton()?.nativeElement.focus(), {
       injector: this.injector,
@@ -328,15 +333,19 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
 
   confirmarDescarte(): void {
     const accion = this.descartePendiente;
+    const origen = this.origenDescarte;
     this.descartePendiente = null;
+    this.origenDescarte = null;
     this.pidiendoDescarte.set(false);
     if (!accion || this.guardando()) return;
     this.cuentaNueva.set(null);
     accion();
+    if (origen) afterNextRender(() => origen.focus(), { injector: this.injector });
   }
 
   cancelarDescarte(): void {
     this.descartePendiente = null;
+    this.origenDescarte = null;
     this.pidiendoDescarte.set(false);
     afterNextRender(() => this.editorTitulo()?.nativeElement.focus(), { injector: this.injector });
   }
@@ -507,6 +516,7 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
 
   private cerrarEditor(): void {
     this.descartePendiente = null;
+    this.origenDescarte = null;
     this.pidiendoDescarte.set(false);
     this.seleccionada.set(null);
     this.cuentaNueva.set(null);
