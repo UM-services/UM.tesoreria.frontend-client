@@ -193,6 +193,25 @@ describe('AsignacionCuentasComponent', () => {
     localStorage.clear();
   });
 
+  // protects=la grilla muestra el estado una sola vez y con el mismo lenguaje: «—» en Cuenta cuando falta, y badges de color que no se parten para Con cuenta y Sin cuenta; fails_when=«Sin cuenta» aparece dos veces en la fila o «Con cuenta» queda como texto plano; no_claim=no mide el render en un navegador real
+  it('la grilla muestra el estado una vez y con badges del mismo lenguaje', () => {
+    iniciar();
+    hastaGrilla();
+    const filas = Array.from(el().querySelectorAll('tbody tr'));
+    const [conCuenta, sinCuenta] = filas.map((tr) => Array.from(tr.querySelectorAll('td')));
+    expect(conCuenta[1].textContent?.trim()).toBe('40102 - Aranceles');
+    expect(sinCuenta[1].querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
+    expect(sinCuenta[1].textContent).toContain('Sin cuenta');
+    const badgeCon = conCuenta[2].querySelector('.um-badge') as HTMLElement;
+    const badgeSin = sinCuenta[2].querySelector('.um-badge') as HTMLElement;
+    expect(badgeCon.textContent?.trim()).toBe('Con cuenta');
+    expect(badgeCon.classList).toContain('bg-green-100');
+    expect(badgeSin.classList).toContain('bg-red-100');
+    for (const badge of [badgeCon, badgeSin]) {
+      expect(badge.classList).toContain('whitespace-nowrap');
+    }
+  });
+
   // protects=contrato de catálogos: lectivo, facultad y tipo son <select> con opciones del core, pedidas con geográfica 0 como Gestión; fails_when=se vuelve a un input numérico, se usa la sede del usuario o se repiten facultades; no_claim=no prueba el backend real
   it('los catálogos son selects alimentados por el core con todas las sedes', () => {
     iniciar();
@@ -369,6 +388,9 @@ describe('AsignacionCuentasComponent', () => {
     expect(confirm).not.toHaveBeenCalled();
     expect(select('asig-lectivo').value).toBe('26');
     expect(el().textContent).toContain('Hay una cuenta elegida sin guardar. ¿Descartarla?');
+    expect(boton(/Seguir editando/).classList).toContain('um-btn-primary');
+    expect(boton(/Descartar y seguir/).classList).toContain('um-btn-secondary');
+    expect(document.activeElement).toBe(boton(/Seguir editando/));
     boton(/Seguir editando/).click();
     fixture.detectChanges();
     expect(el().textContent).not.toContain('¿Descartarla?');
