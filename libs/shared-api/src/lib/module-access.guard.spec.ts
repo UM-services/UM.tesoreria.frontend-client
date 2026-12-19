@@ -294,6 +294,44 @@ describe('usuarioCentralGuard', () => {
     sinAcceso(pending.value);
   });
 
+  // protects=después de una revalidación fallida la geográfica guardada no vuelve a autorizar: la segunda navegación pide /me otra vez y sólo entra si lo confirma; fails_when=el segundo intento entra con la sesión guardada sin consultar; no_claim=no prueba el menú
+  it('tras una revalidación fallida vuelve a pedir /me en la siguiente navegación', () => {
+    localStorage.setItem('currentUser', JSON.stringify(user({ geograficaId: 1 })));
+    const auth = TestBed.inject(AuthService);
+    const primera = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
+    httpTesting
+      .expectOne('/me/2')
+      .error(new ProgressEvent('error'), { status: 503, statusText: 'Unavailable' });
+    sinAcceso(primera.value);
+    expect(auth.perfilSinVerificar()).toBe(2);
+
+    const segunda = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
+    expect(segunda.value).toBeUndefined();
+    httpTesting
+      .expectOne('/me/2')
+      .error(new ProgressEvent('error'), { status: 503, statusText: 'Unavailable' });
+    sinAcceso(segunda.value);
+
+    const tercera = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
+    httpTesting.expectOne('/me/2').flush(user({ geograficaId: 1 }));
+    expect(tercera.value).toBe(true);
+    expect(auth.perfilSinVerificar()).toBeNull();
+    expect(decide(usuarioCentralGuard, '/ingresos/asignacion-cuentas')).toBe(true);
+  });
+
+  // protects=un /me sin la geográfica no deja la sesión guardada como prueba de Central; fails_when=el merge conserva la geográfica vieja y el segundo intento entra; no_claim=no prueba otros flags del perfil
+  it('tras un /me sin geográfica la siguiente navegación vuelve a consultar', () => {
+    localStorage.setItem('currentUser', JSON.stringify(user({ geograficaId: 1 })));
+    const auth = TestBed.inject(AuthService);
+    const primera = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
+    httpTesting.expectOne('/me/2').flush(user({}));
+    sinAcceso(primera.value);
+    expect(auth.currentUserSignal()?.geograficaId).toBe(1);
+    const segunda = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
+    httpTesting.expectOne('/me/2').flush(user({ geograficaId: 5 }));
+    sinAcceso(segunda.value);
+  });
+
   // protects=si la sesión se cierra mientras se revalida (401) no se autoriza con el usuario anterior; fails_when=se monta la pantalla para un usuario deslogueado; no_claim=un /me exitoso posterior a un logout rehidrata la sesión en AuthService (comportamiento previo, fuera de este cambio)
   it('deniega si la sesión se cerró durante la revalidación', () => {
     localStorage.setItem('currentUser', JSON.stringify(user({ geograficaId: 1 })));

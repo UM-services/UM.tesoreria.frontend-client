@@ -89,7 +89,7 @@ export const usuarioInternoGuard: CanActivateFn = (_route, state) => {
  * Pantallas que en el escritorio sólo existían en Gestión, que abre únicamente para usuarios de
  * Central (geográfica nula, 0 o 1). Un operador de sede va a `sin-acceso` aunque sea
  * administrador. Si hay un `GET /me/:userId` en curso decide con su respuesta; si la sesión no trae
- * la geográfica la pide. Si el perfil no responde, sigue sin dato o la sesión se cerró mientras
+ * la geográfica o la última revalidación no la confirmó, la vuelve a pedir. Si el perfil no responde, sigue sin dato o la sesión se cerró mientras
  * tanto, deniega: el perfil no cargado no autoriza.
  */
 export const usuarioCentralGuard: CanActivateFn = (_route, state) => {
@@ -115,7 +115,10 @@ export const usuarioCentralGuard: CanActivateFn = (_route, state) => {
   if (pendiente) {
     return revalidar(pendiente);
   }
-  if (alcanceGeografico(user) !== 'desconocido') {
+  if (
+    alcanceGeografico(user) !== 'desconocido' &&
+    authService.perfilSinVerificar() !== user.userId
+  ) {
     return decidir(user);
   }
   return revalidar(authService.getUser(user.userId));

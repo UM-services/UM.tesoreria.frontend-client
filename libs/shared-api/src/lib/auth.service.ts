@@ -19,6 +19,11 @@ export class AuthService {
 
   public readonly currentUserSignal = signal<LoginResponse | null>(null);
   public readonly isLoggedInSignal = computed(() => !!this.currentUserSignal());
+  /**
+   * Usuario cuya última revalidación con `/me` falló o no trajo la geográfica: hasta que una
+   * revalidación la confirme, la geográfica guardada no alcanza para las reglas por sede.
+   */
+  public readonly perfilSinVerificar = signal<number | null>(null);
 
   constructor() {
     // Basic session hydration from local storage
@@ -68,7 +73,9 @@ export class AuthService {
           this.currentUserSubject.next(merged);
           this.currentUserSignal.set(merged);
         }
+        this.perfilSinVerificar.set(fullUser && 'geograficaId' in fullUser ? null : userId);
       }),
+      tap({ error: () => this.perfilSinVerificar.set(userId) }),
       finalize(() => {
         this.pendingUserRequest$ = null;
         this.pendingUserId = null;
@@ -120,6 +127,7 @@ export class AuthService {
           this.storage?.setItem('currentUser', JSON.stringify(userWithLogin));
           this.currentUserSubject.next(userWithLogin);
           this.currentUserSignal.set(userWithLogin);
+          this.perfilSinVerificar.set(null);
           if (userWithLogin.userId != null) {
             // Garantiza que los flags de acceso del perfil (/me/:userId)
             // completen la sesión aunque /login devuelva sólo el token.
@@ -150,6 +158,7 @@ export class AuthService {
     this.storage?.removeItem('currentUser');
     this.currentUserSubject.next(null);
     this.currentUserSignal.set(null);
+    this.perfilSinVerificar.set(null);
   }
 
   public isLoggedIn(): boolean {
