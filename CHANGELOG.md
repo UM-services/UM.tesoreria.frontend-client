@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.79.2] - 2026-12-19
+
+### Added
+
+- feat(contable): pantalla **Inflación** en la app contable (`/asientos/inflacion`, menú Asientos), equivalente a `frmAsientoInflacion` del VB6: combo de ejercicio y botones «Cuentas Resultado» y «Cuentas Bienes de Uso». Pide confirmación antes de generar (regenerar reemplaza el asiento anterior) y muestra orden contable, líneas y totales del asiento generado ([asiento-inflacion.ts], [asiento-inflacion.html], [asiento-inflacion.service.ts], [lib.routes.ts], [app.routes.ts], [app.ts]).
+
+### Tests
+
+- test(contable): `asiento-inflacion.spec.ts` cubre el combo, la exigencia de ejercicio, la confirmación y su cancelación, la generación de ambas variantes, el error del core y los pedidos repetidos.
+
 ## [0.79.1] - 2026-12-17
 
 ### Added
@@ -9,6 +19,7 @@
 ### Tests
 
 - test(contable): `coeficiente-inflacion.spec.ts` cubre la navegación de meses, el parseo del coeficiente, la consulta inicial y sin registro, el guardado, las validaciones, el descarte de respuestas viejas y los errores de consulta y guardado.
+
 ## [0.79.0] - 2026-12-17
 
 ### Added

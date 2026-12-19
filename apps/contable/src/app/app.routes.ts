@@ -126,6 +126,14 @@ export const appRoutes: Route[] = [
       import('@tesoreria/feature-contable').then(m => m.COEFICIENTE_INFLACION_ROUTES),
     canActivate: [authGuard, usuarioInternoGuard],
   },
+    {
+    // Asiento de ajuste por inflación (legacy frmAsientoInflacion).
+    path: 'asientos/inflacion',
+    pathMatch: 'full',
+    loadChildren: () =>
+      import('@tesoreria/feature-contable').then(m => m.ASIENTO_INFLACION_ROUTES),
+    canActivate: [authGuard, usuarioInternoGuard],
+  },
   {
     path: '',
     component: BlankComponent,

@@ -48,7 +48,6 @@ export class AppComponent {
         },
       ],
     },
-    { label: 'Coeficiente inflación', path: '/asientos/inflacion/coeficientes' },
     {
       label: 'Consultas',
       path: '/consultas',
@@ -62,6 +61,14 @@ export class AppComponent {
         { label: 'Asiento', path: '/consultas/asiento' },
       ],
     },
-    
+    {
+      label: 'Cierre',
+      path: '/cierre',
+      soloGrupo: true,
+      children: [
+        { label: 'Coeficiente inflación', path: '/asientos/inflacion/coeficientes' },
+        { label: 'Inflación', path: '/asientos/inflacion' },
+      ],
+    },
   ];
 }
