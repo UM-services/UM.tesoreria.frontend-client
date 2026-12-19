@@ -372,6 +372,7 @@ describe('AsignacionCuentasComponent', () => {
     boton(/Seguir editando/).click();
     fixture.detectChanges();
     expect(el().textContent).not.toContain('¿Descartarla?');
+    expect(document.activeElement?.id).toBe('asig-editor-titulo');
     expect(c.lectivoId()).toBe(26);
     expect(c.tipoChequeraId()).toBe(7);
     expect(c.cuentaNueva()?.numeroCuenta).toBe(40103);
@@ -541,6 +542,22 @@ describe('AsignacionCuentasComponent', () => {
     expect(boton(/^\s*(Asignar|Cambiar)\s*$/)).toBeUndefined();
     c.editar(c.filas()[1]);
     expect(c.seleccionada()).toBeNull();
+  });
+
+  // protects=si la última revalidación de /me falló, la geográfica guardada no habilita acciones ni escritura; fails_when=se guarda con un perfil sin verificar; no_claim=la guard la cubre module-access.guard.spec
+  it('sin acciones ni guardado con el perfil sin verificar', () => {
+    iniciar();
+    hastaGrilla();
+    boton(/^\s*Asignar\s*$/).click();
+    c.elegirCuenta({ numeroCuenta: 40103, nombre: 'Cuotas', cuentaContableId: 3 });
+    c.pedirConfirmacion();
+    auth.perfilSinVerificar.set(8);
+    fixture.detectChanges();
+    expect(c.esCentral()).toBe(false);
+    expect(boton(/^\s*(Asignar|Cambiar)\s*$/)).toBeUndefined();
+    c.confirmar();
+    http.expectNone(`${CORE}/lectivototalimputacion/producto/2/26/7/2`);
+    expect(c.errorEdicion()).toContain('Sólo los usuarios de Central');
   });
 
   // protects=con la sesión cerrada (401) la guard de salida no retiene la navegación al login; fails_when=aparece el confirm al vencer la sesión; no_claim=no prueba el interceptor

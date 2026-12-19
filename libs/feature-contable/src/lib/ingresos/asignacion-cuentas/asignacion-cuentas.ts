@@ -200,7 +200,11 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
   readonly pidiendoDescarte = signal(false);
   private descartePendiente: (() => void) | null = null;
 
-  readonly esCentral = computed(() => esUsuarioCentral(this.auth.currentUserSignal()));
+  /** Central con la geográfica confirmada: una revalidación de `/me` fallida o incompleta no alcanza. */
+  readonly esCentral = computed(() => {
+    const usuario = this.auth.currentUserSignal();
+    return esUsuarioCentral(usuario) && this.auth.perfilSinVerificar() !== usuario?.userId;
+  });
 
   readonly contador = computed(() => {
     const filas = this.filas();
@@ -334,6 +338,7 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
   cancelarDescarte(): void {
     this.descartePendiente = null;
     this.pidiendoDescarte.set(false);
+    afterNextRender(() => this.editorTitulo()?.nativeElement.focus(), { injector: this.injector });
   }
 
   private aplicarLectivo(lectivoId: number | null): void {
@@ -519,7 +524,7 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
     const fila = this.seleccionada();
     const nueva = this.cuentaNueva();
     const contexto = this.contexto();
-    if (!esUsuarioCentral(this.auth.currentUserSignal())) {
+    if (!this.esCentral()) {
       this.errorEdicion.set('Sólo los usuarios de Central pueden asignar cuentas.');
       return;
     }
@@ -568,7 +573,7 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
     request: ImputacionRequest,
     producto: string,
   ): void {
-    if (!esUsuarioCentral(this.auth.currentUserSignal())) {
+    if (!this.esCentral()) {
       this.guardando.set(false);
       this.errorEdicion.set(
         'Sólo los usuarios de Central pueden asignar cuentas. No se guardó nada.',
