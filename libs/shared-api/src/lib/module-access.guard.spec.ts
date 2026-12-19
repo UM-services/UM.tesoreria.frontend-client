@@ -10,6 +10,7 @@ import {
 } from '@angular/router';
 import { Observable } from 'rxjs';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { AccesoDenegadoService } from './acceso-denegado.service';
 import { AuthService } from './auth.service';
 import { LoginResponse } from './auth.models';
 import { API_URL } from './tokens';
@@ -233,6 +234,8 @@ describe('usuarioCentralGuard', () => {
     }
   });
 
+  const motivo = () => TestBed.inject(AccesoDenegadoService).detalle();
+
   // protects=un operador de sede no entra aunque sea administrador, como Gestión; fails_when=un administrador de sede accede por URL directa; no_claim=no prueba el menú
   it('bloquea geográfica mayor a 1 aunque sea administrador', () => {
     const auth = TestBed.inject(AuthService);
@@ -240,6 +243,38 @@ describe('usuarioCentralGuard', () => {
     sinAcceso(decide(usuarioCentralGuard, '/ingresos/asignacion-cuentas'));
     auth.currentUserSignal.set(user({ geograficaId: 5, administrador: 1 }));
     sinAcceso(decide(usuarioCentralGuard, '/ingresos/asignacion-cuentas'));
+    expect(motivo()?.tipo).toBe('modulo');
+    expect(motivo()?.mensaje).toBe('Esta pantalla es sólo para usuarios de Central.');
+    expect(motivo()?.reintentarUrl).toBeUndefined();
+  });
+
+  // protects=un perfil que no se pudo verificar no se presenta como usuario de sede: sin-acceso recibe el motivo «perfil» con la ruta para reintentar; un perfil de sede conserva el motivo de módulo; fails_when=un Central con /me caído ve «sólo para usuarios de Central» y «Solicitar acceso»; no_claim=la pantalla la cubre no-acceso.spec
+  it('distingue el perfil sin verificar del usuario de sede', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.currentUserSignal.set(user({ geograficaId: 1 }));
+    auth.perfilSinVerificar.set(2);
+    const caido = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
+    httpTesting
+      .expectOne('/me/2')
+      .error(new ProgressEvent('error'), { status: 503, statusText: 'Unavailable' });
+    sinAcceso(caido.value);
+    expect(motivo()).toMatchObject({
+      tipo: 'perfil',
+      reintentarUrl: '/ingresos/asignacion-cuentas',
+    });
+
+    TestBed.inject(AccesoDenegadoService).limpiar();
+    const incompleto = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
+    httpTesting.expectOne('/me/2').flush(user({}));
+    sinAcceso(incompleto.value);
+    expect(motivo()?.tipo).toBe('perfil');
+
+    TestBed.inject(AccesoDenegadoService).limpiar();
+    const sede = decideAsync(usuarioCentralGuard, '/ingresos/asignacion-cuentas');
+    httpTesting.expectOne('/me/2').flush(user({ geograficaId: 5 }));
+    sinAcceso(sede.value);
+    expect(motivo()?.tipo).toBe('modulo');
+    expect(motivo()?.reintentarUrl).toBeUndefined();
   });
 
   // protects=una sesión sin el campo se resuelve contra /me y no se toma como central; fails_when=perfil no cargado autoriza; no_claim=no prueba la revalidación del constructor

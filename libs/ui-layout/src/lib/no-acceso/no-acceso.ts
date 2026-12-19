@@ -31,7 +31,7 @@ import { SolicitarAccesoModalComponent } from '../solicitar-acceso/solicitar-acc
   template: `
     <div class="mx-auto max-w-md py-14">
       <div class="um-card text-center">
-        <p class="um-eyebrow">Acceso restringido</p>
+        <p class="um-eyebrow">{{ esPerfil ? 'Perfil sin verificar' : 'Acceso restringido' }}</p>
         <h1 class="mt-2 text-2xl font-bold tracking-tight text-um-ink">
           {{ titulo }}
         </h1>
@@ -42,11 +42,21 @@ import { SolicitarAccesoModalComponent } from '../solicitar-acceso/solicitar-acc
         }
 
         <div class="mt-6 flex flex-wrap justify-center gap-2">
+          @if (esPerfil) {
+            <button
+              type="button"
+              class="um-btn-primary"
+              [disabled]="reintentando"
+              (click)="reintentar()"
+            >
+              {{ reintentando ? 'Verificando…' : 'Reintentar' }}
+            </button>
+          }
           <button type="button" class="um-btn-secondary" (click)="volver()">Volver</button>
           <button type="button" class="um-btn-secondary" (click)="irAlInicio()">
             Ir al inicio
           </button>
-          @if (puedeSolicitar()) {
+          @if (!esPerfil && puedeSolicitar()) {
             <button type="button" class="um-btn-primary" (click)="abrirSolicitud()">
               Solicitar acceso
             </button>
@@ -79,8 +89,15 @@ export class NoAccesoComponent implements OnInit, OnDestroy {
 
   detalle: AccesoDenegadoDetalle | null = null;
   solicitudAbierta = false;
+  reintentando = false;
+
+  /** El perfil no se pudo verificar: no es una falta de permiso, así que no se pide acceso. */
+  get esPerfil(): boolean {
+    return this.detalle?.tipo === 'perfil';
+  }
 
   get titulo(): string {
+    if (this.esPerfil) return 'No pudimos verificar tu perfil';
     return this.detalle?.tipo === 'permiso'
       ? 'No tenés permiso para esta pantalla'
       : 'Este módulo no está habilitado para su usuario';
@@ -109,6 +126,17 @@ export class NoAccesoComponent implements OnInit, OnDestroy {
 
   puedeSolicitar(): boolean {
     return this.authService.currentUserSignal()?.userId != null;
+  }
+
+  /** Vuelve a la pantalla pedida: su guard consulta el perfil otra vez. */
+  reintentar(): void {
+    if (this.reintentando) return;
+    this.reintentando = true;
+    const destino = this.detalle?.reintentarUrl ?? '/';
+    void this.router.navigateByUrl(destino).finally(() => {
+      this.reintentando = false;
+      this.detalle = this.accesoDenegado.detalle() ?? this.detalle;
+    });
   }
 
   abrirSolicitud(): void {

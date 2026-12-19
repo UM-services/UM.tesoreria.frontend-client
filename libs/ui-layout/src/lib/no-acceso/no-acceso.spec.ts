@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { API_URL, AccesoDenegadoService } from '@tesoreria/shared-api';
 import { NoAccesoComponent } from './no-acceso';
@@ -47,6 +47,56 @@ describe('NoAccesoComponent', () => {
     expect(texto).toContain('compras.gastos');
     expect(texto).toContain('Solicitar acceso');
     expect(texto).toContain('Ir al inicio');
+  });
+
+  // protects=con el perfil sin verificar la pantalla no se presenta como falta de permiso: ofrece Reintentar hacia la ruta pedida y no ofrece Solicitar acceso; fails_when=un Central con /me caído ve «no está habilitado» y «Solicitar acceso» sin reintento; no_claim=la guard la cubre module-access.guard.spec
+  it('perfil sin verificar: ofrece reintentar y no solicitar acceso', async () => {
+    TestBed.inject(AccesoDenegadoService).reportar({
+      tipo: 'perfil',
+      mensaje: 'No pudimos confirmar con el servidor que tu usuario sea de Central.',
+      reintentarUrl: '/login',
+    });
+    localStorage.setItem(
+      'currentUser',
+      JSON.stringify({ token: 'jwt', userId: 9, nombre: 'Central', sede: 'Mendoza' }),
+    );
+    const fixture = TestBed.createComponent(NoAccesoComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const texto = el.textContent as string;
+    expect(texto).toContain('Perfil sin verificar');
+    expect(texto).toContain('No pudimos verificar tu perfil');
+    expect(texto).toContain('No pudimos confirmar con el servidor');
+    expect(texto).not.toContain('Solicitar acceso');
+    expect(texto).not.toContain('no está habilitado');
+    const reintentar = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Reintentar'),
+    ) as HTMLButtonElement;
+    expect(reintentar).toBeDefined();
+    const router = TestBed.inject(Router);
+    reintentar.click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/login');
+  });
+
+  // protects=el usuario de sede conserva el mensaje y Solicitar acceso, sin Reintentar; fails_when=el cambio del perfil sin verificar altera la pantalla de módulo; no_claim=no prueba el modal
+  it('módulo no habilitado: sin reintentar y con solicitar acceso', () => {
+    TestBed.inject(AccesoDenegadoService).reportar({
+      tipo: 'modulo',
+      mensaje: 'Esta pantalla es sólo para usuarios de Central.',
+    });
+    localStorage.setItem(
+      'currentUser',
+      JSON.stringify({ token: 'jwt', userId: 9, nombre: 'Sede', sede: 'San Rafael' }),
+    );
+    const fixture = TestBed.createComponent(NoAccesoComponent);
+    fixture.detectChanges();
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('Acceso restringido');
+    expect(texto).toContain('Este módulo no está habilitado para su usuario');
+    expect(texto).toContain('Esta pantalla es sólo para usuarios de Central.');
+    expect(texto).toContain('Solicitar acceso');
+    expect(texto).not.toContain('Reintentar');
   });
 
   it('el botón cierra la sesión guardada', () => {

@@ -89,8 +89,9 @@ export const usuarioInternoGuard: CanActivateFn = (_route, state) => {
  * Pantallas que en el escritorio sólo existían en Gestión, que abre únicamente para usuarios de
  * Central (geográfica nula, 0 o 1). Un operador de sede va a `sin-acceso` aunque sea
  * administrador. Si hay un `GET /me/:userId` en curso decide con su respuesta; si la sesión no trae
- * la geográfica o la última revalidación no la confirmó, la vuelve a pedir. Si el perfil no responde, sigue sin dato o la sesión se cerró mientras
- * tanto, deniega: el perfil no cargado no autoriza.
+ * la geográfica o la última revalidación no la confirmó, la vuelve a pedir. El perfil no cargado no
+ * autoriza: si `/me` falla o no trae la geográfica, `sin-acceso` explica que no se pudo verificar
+ * el perfil y ofrece reintentar; si la sesión se cerró mientras tanto, deniega.
  */
 export const usuarioCentralGuard: CanActivateFn = (_route, state) => {
   const authService = inject(AuthService);
@@ -101,15 +102,27 @@ export const usuarioCentralGuard: CanActivateFn = (_route, state) => {
     return router.parseUrl(`/login?returnUrl=${state.url}`);
   }
   const mensaje = 'Esta pantalla es sólo para usuarios de Central.';
-  const decidir = (perfil: Parameters<typeof alcanceGeografico>[0]): boolean | UrlTree =>
-    authService.currentUserSignal()?.userId === user.userId &&
-    alcanceGeografico(perfil) === 'central'
-      ? true
-      : denegar(router, accesoDenegado, mensaje);
+  const mismaSesion = () => authService.currentUserSignal()?.userId === user.userId;
+  const sinVerificar = (): UrlTree => {
+    accesoDenegado.reportar({
+      tipo: 'perfil',
+      mensaje: 'No pudimos confirmar con el servidor que tu usuario sea de Central.',
+      reintentarUrl: state.url,
+    });
+    return router.parseUrl(`/${SIN_ACCESO_RUTA}`);
+  };
+  const decidir = (perfil: Parameters<typeof alcanceGeografico>[0]): boolean | UrlTree => {
+    if (!mismaSesion()) return denegar(router, accesoDenegado, mensaje);
+    const alcance = alcanceGeografico(perfil);
+    if (alcance === 'central') return true;
+    return alcance === 'desconocido' ? sinVerificar() : denegar(router, accesoDenegado, mensaje);
+  };
   const revalidar = (perfil$: Observable<LoginResponse>) =>
     perfil$.pipe(
       map(decidir),
-      catchError(() => of(denegar(router, accesoDenegado, mensaje))),
+      catchError(() =>
+        of(mismaSesion() ? sinVerificar() : denegar(router, accesoDenegado, mensaje)),
+      ),
     );
   const pendiente = authService.revalidacionPendiente(user.userId);
   if (pendiente) {
