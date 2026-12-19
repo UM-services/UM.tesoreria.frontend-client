@@ -3,7 +3,9 @@ import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { Observable, catchError, map, of } from 'rxjs';
 import { AccesoDenegadoService } from './acceso-denegado.service';
 import { AuthService } from './auth.service';
+import { LoginResponse } from './auth.models';
 import { esAdministrador, esUsuarioExterno } from './auth.flags';
+import { alcanceGeografico } from './sede-usuario';
 
 /**
  * Ruta pública que cada app debe registrar (con `NoAccesoComponent` de
@@ -81,4 +83,40 @@ export const usuarioInternoGuard: CanActivateFn = (_route, state) => {
     ),
     catchError((): Observable<boolean | UrlTree> => of(true)),
   );
+};
+
+/**
+ * Pantallas que en el escritorio sólo existían en Gestión, que abre únicamente para usuarios de
+ * Central (geográfica nula, 0 o 1). Un operador de sede va a `sin-acceso` aunque sea
+ * administrador. Si hay un `GET /me/:userId` en curso decide con su respuesta; si la sesión no trae
+ * la geográfica la pide. Si el perfil no responde, sigue sin dato o la sesión se cerró mientras
+ * tanto, deniega: el perfil no cargado no autoriza.
+ */
+export const usuarioCentralGuard: CanActivateFn = (_route, state) => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  const accesoDenegado = inject(AccesoDenegadoService);
+  const user = authService.currentUserSignal();
+  if (!user) {
+    return router.parseUrl(`/login?returnUrl=${state.url}`);
+  }
+  const mensaje = 'Esta pantalla es sólo para usuarios de Central.';
+  const decidir = (perfil: Parameters<typeof alcanceGeografico>[0]): boolean | UrlTree =>
+    authService.currentUserSignal()?.userId === user.userId &&
+    alcanceGeografico(perfil) === 'central'
+      ? true
+      : denegar(router, accesoDenegado, mensaje);
+  const revalidar = (perfil$: Observable<LoginResponse>) =>
+    perfil$.pipe(
+      map(decidir),
+      catchError(() => of(denegar(router, accesoDenegado, mensaje))),
+    );
+  const pendiente = authService.revalidacionPendiente(user.userId);
+  if (pendiente) {
+    return revalidar(pendiente);
+  }
+  if (alcanceGeografico(user) !== 'desconocido') {
+    return decidir(user);
+  }
+  return revalidar(authService.getUser(user.userId));
 };

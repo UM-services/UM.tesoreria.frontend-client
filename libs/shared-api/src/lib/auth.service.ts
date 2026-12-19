@@ -81,6 +81,16 @@ export class AuthService {
   }
 
   /**
+   * `GET /me/:userId` en curso para ese usuario (el mismo que reutiliza `getUser`), o `null` si no
+   * hay ninguno. A diferencia de `whenPerfilListo`, propaga el error de la revalidación.
+   */
+  public revalidacionPendiente(userId: number): Observable<LoginResponse> | null {
+    return this.pendingUserRequest$ && this.pendingUserId === userId
+      ? this.pendingUserRequest$
+      : null;
+  }
+
+  /**
    * Emite cuando el perfil del usuario ya está hidratado: si hay un `GET /me/:userId` en curso
    * espera a que termine; si no hay revalidación pendiente emite el usuario actual de inmediato.
    * Ante error de red emite el usuario almacenado para no bloquear la navegación.
