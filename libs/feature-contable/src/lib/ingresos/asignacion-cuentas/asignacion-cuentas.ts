@@ -343,11 +343,15 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
     if (origen) afterNextRender(() => origen.focus(), { injector: this.injector });
   }
 
+  private enfocarEditor(): void {
+    afterNextRender(() => this.editorTitulo()?.nativeElement.focus(), { injector: this.injector });
+  }
+
   cancelarDescarte(): void {
     this.descartePendiente = null;
     this.origenDescarte = null;
     this.pidiendoDescarte.set(false);
-    afterNextRender(() => this.editorTitulo()?.nativeElement.focus(), { injector: this.injector });
+    this.enfocarEditor();
   }
 
   private aplicarLectivo(lectivoId: number | null): void {
@@ -463,7 +467,7 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
   editar(fila: FilaProducto): void {
     if (!fila.editable || !this.esCentral() || this.guardando()) return;
     if (this.seleccionada()?.productoId === fila.productoId) {
-      queueMicrotask(() => this.editorTitulo()?.nativeElement.focus());
+      this.enfocarEditor();
       return;
     }
     this.siDescarta(() => this.abrirEditor(fila));
@@ -475,7 +479,7 @@ export class AsignacionCuentasComponent implements OnInit, SalidaConCambios {
     this.confirmando.set(false);
     this.errorEdicion.set('');
     this.successMessage.set('');
-    queueMicrotask(() => this.editorTitulo()?.nativeElement.focus());
+    this.enfocarEditor();
   }
 
   abrirBuscador(): void {

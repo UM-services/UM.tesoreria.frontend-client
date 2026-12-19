@@ -452,6 +452,15 @@ describe('AsignacionCuentasComponent', () => {
     expect(c.estadoGrilla()).toBe('listo');
   });
 
+  // protects=abrir el editor desde la fila lleva el foco a su título para seguir con teclado; fails_when=el foco queda en la fila, después del editor; no_claim=no prueba lector de pantalla
+  it('abrir el editor enfoca su título', () => {
+    iniciar();
+    hastaGrilla();
+    boton(/^\s*Asignar\s*$/).click();
+    fixture.detectChanges();
+    expect(document.activeElement?.id).toBe('asig-editor-titulo');
+  });
+
   // protects=volver a pulsar la acción de la fila en edición no borra la cuenta elegida; fails_when=se pierde la selección sin aviso; no_claim=no prueba otra fila
   it('reabrir la misma fila conserva la cuenta elegida', () => {
     iniciar();
