@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
@@ -77,6 +77,44 @@ describe('NoAccesoComponent', () => {
     reintentar.click();
     await fixture.whenStable();
     expect(router.url).toBe('/login');
+  });
+
+  // protects=si el reintento vuelve a fallar (la guard redirige otra vez a sin-acceso) el botón vuelve a habilitarse sin otra interacción; fails_when=queda «Verificando…» deshabilitado en zoneless; no_claim=no prueba la guard real
+  it('perfil sin verificar: un reintento fallido vuelve a habilitar Reintentar', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [NoAccesoComponent],
+      providers: [
+        provideRouter([
+          {
+            path: 'protegida',
+            canActivate: [() => inject(Router).parseUrl('/sin-acceso')],
+            component: LoginStubComponent,
+          },
+          { path: 'sin-acceso', component: LoginStubComponent },
+        ]),
+        provideHttpClient(),
+        { provide: API_URL, useValue: '' },
+      ],
+    }).compileComponents();
+    TestBed.inject(AccesoDenegadoService).reportar({
+      tipo: 'perfil',
+      mensaje: 'No pudimos confirmar con el servidor que tu usuario sea de Central.',
+      reintentarUrl: '/protegida',
+    });
+    const fixture = TestBed.createComponent(NoAccesoComponent);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const boton = () =>
+      [...el.querySelectorAll('button')].find((b) =>
+        /Reintentar|Verificando/.test(b.textContent ?? ''),
+      ) as HTMLButtonElement;
+    boton().click();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(TestBed.inject(Router).url).toBe('/sin-acceso');
+    expect(boton().textContent).toContain('Reintentar');
+    expect(boton().disabled).toBe(false);
   });
 
   // protects=el usuario de sede conserva el mensaje y Solicitar acceso, sin Reintentar; fails_when=el cambio del perfil sin verificar altera la pantalla de módulo; no_claim=no prueba el modal

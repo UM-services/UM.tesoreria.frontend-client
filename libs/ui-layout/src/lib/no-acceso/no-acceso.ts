@@ -5,6 +5,7 @@ import {
   OnInit,
   ChangeDetectionStrategy,
   inject,
+  signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -46,10 +47,10 @@ import { SolicitarAccesoModalComponent } from '../solicitar-acceso/solicitar-acc
             <button
               type="button"
               class="um-btn-primary"
-              [disabled]="reintentando"
+              [disabled]="reintentando()"
               (click)="reintentar()"
             >
-              {{ reintentando ? 'Verificando…' : 'Reintentar' }}
+              {{ reintentando() ? 'Verificando…' : 'Reintentar' }}
             </button>
           }
           <button type="button" class="um-btn-secondary" (click)="volver()">Volver</button>
@@ -89,7 +90,7 @@ export class NoAccesoComponent implements OnInit, OnDestroy {
 
   detalle: AccesoDenegadoDetalle | null = null;
   solicitudAbierta = false;
-  reintentando = false;
+  readonly reintentando = signal(false);
 
   /** El perfil no se pudo verificar: no es una falta de permiso, así que no se pide acceso. */
   get esPerfil(): boolean {
@@ -130,11 +131,11 @@ export class NoAccesoComponent implements OnInit, OnDestroy {
 
   /** Vuelve a la pantalla pedida: su guard consulta el perfil otra vez. */
   reintentar(): void {
-    if (this.reintentando) return;
-    this.reintentando = true;
+    if (this.reintentando()) return;
+    this.reintentando.set(true);
     const destino = this.detalle?.reintentarUrl ?? '/';
     void this.router.navigateByUrl(destino).finally(() => {
-      this.reintentando = false;
+      this.reintentando.set(false);
       this.detalle = this.accesoDenegado.detalle() ?? this.detalle;
     });
   }
