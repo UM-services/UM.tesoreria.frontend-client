@@ -1,6 +1,10 @@
 import { Injectable, signal } from '@angular/core';
 
-export type AccesoDenegadoTipo = 'permiso' | 'modulo';
+/**
+ * `permiso` y `modulo`: el usuario no tiene habilitada la pantalla. `perfil`: no se pudo verificar
+ * el perfil contra el servidor, así que no se sabe si la tiene; se ofrece reintentar.
+ */
+export type AccesoDenegadoTipo = 'permiso' | 'modulo' | 'perfil';
 
 export interface AccesoDenegadoDetalle {
   tipo: AccesoDenegadoTipo;
@@ -12,6 +16,8 @@ export interface AccesoDenegadoDetalle {
   modulo?: string;
   /** Endpoint que devolvió el 403, sólo para diagnóstico. */
   origen?: string;
+  /** Ruta a la que vuelve «Reintentar» cuando el perfil no se pudo verificar. */
+  reintentarUrl?: string;
   timestamp: number;
 }
 
