@@ -128,7 +128,8 @@ describe('EliminarOrdenPagoComponent', () => {
     componente.revisar();
     componente.pedirConfirmacion([ANULADA]);
     fixture.detectChanges();
-    const selector = () => fixture.nativeElement.querySelector('#eop-ejercicio') as HTMLSelectElement;
+    const selector = () =>
+      fixture.nativeElement.querySelector('#eop-ejercicio') as HTMLSelectElement;
     expect(selector().disabled).toBe(false);
 
     componente.confirmar();
