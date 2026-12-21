@@ -141,6 +141,19 @@ describe('TrazaContableComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Líneas a eliminar');
   });
 
+  it('muestra las fechas de la orden y de los asientos sin corrimiento de zona', async () => {
+    await crear();
+    buscarOrden();
+    componente.analizar();
+    fixture.detectChanges();
+
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('01/11/2026');
+    expect(texto).toContain('21/11/2026');
+    expect(texto).not.toContain('31/10/2026');
+    expect(texto).not.toContain('20/11/2026');
+  });
+
   it('exige marcar Forzar cuando el plan comparte asientos', async () => {
     await crear();
     buscarOrden();

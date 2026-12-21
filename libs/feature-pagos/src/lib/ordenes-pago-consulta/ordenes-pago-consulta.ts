@@ -18,6 +18,7 @@ import {
   InputFechaComponent,
   ProveedorSearchResponse,
 } from '@tesoreria/ui-layout';
+import { fechaCalendario } from '../fecha-calendario';
 import {
   ComprobantesImpresionService,
   mensajeDeErrorBlob,
@@ -192,7 +193,7 @@ export class OrdenesPagoConsultaComponent {
   }
 
   emision(orden: OrdenPagoResumen): string | null {
-    return orden.fechaComprobante?.replace(/(Z|[+-]\d{2}:?\d{2})$/i, '') ?? null;
+    return fechaCalendario(orden.fechaComprobante);
   }
 
   numero(orden: OrdenPagoResumen): string {

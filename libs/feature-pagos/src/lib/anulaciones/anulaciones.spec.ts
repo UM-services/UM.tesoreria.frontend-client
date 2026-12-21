@@ -125,6 +125,14 @@ describe('AnulacionesComponent', () => {
     );
   });
 
+  it('muestra la fecha del comprobante sin corrimiento de zona', async () => {
+    await crear();
+    elegirProveedor();
+
+    expect(fixture.nativeElement.textContent).toContain('01/11/2026');
+    expect(fixture.nativeElement.textContent).not.toContain('31/10/2026');
+  });
+
   it('en modo orden de pago sólo muestra los comprobantes que son OP', async () => {
     await crear();
     elegirProveedor();

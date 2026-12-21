@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { fechaCalendario } from '../fecha-calendario';
 import { Observable } from 'rxjs';
 import { mensajeDeError, PermisosService } from '@tesoreria/shared-api';
 import { FechaPipe, PermisoDirective } from '@tesoreria/ui-layout';
@@ -75,6 +76,8 @@ export class TrazaContableComponent {
   });
 
   readonly exigeForzar = computed(() => this.plan()?.requiereForzar ?? false);
+
+  readonly fecha = fechaCalendario;
 
   constructor() {
     // Desde la consulta de órdenes de pago se llega con `?id=<proveedorMovimientoId>`.

@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { fechaCalendario } from '../fecha-calendario';
 import { Observable } from 'rxjs';
 import { mensajeDeError, PermisosService } from '@tesoreria/shared-api';
 import {
@@ -122,6 +123,8 @@ export class AnulacionesComponent {
       ? 'Elimina el comprobante, sus pagos, valores y asientos contables. No se puede deshacer.'
       : 'Marca la orden de pago como anulada y anula sus valores, sin borrar los registros.',
   );
+
+  readonly fecha = fechaCalendario;
 
   constructor() {
     // Desde la consulta de órdenes de pago se llega con `?id=<proveedorMovimientoId>`.
