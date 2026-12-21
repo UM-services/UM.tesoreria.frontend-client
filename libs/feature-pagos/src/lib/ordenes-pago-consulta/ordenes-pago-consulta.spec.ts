@@ -203,7 +203,7 @@ describe('OrdenesPagoConsultaComponent', () => {
     );
     const editor = filas.findIndex((fila) => fila.querySelector('#op-edicion-beneficiario'));
     expect(editor).toBe(2);
-    expect(filas[editor - 1].textContent).toContain('2025-00000020');
+    expect(filas[editor - 1].textContent).toContain('2025-00000011');
     expect(
       (fixture.nativeElement as HTMLElement).querySelectorAll('#op-edicion-beneficiario'),
     ).toHaveLength(1);
