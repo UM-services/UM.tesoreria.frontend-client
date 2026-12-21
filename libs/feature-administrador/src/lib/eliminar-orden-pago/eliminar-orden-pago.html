@@ -1,0 +1,250 @@
+<div class="space-y-6">
+  <div class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Administrador / Mantenimiento</p>
+      <h1 class="um-page-title">Eliminar OP anuladas</h1>
+      <p class="um-page-desc">
+        Órdenes de pago anuladas y sueldos pendientes en 0 de un ejercicio. La eliminación es
+        definitiva: borra la orden, sus valores, su libro banco y sus asientos, y libera las
+        facturas que cancelaba. Un ejercicio bloqueado se rechaza.
+      </p>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="um-alert um-alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <form class="um-card space-y-4" (submit)="$event.preventDefault(); revisar()">
+    <div class="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+      <div class="md:col-span-3">
+        <label class="um-label" for="eop-ejercicio">Ejercicio</label>
+        <select
+          id="eop-ejercicio"
+          class="um-input"
+          [value]="ejercicioId() ?? ''"
+          (change)="setEjercicio($any($event.target).value)"
+        >
+          @for (ejercicio of ejercicios(); track ejercicio.ejercicioId) {
+            <option
+              [value]="ejercicio.ejercicioId"
+              [selected]="ejercicio.ejercicioId === ejercicioId()"
+            >
+              {{ ejercicio.nombre }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="md:col-span-2">
+        <button
+          type="submit"
+          class="um-btn-primary"
+          [disabled]="cargando() || ejercicioId() === null"
+        >
+          {{ cargando() ? 'Revisando…' : 'Revisar' }}
+        </button>
+      </div>
+    </div>
+  </form>
+
+  @if (hayResultado()) {
+    <div class="um-card space-y-3" role="status">
+      <h2 class="um-section">Resultado</h2>
+      @if (eliminadas().length) {
+        <div class="um-alert um-alert-success">
+          {{ eliminadas().length }}
+          {{ eliminadas().length === 1 ? 'orden eliminada' : 'órdenes eliminadas' }}:
+          @for (orden of eliminadas(); track orden.proveedorMovimientoId; let ultima = $last) {
+            {{ numeroEliminada(orden) }}{{ ultima ? '' : ', ' }}
+          }
+        </div>
+      }
+      @if (rechazadas().length) {
+        <div class="um-alert um-alert-error" id="eop-rechazadas">
+          <p class="font-semibold">
+            {{ rechazadas().length }}
+            {{ rechazadas().length === 1 ? 'orden rechazada' : 'órdenes rechazadas' }}:
+          </p>
+          <ul class="list-disc pl-5">
+            @for (rechazo of rechazadas(); track rechazo.proveedorMovimientoId) {
+              <li>{{ motivoRechazo(rechazo) }}</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+
+  @if (revisado() || cargando()) {
+    <div class="overflow-hidden rounded-lg border border-um-border bg-white shadow-sm">
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 border-b border-um-border bg-um-surface px-6 py-4"
+      >
+        <div>
+          <h2 class="text-base font-bold text-um-ink">Órdenes de pago eliminables</h2>
+          <p class="text-xs text-um-muted">
+            @if (cargando()) {
+              Cargando…
+            } @else {
+              {{ ordenes().length }} {{ ordenes().length === 1 ? 'orden' : 'órdenes' }}
+              @if (seleccionadas().length) {
+                · {{ seleccionadas().length }} seleccionadas
+              }
+            }
+          </p>
+        </div>
+        @if (puedeEliminar() && !cargando() && ordenes().length && !bloqueado()) {
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="um-btn-secondary"
+              id="eop-eliminar-seleccionadas"
+              [disabled]="!seleccionadas().length || eliminando()"
+              (click)="pedirConfirmacion(seleccionadas())"
+            >
+              Eliminar seleccionadas ({{ seleccionadas().length }})
+            </button>
+            <button
+              type="button"
+              class="um-btn-secondary"
+              id="eop-eliminar-todas"
+              [disabled]="eliminando()"
+              (click)="pedirConfirmacion(ordenes())"
+            >
+              Eliminar todas ({{ ordenes().length }})
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (bloqueado() && !cargando()) {
+        <div class="um-alert um-alert-error m-4" role="alert">
+          El ejercicio está bloqueado: el core rechaza la eliminación de sus órdenes de pago.
+        </div>
+      }
+
+      @if (confirmacion(); as confirmacion) {
+        <div
+          class="m-4 border-l-4 border-red-300 bg-red-50/40 p-4"
+          role="dialog"
+          aria-labelledby="eop-confirmar-titulo"
+        >
+          <h3 id="eop-confirmar-titulo" class="um-section">
+            Confirmar la eliminación de {{ confirmacion.ordenes.length }}
+            {{ confirmacion.ordenes.length === 1 ? 'orden de pago' : 'órdenes de pago' }}
+          </h3>
+          <p class="mt-2 text-sm text-um-muted">
+            Se borran definitivamente la orden, sus valores, su libro banco y sus asientos, y las
+            facturas que cancelaba vuelven a tener saldo. No se puede deshacer.
+          </p>
+          <div class="mt-4 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              class="um-btn-secondary"
+              [disabled]="eliminando()"
+              (click)="cancelarConfirmacion()"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="um-btn-primary"
+              id="eop-confirmar"
+              [disabled]="eliminando()"
+              (click)="confirmar()"
+            >
+              {{ eliminando() ? 'Eliminando…' : 'Eliminar definitivamente' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (!cargando() && !ordenes().length) {
+        <div class="p-12 text-center">
+          <p class="text-sm font-semibold text-um-ink">Sin órdenes de pago eliminables</p>
+          <p class="mt-1 text-sm text-um-muted">
+            El ejercicio no tiene órdenes anuladas ni sueldos pendientes en 0.
+          </p>
+        </div>
+      } @else if (ordenes().length) {
+        <div class="overflow-x-auto">
+          <table class="um-table">
+            <thead>
+              <tr>
+                <th>
+                  @if (puedeEliminar()) {
+                    <input
+                      type="checkbox"
+                      aria-label="Seleccionar todas"
+                      [checked]="todasSeleccionadas()"
+                      (change)="alternarTodas()"
+                    />
+                  }
+                </th>
+                <th>Nº</th>
+                <th>Beneficiario</th>
+                <th>Concepto</th>
+                <th>Emisión</th>
+                <th>Motivo</th>
+                <th class="text-right">Total</th>
+                <th class="text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (orden of ordenes(); track orden.proveedorMovimientoId) {
+                <tr>
+                  <td>
+                    @if (puedeEliminar()) {
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'Seleccionar ' + numero(orden)"
+                        [checked]="seleccion().has(orden.proveedorMovimientoId)"
+                        (change)="alternar(orden)"
+                      />
+                    }
+                  </td>
+                  <td class="whitespace-nowrap font-mono text-xs">{{ numero(orden) }}</td>
+                  <td>{{ orden.nombreBeneficiario || '—' }}</td>
+                  <td class="max-w-md">{{ orden.concepto }}</td>
+                  <td class="whitespace-nowrap">
+                    @if (orden.fechaComprobante) {
+                      {{ fecha(orden.fechaComprobante) | umFecha }}
+                    } @else {
+                      Sin fecha
+                    }
+                  </td>
+                  <td>
+                    <span
+                      class="um-badge"
+                      [class]="
+                        orden.motivo === 'ANULADA'
+                          ? 'bg-red-100 text-red-800'
+                          : 'bg-amber-100 text-amber-800'
+                      "
+                      >{{ etiqueta(orden) }}</span
+                    >
+                  </td>
+                  <td class="whitespace-nowrap text-right">
+                    {{ orden.importe | number: '1.2-2' }}
+                  </td>
+                  <td class="whitespace-nowrap text-right">
+                    @if (puedeEliminar() && !orden.ejercicioBloqueado) {
+                      <button
+                        type="button"
+                        class="um-btn-secondary text-xs"
+                        [disabled]="eliminando()"
+                        (click)="pedirConfirmacion([orden])"
+                      >
+                        Eliminar
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.79.3] - 2026-12-21
+
+### Added
+
+- feat(administrador): **Mantenimiento › Eliminar OP anuladas** (`/mantenimiento/eliminar-ordenes-pago`, permiso `pagos.orden_pago.eliminar`), equivalente a `frmEliminarOrdenPago` del VB6: ejercicio, «Revisar» para listar las órdenes anuladas y los sueldos pendientes en 0, selección, confirmación en pantalla, «Eliminar» por fila y en bloque, y el resultado por orden (eliminadas y rechazadas con su motivo). Con el ejercicio bloqueado no ofrece eliminar y el core rechaza el borrado. Fechas sin corrimiento de zona ([eliminar-orden-pago.ts], [eliminar-orden-pago.html], [eliminar-orden-pago.service.ts], [fecha-calendario.ts], [app.ts], [app.routes.ts]).
+
+### Tests
+
+- test(administrador): `eliminar-orden-pago.spec.ts` y `eliminar-orden-pago.service.spec.ts`.
+
 ## [0.79.2] - 2026-12-21
 
 ### Added

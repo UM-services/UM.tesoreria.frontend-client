@@ -26,5 +26,17 @@ export class AppComponent {
     { label: 'Roles', path: '/roles' },
     { label: 'Catálogo', path: '/catalogo' },
     { label: 'Simulador', path: '/simulador' },
+    {
+      label: 'Mantenimiento',
+      path: '/mantenimiento',
+      soloGrupo: true,
+      children: [
+        {
+          label: 'Eliminar OP anuladas',
+          path: '/mantenimiento/eliminar-ordenes-pago',
+          permiso: 'pagos.orden_pago.eliminar',
+        },
+      ],
+    },
   ];
 }

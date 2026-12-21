@@ -68,6 +68,13 @@ export const appRoutes: Route[] = [
     ],
   },
   {
+    // Mantenimiento: eliminación definitiva de órdenes de pago anuladas y sueldos pendientes en 0.
+    path: 'mantenimiento/eliminar-ordenes-pago',
+    loadComponent: () =>
+      import('@tesoreria/feature-administrador').then(m => m.EliminarOrdenPagoComponent),
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('pagos.orden_pago.eliminar')],
+  },
+  {
     // Sólo administradores: asignación de roles y permisos a cualquier usuario.
     path: 'permisos',
     loadComponent: () => import('@tesoreria/feature-permisos').then(m => m.PermisosComponent),

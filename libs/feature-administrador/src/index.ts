@@ -6,3 +6,4 @@ export * from './lib/autorizantes-envio/autorizantes-envio';
 export * from './lib/autoridades-presupuesto/autoridades-presupuesto';
 export * from './lib/cotizaciones-minimas/cotizaciones-minimas';
 export * from './lib/cotizaciones-minimas/cotizacion-tramo.service';
+export * from './lib/eliminar-orden-pago/eliminar-orden-pago';
