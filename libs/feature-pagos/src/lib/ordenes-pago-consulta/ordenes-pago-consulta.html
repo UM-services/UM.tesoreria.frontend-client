@@ -1,0 +1,311 @@
+<div class="space-y-6">
+  <div class="um-page-header">
+    <div>
+      <p class="um-eyebrow">Pagos / Consultas</p>
+      <h1 class="um-page-title">Órdenes de pago</h1>
+      <p class="um-page-desc">
+        Todas las órdenes de pago del ejercicio con valores, vigentes y anuladas. Desde cada orden
+        podés imprimirla, ver su traza contable, anularla o corregir el beneficiario y el concepto.
+      </p>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="um-alert um-alert-error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (successMessage()) {
+    <div class="um-alert um-alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <form class="um-card space-y-4" (submit)="$event.preventDefault(); buscar()">
+    <div class="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+      <div class="md:col-span-2">
+        <label class="um-label" for="op-ejercicio">Ejercicio</label>
+        <select
+          id="op-ejercicio"
+          class="um-input"
+          [value]="ejercicioId() ?? ''"
+          (change)="setEjercicio($any($event.target).value)"
+        >
+          @for (ejercicio of ejercicios(); track ejercicio.ejercicioId) {
+            <option
+              [value]="ejercicio.ejercicioId"
+              [selected]="ejercicio.ejercicioId === ejercicioId()"
+            >
+              {{ ejercicio.nombre }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="md:col-span-4">
+        <span class="um-label">Proveedor</span>
+        @if (proveedor(); as proveedor) {
+          <div
+            class="flex items-center justify-between gap-3 rounded border border-um-border-strong bg-white px-3 py-2"
+          >
+            <div class="min-w-0">
+              <p class="truncate text-base font-bold text-um-ink">{{ proveedor.razonSocial }}</p>
+              <p class="text-xs text-um-muted">CUIT {{ proveedor.cuit }}</p>
+            </div>
+            <button
+              type="button"
+              class="um-link-btn shrink-0 text-xs"
+              (click)="todosLosProveedores()"
+            >
+              Todos
+            </button>
+          </div>
+        } @else {
+          <ui-buscador-proveedor (proveedorSelected)="onProveedorSelected($event)" />
+          <p class="mt-1 text-xs text-um-muted">Todos los proveedores y beneficiarios.</p>
+        }
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="um-label" for="op-desde">Desde</label>
+        <ui-input-fecha inputId="op-desde" [valor]="desde()" (valorChange)="setDesde($event)" />
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="um-label" for="op-hasta">Hasta</label>
+        <ui-input-fecha inputId="op-hasta" [valor]="hasta()" (valorChange)="setHasta($event)" />
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="um-label" for="op-cheque">Nº de cheque</label>
+        <input
+          id="op-cheque"
+          class="um-input"
+          inputmode="numeric"
+          [value]="numeroValor()"
+          (input)="setNumeroValor($any($event.target).value)"
+        />
+      </div>
+
+      <div class="md:col-span-6">
+        <label class="um-label" for="op-texto">Titular, concepto o beneficiario</label>
+        <input
+          id="op-texto"
+          class="um-input"
+          [value]="texto()"
+          (input)="setTexto($any($event.target).value)"
+        />
+      </div>
+
+      <div class="flex gap-2 md:col-span-6 md:justify-end">
+        <button
+          type="button"
+          class="um-btn-secondary"
+          [disabled]="cargando()"
+          (click)="limpiarFiltros()"
+        >
+          Limpiar
+        </button>
+        <button
+          type="submit"
+          class="um-btn-primary"
+          [disabled]="cargando() || ejercicioId() === null"
+        >
+          {{ cargando() ? 'Buscando…' : 'Buscar' }}
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <div class="overflow-hidden rounded-lg border border-um-border bg-white shadow-sm">
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-um-border bg-um-surface px-6 py-4"
+    >
+      <div>
+        <h2 class="text-base font-bold text-um-ink">Órdenes de pago</h2>
+        <p class="text-xs text-um-muted">
+          @if (cargando()) {
+            Cargando…
+          } @else if (ordenes().length) {
+            {{ ordenes().length }} órdenes ({{ cantidadAnuladas() }} anuladas)
+          } @else {
+            Por número, de la más reciente a la más antigua
+          }
+        </p>
+      </div>
+      @if (!cargando() && ordenes().length) {
+        <p class="text-sm text-um-ink">
+          Total vigentes: <span class="font-semibold">{{ totalVigentes() | number: '1.2-2' }}</span>
+        </p>
+      }
+    </div>
+
+    @if (cargando()) {
+      <div class="p-12 text-center">
+        <p class="text-sm text-um-muted">Cargando órdenes de pago…</p>
+      </div>
+    } @else if (buscado() && !ordenes().length) {
+      <div class="p-12 text-center">
+        <p class="text-sm font-semibold text-um-ink">Sin órdenes de pago</p>
+        <p class="mt-1 text-sm text-um-muted">No hay órdenes con valores para esos filtros.</p>
+      </div>
+    } @else if (ordenes().length) {
+      <div class="overflow-x-auto">
+        <table class="um-table">
+          <thead>
+            <tr>
+              <th>Nº</th>
+              @if (sinProveedor()) {
+                <th>Beneficiario</th>
+              }
+              <th>Concepto</th>
+              <th>Emisión</th>
+              <th>Estado</th>
+              <th class="text-right">Total</th>
+              <th class="text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (orden of ordenes(); track orden.proveedorMovimientoId) {
+              <tr>
+                <td class="whitespace-nowrap font-mono text-xs">{{ numero(orden) }}</td>
+                @if (sinProveedor()) {
+                  <td>
+                    <span class="block">{{
+                      orden.nombreBeneficiario || orden.proveedor || '—'
+                    }}</span>
+                    @if (orden.proveedor && orden.proveedor !== orden.nombreBeneficiario) {
+                      <span class="block text-xs text-um-muted">{{ orden.proveedor }}</span>
+                    }
+                  </td>
+                }
+                <td class="max-w-md">{{ orden.concepto }}</td>
+                <td class="whitespace-nowrap">
+                  @if (orden.fechaComprobante) {
+                    {{ emision(orden) | umFecha }}
+                  } @else {
+                    Sin fecha
+                  }
+                </td>
+                <td>
+                  @if (orden.anulada) {
+                    <span class="um-badge bg-red-100 text-red-800">Anulada</span>
+                  } @else {
+                    <span class="um-badge bg-green-100 text-green-800">Vigente</span>
+                  }
+                </td>
+                <td class="whitespace-nowrap text-right">{{ orden.importe | number: '1.2-2' }}</td>
+                <td class="whitespace-nowrap text-right">
+                  <div class="flex justify-end gap-1">
+                    <button
+                      type="button"
+                      class="um-btn-secondary text-xs"
+                      [disabled]="imprimiendo() !== null"
+                      (click)="imprimir(orden)"
+                    >
+                      {{
+                        imprimiendo() === orden.proveedorMovimientoId ? 'Generando…' : 'Imprimir'
+                      }}
+                    </button>
+                    @if (puedeVerTraza()) {
+                      <button
+                        type="button"
+                        class="um-btn-secondary text-xs"
+                        (click)="verTraza(orden)"
+                      >
+                        Traza
+                      </button>
+                    }
+                    @if (puedeAnular() && !orden.anulada) {
+                      <button
+                        type="button"
+                        class="um-btn-secondary text-xs"
+                        (click)="anular(orden)"
+                      >
+                        Anular
+                      </button>
+                    }
+                    @if (puedeEditar()) {
+                      <button
+                        type="button"
+                        class="um-btn-secondary text-xs"
+                        (click)="abrirEdicion(orden)"
+                      >
+                        Editar
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+              @if (edicion(); as edicion) {
+                @if (edicion.orden.proveedorMovimientoId === orden.proveedorMovimientoId) {
+                  <tr>
+                    <td [attr.colspan]="columnas()">
+                      <div
+                        class="border-l-4 border-amber-300 bg-amber-50/40 p-4"
+                        role="dialog"
+                        aria-labelledby="op-edicion-titulo"
+                      >
+                        <h2 id="op-edicion-titulo" class="um-section">
+                          Editar orden de pago {{ numero(edicion.orden) }}
+                        </h2>
+                        <p class="mt-2 text-sm text-um-muted">
+                          Sólo cambia el beneficiario y el concepto: no modifica asientos, valores
+                          ni importes.
+                        </p>
+                        <div class="mt-4 grid gap-4">
+                          <div>
+                            <label class="um-label" for="op-edicion-beneficiario"
+                              >Beneficiario</label
+                            >
+                            <input
+                              id="op-edicion-beneficiario"
+                              class="um-input"
+                              [maxLength]="maxBeneficiario"
+                              [value]="edicion.nombreBeneficiario"
+                              (input)="setEdicionBeneficiario($any($event.target).value)"
+                            />
+                          </div>
+                          <div>
+                            <label class="um-label" for="op-edicion-concepto">Concepto</label>
+                            <textarea
+                              id="op-edicion-concepto"
+                              class="um-input"
+                              rows="3"
+                              [maxLength]="maxConcepto"
+                              [value]="edicion.concepto"
+                              (input)="setEdicionConcepto($any($event.target).value)"
+                            ></textarea>
+                            <p class="mt-1 text-xs text-um-muted">
+                              {{ edicion.concepto.length }} / {{ maxConcepto }}
+                            </p>
+                          </div>
+                        </div>
+                        <div class="mt-4 flex flex-wrap justify-end gap-2">
+                          <button
+                            type="button"
+                            class="um-btn-secondary"
+                            [disabled]="guardando()"
+                            (click)="cerrarEdicion()"
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            type="button"
+                            id="btn-guardar-orden-pago"
+                            class="um-btn-primary"
+                            [disabled]="guardando() || !edicionValida()"
+                            (click)="guardarEdicion()"
+                          >
+                            {{ guardando() ? 'Guardando…' : 'Guardar' }}
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

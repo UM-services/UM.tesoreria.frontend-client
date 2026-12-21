@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { fechaCalendario } from '../fecha-calendario';
 import { Observable } from 'rxjs';
 import { mensajeDeError, PermisosService } from '@tesoreria/shared-api';
 import { FechaPipe, PermisoDirective } from '@tesoreria/ui-layout';
@@ -48,6 +50,7 @@ export class TrazaContableComponent {
   private readonly api = inject(TrazaContableService);
   private readonly permisos = inject(PermisosService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly prefijo = signal<number | null>(null);
   readonly numeroComprobante = signal<number | null>(null);
@@ -73,6 +76,17 @@ export class TrazaContableComponent {
   });
 
   readonly exigeForzar = computed(() => this.plan()?.requiereForzar ?? false);
+
+  readonly fecha = fechaCalendario;
+
+  constructor() {
+    // Desde la consulta de órdenes de pago se llega con `?id=<proveedorMovimientoId>`.
+    const id = Number(this.route?.snapshot.queryParamMap.get('id'));
+    if (Number.isInteger(id) && id > 0) {
+      this.movimientoId.set(id);
+      this.buscarPorId();
+    }
+  }
 
   setPrefijo(valor: string): void {
     this.prefijo.set(valor === '' ? null : Number(valor));

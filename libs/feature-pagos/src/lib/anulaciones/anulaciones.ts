@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { fechaCalendario } from '../fecha-calendario';
 import { Observable } from 'rxjs';
 import { mensajeDeError, PermisosService } from '@tesoreria/shared-api';
 import {
@@ -82,6 +84,7 @@ export class AnulacionesComponent {
   private readonly api = inject(AnulacionesService);
   private readonly permisos = inject(PermisosService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly modo = signal<Modo>('comprobante');
   readonly proveedor = signal<ProveedorSearchResponse | null>(null);
@@ -120,6 +123,18 @@ export class AnulacionesComponent {
       ? 'Elimina el comprobante, sus pagos, valores y asientos contables. No se puede deshacer.'
       : 'Marca la orden de pago como anulada y anula sus valores, sin borrar los registros.',
   );
+
+  readonly fecha = fechaCalendario;
+
+  constructor() {
+    // Desde la consulta de órdenes de pago se llega con `?id=<proveedorMovimientoId>`.
+    const id = Number(this.route?.snapshot.queryParamMap.get('id'));
+    if (Number.isInteger(id) && id > 0) {
+      this.modo.set('ordenPago');
+      this.movimientoId.set(id);
+      this.buscarPorId();
+    }
+  }
 
   setModo(modo: Modo): void {
     this.modo.set(modo);

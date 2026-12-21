@@ -153,7 +153,7 @@
           <p class="text-base font-bold text-um-ink">{{ orden.nombreBeneficiario }}</p>
           <p class="text-sm text-um-muted">
             {{ orden.comprobante?.descripcion ?? 'Comprobante' }}
-            {{ orden.prefijo }}-{{ orden.numeroComprobante }} · {{ orden.fechaComprobante | umFecha }}
+            {{ orden.prefijo }}-{{ orden.numeroComprobante }} · {{ fecha(orden.fechaComprobante) | umFecha }}
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -205,7 +205,7 @@
                     <p class="font-medium">{{ movimiento.comprobanteDescripcion }}</p>
                     <p class="text-sm text-um-muted">{{ movimiento.numero }}</p>
                   </td>
-                  <td class="whitespace-nowrap">{{ movimiento.fechaComprobante | umFecha }}</td>
+                  <td class="whitespace-nowrap">{{ fecha(movimiento.fechaComprobante) | umFecha }}</td>
                   <td class="text-right">{{ formatear(movimiento.importe) }}</td>
                   <td class="text-right">{{ formatear(movimiento.saldo) }}</td>
                   <td>

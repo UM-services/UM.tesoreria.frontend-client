@@ -58,6 +58,22 @@ export const ORDENES_PAGO_DIRECTAS_ROUTES: Route[] = [
   },
 ];
 
+/** Consulta de todas las órdenes de pago del ejercicio, con impresión, traza, anulación y edición. */
+export const ORDENES_PAGO_CONSULTA_ROUTES: Route[] = [
+  {
+    path: '',
+    canActivate: [permisoGuard('pagos.orden_pago.consultar')],
+    loadComponent: () =>
+      import('./ordenes-pago-consulta/ordenes-pago-consulta').then(
+        (m) => m.OrdenesPagoConsultaComponent,
+      ),
+  },
+  {
+    path: '**',
+    redirectTo: '',
+  },
+];
+
 /** Traza contable de una orden de pago: análisis (dry-run) y reconstrucción idempotente. */
 export const TRAZA_CONTABLE_ROUTES: Route[] = [
   {

@@ -46,6 +46,13 @@ export const appRoutes: Route[] = [
     canActivate: [authGuard, usuarioInternoGuard, permisoGuard('pagos.orden_pago.consultar')],
   },
   {
+    // Consultas: todas las órdenes de pago del ejercicio.
+    path: 'consultas/ordenes-pago',
+    loadChildren: () =>
+      import('@tesoreria/feature-pagos').then(m => m.ORDENES_PAGO_CONSULTA_ROUTES),
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('pagos.orden_pago.consultar')],
+  },
+  {
     // Órdenes de pago directas: egreso sin proveedor ni facturas.
     path: 'ordenes-pago-directas',
     loadChildren: () =>

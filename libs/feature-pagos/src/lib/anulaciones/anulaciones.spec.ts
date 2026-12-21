@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { signal } from '@angular/core';
 import { API_URL, PermisosService } from '@tesoreria/shared-api';
 import { Observable, of, throwError } from 'rxjs';
@@ -124,6 +125,14 @@ describe('AnulacionesComponent', () => {
     );
   });
 
+  it('muestra la fecha del comprobante sin corrimiento de zona', async () => {
+    await crear();
+    elegirProveedor();
+
+    expect(fixture.nativeElement.textContent).toContain('01/11/2026');
+    expect(fixture.nativeElement.textContent).not.toContain('31/10/2026');
+  });
+
   it('en modo orden de pago sólo muestra los comprobantes que son OP', async () => {
     await crear();
     elegirProveedor();
@@ -198,7 +207,10 @@ describe('AnulacionesComponent', () => {
   });
 
   it('no ofrece operar comprobantes sin permiso de anulación de OP', async () => {
-    const permisos = { hasPermiso: vi.fn(() => false), hasPermisoSignal: vi.fn(() => signal(false)) };
+    const permisos = {
+      hasPermiso: vi.fn(() => false),
+      hasPermisoSignal: vi.fn(() => signal(false)),
+    };
     TestBed.resetTestingModule();
     api = apiMock();
     api.listar = vi.fn(() => of([{ ...FACTURA, requierePrivilegioOp: true }]));
@@ -218,5 +230,38 @@ describe('AnulacionesComponent', () => {
     elegirProveedor();
 
     expect(componente.puedeOperarFila(componente.visibles()[0])).toBe(false);
+  });
+});
+
+describe('AnulacionesComponent con ?id', () => {
+  afterEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  it('abre en modo orden de pago con la OP que llega desde la consulta', async () => {
+    const api = apiMock();
+    await TestBed.configureTestingModule({
+      imports: [AnulacionesComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: '/api/tesoreria/core/auth' },
+        {
+          provide: PermisosService,
+          useValue: { hasPermiso: vi.fn(() => true), hasPermisoSignal: vi.fn(() => signal(true)) },
+        },
+        { provide: AnulacionesService, useValue: api },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ id: '2000' }) } },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AnulacionesComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.modo()).toBe('ordenPago');
+    expect(api.buscarPorId).toHaveBeenCalledWith(2000);
+    expect(fixture.componentInstance.ordenResuelta()?.proveedorMovimientoId).toBe(2000);
   });
 });

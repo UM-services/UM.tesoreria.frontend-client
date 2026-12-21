@@ -1,15 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { signal } from '@angular/core';
 import { API_URL, PermisosService } from '@tesoreria/shared-api';
 import { Observable, of } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  OrdenPagoReferencia,
-  TrazaContableService,
-  TrazaPlan,
-} from './traza-contable.service';
+import { OrdenPagoReferencia, TrazaContableService, TrazaPlan } from './traza-contable.service';
 import { TrazaContableComponent } from './traza-contable';
 
 const ORDEN: OrdenPagoReferencia = {
@@ -144,6 +141,19 @@ describe('TrazaContableComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Líneas a eliminar');
   });
 
+  it('muestra las fechas de la orden y de los asientos sin corrimiento de zona', async () => {
+    await crear();
+    buscarOrden();
+    componente.analizar();
+    fixture.detectChanges();
+
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('01/11/2026');
+    expect(texto).toContain('21/11/2026');
+    expect(texto).not.toContain('31/10/2026');
+    expect(texto).not.toContain('20/11/2026');
+  });
+
   it('exige marcar Forzar cuando el plan comparte asientos', async () => {
     await crear();
     buscarOrden();
@@ -185,5 +195,37 @@ describe('TrazaContableComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('#btn-reconstruir-traza')).toBeNull();
+  });
+});
+
+describe('TrazaContableComponent con ?id', () => {
+  afterEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  it('resuelve la OP que llega desde la consulta de órdenes de pago', async () => {
+    const api = apiMock();
+    await TestBed.configureTestingModule({
+      imports: [TrazaContableComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_URL, useValue: '/api/tesoreria/core/auth' },
+        {
+          provide: PermisosService,
+          useValue: { hasPermiso: vi.fn(() => true), hasPermisoSignal: vi.fn(() => signal(true)) },
+        },
+        { provide: TrazaContableService, useValue: api },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ id: '5' }) } },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TrazaContableComponent);
+    fixture.detectChanges();
+
+    expect(api.buscarPorId).toHaveBeenCalledWith(5);
+    expect(fixture.componentInstance.orden()?.proveedorMovimientoId).toBe(5);
   });
 });

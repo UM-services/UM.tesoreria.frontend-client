@@ -84,7 +84,7 @@
             <p class="text-sm text-um-muted">
               {{ orden.comprobante?.descripcion ?? 'Comprobante' }}
               {{ orden.prefijo }}-{{ orden.numeroComprobante }}
-              · {{ orden.fechaComprobante | umFecha }}
+              · {{ fecha(orden.fechaComprobante) | umFecha }}
             </p>
             <p class="text-sm text-um-muted">Id movimiento {{ orden.proveedorMovimientoId }}</p>
           </div>
@@ -164,7 +164,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p class="text-sm font-medium">
-                {{ asiento.fechaContable | umFecha }}
+                {{ fecha(asiento.fechaContable) | umFecha }}
                 · Orden {{ asiento.ordenContable ?? 'a reservar' }}
                 · Origen {{ origenes(asiento) }}
               </p>

@@ -1,3 +1,4 @@
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -96,5 +97,82 @@ describe('InputFechaComponent', () => {
 
     component.setDisabledState(false);
     expect(component.disabled).toBe(false);
+  });
+
+  it('el guard no bloquea un cambio real de valor en el binding directo', () => {
+    component.valor = '2026-10-26';
+    component.valor = '2026-10-27';
+    expect(component.texto).toBe('27/10/2026');
+
+    component.valor = '';
+    expect(component.texto).toBe('');
+  });
+});
+
+@Component({
+  imports: [InputFechaComponent],
+  template: `<ui-input-fecha inputId="f" [valor]="fecha()" (valorChange)="fecha.set($event)" />`,
+})
+class HostComponent {
+  readonly fecha = signal('2017-12-01');
+}
+
+describe('InputFechaComponent con [valor] / (valorChange) sobre una fecha cargada', () => {
+  function crearHost() {
+    const fixture = TestBed.configureTestingModule({ imports: [HostComponent] }).createComponent(
+      HostComponent,
+    );
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#f') as HTMLInputElement;
+
+    const escribir = (valor: string, cursor = valor.length) => {
+      input.value = valor;
+      input.setSelectionRange(cursor, cursor);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+    };
+    return { fixture, input, escribir, host: fixture.componentInstance };
+  }
+
+  it('tipear encima de la fecha cargada reemplaza el texto sin perder el primer dígito', () => {
+    const { input, escribir, host } = crearHost();
+    expect(input.value).toBe('01/12/2017');
+
+    let primero = true;
+    for (const digito of '01032026') {
+      escribir(primero ? digito : input.value + digito);
+      primero = false;
+    }
+
+    expect(input.value).toBe('01/03/2026');
+    expect(host.fecha()).toBe('2026-03-01');
+  });
+
+  it('Backspace en el medio de una fecha válida deja el texto parcial y no lo vacía', () => {
+    const { input, escribir, host } = crearHost();
+
+    escribir('01/2/2017', 4);
+
+    expect(input.value).not.toBe('');
+    expect(input.value.startsWith('01/2')).toBe(true);
+    expect(host.fecha()).toBe('');
+  });
+
+  it('el reset del padre de una fecha válida a vacío limpia el texto', () => {
+    const { fixture, input, host } = crearHost();
+
+    host.fecha.set('');
+    fixture.detectChanges();
+
+    expect(input.value).toBe('');
+  });
+
+  it('un cambio real del padre actualiza el texto', () => {
+    const { fixture, input, host } = crearHost();
+
+    host.fecha.set('2026-03-01');
+    fixture.detectChanges();
+
+    expect(input.value).toBe('01/03/2026');
   });
 });
