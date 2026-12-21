@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_URL } from '@tesoreria/shared-api';
 
-export type MotivoEliminable = 'ANULADA' | 'SUELDO_PENDIENTE';
+export type MotivoEliminable = 'ANULADA';
 
 /** Fila de `GET /pagos/ordenPago/eliminables/{ejercicioId}`. */
 export interface OrdenEliminable {
@@ -32,7 +32,7 @@ export interface ResultadoEliminacion {
 }
 
 /**
- * Mantenimiento: eliminación de órdenes de pago anuladas y de sueldos pendientes en 0
+ * Mantenimiento: eliminación de órdenes de pago anuladas
  * (legacy `frmEliminarOrdenPago`). El core revalida cada orden antes de borrar.
  */
 @Injectable({ providedIn: 'root' })

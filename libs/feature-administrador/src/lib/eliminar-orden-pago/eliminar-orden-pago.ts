@@ -27,8 +27,8 @@ interface Confirmacion {
 
 /**
  * Administrador > Mantenimiento > Eliminar OP anuladas (legacy `frmEliminarOrdenPago`): las órdenes
- * anuladas y los sueldos pendientes en 0 del ejercicio, para eliminarlas de a una o en bloque.
- * El borrado es físico y el core lo rechaza en un ejercicio bloqueado.
+ * anuladas del ejercicio, para eliminarlas de a una o en bloque. El borrado es físico y el core
+ * rechaza, sin efectos, las órdenes con asientos, conciliación o ejercicios cerrados.
  */
 @Component({
   selector: 'app-eliminar-orden-pago',
@@ -59,11 +59,16 @@ export class EliminarOrdenPagoComponent {
   readonly errorMessage = signal('');
 
   readonly bloqueado = computed(() => this.ordenes().some((orden) => orden.ejercicioBloqueado));
+  readonly seleccionables = computed(() =>
+    this.ordenes().filter((orden) => !orden.ejercicioBloqueado),
+  );
   readonly seleccionadas = computed(() =>
-    this.ordenes().filter((orden) => this.seleccion().has(orden.proveedorMovimientoId)),
+    this.seleccionables().filter((orden) => this.seleccion().has(orden.proveedorMovimientoId)),
   );
   readonly todasSeleccionadas = computed(
-    () => this.ordenes().length > 0 && this.seleccionadas().length === this.ordenes().length,
+    () =>
+      this.seleccionables().length > 0 &&
+      this.seleccionadas().length === this.seleccionables().length,
   );
   readonly hayResultado = computed(
     () => this.eliminadas().length > 0 || this.rechazadas().length > 0,
@@ -96,8 +101,8 @@ export class EliminarOrdenPagoComponent {
     return `${String(orden.prefijo ?? 0).padStart(4, '0')}-${String(orden.numeroComprobante ?? 0).padStart(8, '0')}`;
   }
 
-  etiqueta(orden: OrdenEliminable): string {
-    return orden.motivo === 'ANULADA' ? 'Anulada' : 'Sueldo pendiente en 0';
+  etiqueta(): string {
+    return 'Anulada';
   }
 
   revisar(): void {
@@ -127,6 +132,9 @@ export class EliminarOrdenPagoComponent {
   }
 
   alternar(orden: OrdenEliminable): void {
+    if (orden.ejercicioBloqueado) {
+      return;
+    }
     const siguiente = new Set(this.seleccion());
     if (!siguiente.delete(orden.proveedorMovimientoId)) {
       siguiente.add(orden.proveedorMovimientoId);
@@ -138,16 +146,17 @@ export class EliminarOrdenPagoComponent {
     this.seleccion.set(
       this.todasSeleccionadas()
         ? new Set()
-        : new Set(this.ordenes().map((orden) => orden.proveedorMovimientoId)),
+        : new Set(this.seleccionables().map((orden) => orden.proveedorMovimientoId)),
     );
   }
 
   pedirConfirmacion(ordenes: OrdenEliminable[]): void {
-    if (!ordenes.length || this.eliminando()) {
+    const elegibles = ordenes.filter((orden) => !orden.ejercicioBloqueado);
+    if (!elegibles.length || this.eliminando()) {
       return;
     }
     this.errorMessage.set('');
-    this.confirmacion.set({ ordenes });
+    this.confirmacion.set({ ordenes: elegibles });
   }
 
   cancelarConfirmacion(): void {

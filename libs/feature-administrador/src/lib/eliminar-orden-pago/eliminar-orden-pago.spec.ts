@@ -25,18 +25,16 @@ const ANULADA: OrdenEliminable = {
   ejercicioBloqueado: false,
 };
 
-const SUELDO: OrdenEliminable = {
+const OTRA: OrdenEliminable = {
   ...ANULADA,
   proveedorMovimientoId: 8,
   numeroComprobante: 30,
-  nombreBeneficiario: 'Personal',
-  concepto: 'Sueldos mayo',
-  fechaAnulacion: null,
-  motivo: 'SUELDO_PENDIENTE',
-  importe: 0,
+  nombreBeneficiario: 'Otro Proveedor',
+  concepto: 'Otro pago anulado',
+  importe: 800,
 };
 
-function apiMock(ordenes: OrdenEliminable[] = [ANULADA, SUELDO]) {
+function apiMock(ordenes: OrdenEliminable[] = [ANULADA, OTRA]) {
   return {
     candidatas: vi.fn<(id: number) => Observable<OrdenEliminable[]>>(() => of(ordenes)),
     eliminar: vi.fn(),
@@ -100,7 +98,7 @@ describe('EliminarOrdenPagoComponent', () => {
     expect(api.candidatas).toHaveBeenCalledWith(2019);
     expect(texto()).toContain('2019-00000031');
     expect(texto()).toContain('Anulada');
-    expect(texto()).toContain('Sueldo pendiente en 0');
+    expect(texto()).not.toContain('Sueldo');
     expect(texto()).toContain('10/05/2019');
     expect(texto()).not.toContain('09/05/2019');
   });
@@ -180,6 +178,30 @@ describe('EliminarOrdenPagoComponent', () => {
     expect(texto()).not.toContain('Eliminar todas');
   });
 
+  it('no deja seleccionar ni eliminar una orden de ejercicio bloqueado', async () => {
+    const bloqueada = { ...OTRA, ejercicioBloqueado: true };
+    await crear([ANULADA, bloqueada]);
+    componente.revisar();
+    fixture.detectChanges();
+
+    const casillas = Array.from(
+      fixture.nativeElement.querySelectorAll('tbody input[type="checkbox"]'),
+    ) as HTMLInputElement[];
+    expect(casillas.map((c) => c.disabled)).toEqual([false, true]);
+    expect(componente.seleccionables()).toEqual([ANULADA]);
+
+    componente.alternar(bloqueada);
+    expect(componente.seleccion().size).toBe(0);
+    componente.alternarTodas();
+    expect(Array.from(componente.seleccion())).toEqual([7]);
+
+    componente.pedirConfirmacion([ANULADA, bloqueada]);
+    expect(componente.confirmacion()?.ordenes).toEqual([ANULADA]);
+    componente.cancelarConfirmacion();
+    componente.pedirConfirmacion([bloqueada]);
+    expect(componente.confirmacion()).toBeNull();
+  });
+
   it('sin el permiso no ofrece botones ni casillas', async () => {
     await crear(undefined, false);
     componente.revisar();
@@ -206,10 +228,10 @@ describe('EliminarOrdenPagoComponent', () => {
     const vieja = new Subject<OrdenEliminable[]>();
     api.candidatas.mockReturnValueOnce(vieja);
     componente.revisar();
-    api.candidatas.mockReturnValueOnce(of([SUELDO]));
+    api.candidatas.mockReturnValueOnce(of([OTRA]));
     componente.revisar();
     vieja.next([ANULADA]);
 
-    expect(componente.ordenes()).toEqual([SUELDO]);
+    expect(componente.ordenes()).toEqual([OTRA]);
   });
 });

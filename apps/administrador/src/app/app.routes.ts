@@ -68,7 +68,7 @@ export const appRoutes: Route[] = [
     ],
   },
   {
-    // Mantenimiento: eliminación definitiva de órdenes de pago anuladas y sueldos pendientes en 0.
+    // Mantenimiento: eliminación definitiva de órdenes de pago anuladas.
     path: 'mantenimiento/eliminar-ordenes-pago',
     loadComponent: () =>
       import('@tesoreria/feature-administrador').then(m => m.EliminarOrdenPagoComponent),

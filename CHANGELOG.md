@@ -4,7 +4,7 @@
 
 ### Added
 
-- feat(administrador): **Mantenimiento › Eliminar OP anuladas** (`/mantenimiento/eliminar-ordenes-pago`, permiso `pagos.orden_pago.eliminar`), equivalente a `frmEliminarOrdenPago` del VB6: ejercicio, «Revisar» para listar las órdenes anuladas y los sueldos pendientes en 0, selección, confirmación en pantalla, «Eliminar» por fila y en bloque, y el resultado por orden (eliminadas y rechazadas con su motivo). Con el ejercicio bloqueado no ofrece eliminar y el core rechaza el borrado. Fechas sin corrimiento de zona ([eliminar-orden-pago.ts], [eliminar-orden-pago.html], [eliminar-orden-pago.service.ts], [fecha-calendario.ts], [app.ts], [app.routes.ts]).
+- feat(administrador): **Mantenimiento › Eliminar OP anuladas** (`/mantenimiento/eliminar-ordenes-pago`, permiso `pagos.orden_pago.eliminar`), equivalente a `frmEliminarOrdenPago` del VB6: ejercicio, «Revisar» para listar las órdenes anuladas (nunca vigentes ni sueldos en 0), selección, confirmación en pantalla, «Eliminar» por fila y en bloque, y el resultado por orden (eliminadas y rechazadas con su motivo). Las órdenes de un ejercicio bloqueado no se pueden seleccionar ni eliminar, y el core rechaza sin efectos las que tengan asientos, conciliación o ejercicios cerrados; las facturas recuperan sólo el importe que aplicaba la orden. Fechas sin corrimiento de zona ([eliminar-orden-pago.ts], [eliminar-orden-pago.html], [eliminar-orden-pago.service.ts], [fecha-calendario.ts], [app.ts], [app.routes.ts]).
 
 ### Tests
 

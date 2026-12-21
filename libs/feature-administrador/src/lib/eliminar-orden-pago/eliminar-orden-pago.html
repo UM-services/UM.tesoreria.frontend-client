@@ -4,9 +4,10 @@
       <p class="um-eyebrow">Administrador / Mantenimiento</p>
       <h1 class="um-page-title">Eliminar OP anuladas</h1>
       <p class="um-page-desc">
-        Órdenes de pago anuladas y sueldos pendientes en 0 de un ejercicio. La eliminación es
-        definitiva: borra la orden, sus valores, su libro banco y sus asientos, y libera las
-        facturas que cancelaba. Un ejercicio bloqueado se rechaza.
+        Órdenes de pago anuladas de un ejercicio. La eliminación es definitiva: borra la orden, sus
+        valores y su libro banco, y las facturas recuperan sólo el importe que esta orden había
+        aplicado. Se rechaza una orden con asientos, libro banco conciliado o un ejercicio cerrado
+        (de la orden, de sus facturas o de sus valores).
       </p>
     </div>
   </div>
@@ -109,10 +110,10 @@
               type="button"
               class="um-btn-secondary"
               id="eop-eliminar-todas"
-              [disabled]="eliminando()"
-              (click)="pedirConfirmacion(ordenes())"
+              [disabled]="eliminando() || !seleccionables().length"
+              (click)="pedirConfirmacion(seleccionables())"
             >
-              Eliminar todas ({{ ordenes().length }})
+              Eliminar todas ({{ seleccionables().length }})
             </button>
           </div>
         }
@@ -135,8 +136,10 @@
             {{ confirmacion.ordenes.length === 1 ? 'orden de pago' : 'órdenes de pago' }}
           </h3>
           <p class="mt-2 text-sm text-um-muted">
-            Se borran definitivamente la orden, sus valores, su libro banco y sus asientos, y las
-            facturas que cancelaba vuelven a tener saldo. No se puede deshacer.
+            Se borran definitivamente la orden, sus valores y su libro banco; las facturas recuperan
+            sólo el importe aplicado por esta orden y conservan los demás pagos. El servidor revisa
+            cada orden y rechaza las que tengan asientos, conciliación o ejercicios cerrados. No se
+            puede deshacer.
           </p>
           <div class="mt-4 flex flex-wrap justify-end gap-2">
             <button
@@ -163,9 +166,7 @@
       @if (!cargando() && !ordenes().length) {
         <div class="p-12 text-center">
           <p class="text-sm font-semibold text-um-ink">Sin órdenes de pago eliminables</p>
-          <p class="mt-1 text-sm text-um-muted">
-            El ejercicio no tiene órdenes anuladas ni sueldos pendientes en 0.
-          </p>
+          <p class="mt-1 text-sm text-um-muted">El ejercicio no tiene órdenes anuladas.</p>
         </div>
       } @else if (ordenes().length) {
         <div class="overflow-x-auto">
@@ -178,6 +179,7 @@
                       type="checkbox"
                       aria-label="Seleccionar todas"
                       [checked]="todasSeleccionadas()"
+                      [disabled]="!seleccionables().length || eliminando()"
                       (change)="alternarTodas()"
                     />
                   }
@@ -200,6 +202,7 @@
                         type="checkbox"
                         [attr.aria-label]="'Seleccionar ' + numero(orden)"
                         [checked]="seleccion().has(orden.proveedorMovimientoId)"
+                        [disabled]="orden.ejercicioBloqueado || eliminando()"
                         (change)="alternar(orden)"
                       />
                     }
@@ -215,15 +218,7 @@
                     }
                   </td>
                   <td>
-                    <span
-                      class="um-badge"
-                      [class]="
-                        orden.motivo === 'ANULADA'
-                          ? 'bg-red-100 text-red-800'
-                          : 'bg-amber-100 text-amber-800'
-                      "
-                      >{{ etiqueta(orden) }}</span
-                    >
+                    <span class="um-badge" class="bg-red-100 text-red-800">{{ etiqueta() }}</span>
                   </td>
                   <td class="whitespace-nowrap text-right">
                     {{ orden.importe | number: '1.2-2' }}
