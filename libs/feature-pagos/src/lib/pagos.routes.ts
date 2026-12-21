@@ -120,7 +120,8 @@ export const ANULACIONES_ROUTES: Route[] = [
   {
     path: '',
     canActivate: [permisoGuard('pagos.orden_pago.anular')],
-    loadComponent: () => import('./anulaciones/anulaciones').then((m) => m.AnulacionesComponent),
+    loadComponent: () =>
+      import('./anulaciones/anulaciones').then((m) => m.AnulacionesComponent),
   },
   {
     path: '**',

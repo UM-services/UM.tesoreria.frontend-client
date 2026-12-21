@@ -18,8 +18,14 @@ import {
   PermisoDirective,
   ProveedorSearchResponse,
 } from '@tesoreria/ui-layout';
-import { AnulacionRechazada, AnulacionesService } from './anulaciones.service';
-import { ProveedorMovimientoResumen, textoMotivo } from '../models/comprobantes.models';
+import {
+  AnulacionRechazada,
+  AnulacionesService,
+} from './anulaciones.service';
+import {
+  ProveedorMovimientoResumen,
+  textoMotivo,
+} from '../models/comprobantes.models';
 import { OrdenPagoReferencia } from '../traza-contable/traza-contable.service';
 
 /** Permiso adicional para anular comprobantes que son orden de pago. */
@@ -64,7 +70,12 @@ function haceUnAnio(): string {
 @Component({
   selector: 'app-anulaciones',
   standalone: true,
-  imports: [BuscadorProveedorComponent, InputFechaComponent, FechaPipe, PermisoDirective],
+  imports: [
+    BuscadorProveedorComponent,
+    InputFechaComponent,
+    FechaPipe,
+    PermisoDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './anulaciones.html',
 })
@@ -229,7 +240,9 @@ export class AnulacionesComponent {
       if (!movimiento.anulable) {
         return false;
       }
-      return !movimiento.requierePrivilegioOp || this.permisos.hasPermiso(PERMISO_ANULAR_OP);
+      return (
+        !movimiento.requierePrivilegioOp || this.permisos.hasPermiso(PERMISO_ANULAR_OP)
+      );
     }
     return true;
   }

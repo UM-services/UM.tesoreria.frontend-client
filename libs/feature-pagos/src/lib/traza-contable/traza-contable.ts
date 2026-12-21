@@ -204,9 +204,7 @@ export class TrazaContableComponent {
   }
 
   accion(asiento: TrazaAsiento): { texto: string; clase: string } {
-    return (
-      ACCIONES[asiento.accion] ?? { texto: asiento.accion, clase: 'bg-slate-100 text-slate-700' }
-    );
+    return ACCIONES[asiento.accion] ?? { texto: asiento.accion, clase: 'bg-slate-100 text-slate-700' };
   }
 
   origenes(asiento: TrazaAsiento): string {
