@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.79.2] - 2026-12-21
+
+### Added
+
+- feat(pagos): pantalla **Consultas › Órdenes de pago** (`/consultas/ordenes-pago`), equivalente a `frmListadoOrdenesPago` del VB6: ejercicio, proveedor, fechas, número de cheque y texto; tabla con número, beneficiario, concepto, emisión, estado e importe; acciones por fila de detalle, impresión, traza contable, anulación y edición de beneficiario y concepto. Traza contable y Anulación de OP aceptan `?id=` para abrir la orden elegida ([ordenes-pago-consulta.ts], [ordenes-pago-consulta.html], [ordenes-pago-consulta.service.ts], [pagos.routes.ts], [app.routes.ts], [app.ts]).
+
+### Tests
+
+- test(pagos): `ordenes-pago-consulta.spec.ts`, `ordenes-pago-consulta.service.spec.ts` y las specs de traza contable y anulaciones con `?id=`.
+
 ## [0.79.1] - 2026-12-17
 
 ### Added
