@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EjerciciosService, PermisosService } from '@tesoreria/shared-api';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EliminarOrdenPagoComponent } from './eliminar-orden-pago';
 import {
@@ -119,6 +119,26 @@ describe('EliminarOrdenPagoComponent', () => {
     expect(api.eliminarVarias).toHaveBeenCalledWith(2019, [7]);
     expect(componente.ordenes().map((o) => o.proveedorMovimientoId)).toEqual([8]);
     expect(texto()).toContain('1 orden eliminada');
+  });
+
+  it('no deja cambiar de ejercicio mientras elimina', async () => {
+    await crear();
+    const enVuelo = new Subject<ResultadoEliminacion>();
+    api.eliminarVarias.mockReturnValueOnce(enVuelo);
+    componente.revisar();
+    componente.pedirConfirmacion([ANULADA]);
+    fixture.detectChanges();
+    const selector = () => fixture.nativeElement.querySelector('#eop-ejercicio') as HTMLSelectElement;
+    expect(selector().disabled).toBe(false);
+
+    componente.confirmar();
+    fixture.detectChanges();
+    expect(selector().disabled).toBe(true);
+
+    enVuelo.next({ eliminadas: [ANULADA], rechazadas: [] });
+    enVuelo.complete();
+    fixture.detectChanges();
+    expect(selector().disabled).toBe(false);
   });
 
   it('el borrado masivo muestra las eliminadas y las rechazadas con su motivo', async () => {

@@ -23,6 +23,7 @@
           id="eop-ejercicio"
           class="um-input"
           [value]="ejercicioId() ?? ''"
+          [disabled]="eliminando()"
           (change)="setEjercicio($any($event.target).value)"
         >
           @for (ejercicio of ejercicios(); track ejercicio.ejercicioId) {
