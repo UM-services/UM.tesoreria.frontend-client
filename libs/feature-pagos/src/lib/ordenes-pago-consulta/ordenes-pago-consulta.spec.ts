@@ -193,6 +193,44 @@ describe('OrdenesPagoConsultaComponent', () => {
     expect(componente.successMessage()).toContain('2025-00000012');
   });
 
+  it('abre el editor en una fila contigua a la orden elegida', async () => {
+    await crear();
+    componente.abrirEdicion(ANULADA);
+    fixture.detectChanges();
+
+    const filas = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('table tbody tr'),
+    );
+    const editor = filas.findIndex((fila) => fila.querySelector('#op-edicion-beneficiario'));
+    expect(editor).toBe(2);
+    expect(filas[editor - 1].textContent).toContain('2025-00000020');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('#op-edicion-beneficiario'),
+    ).toHaveLength(1);
+  });
+
+  it('muestra la emisión como fecha de calendario sin corrimiento de zona', async () => {
+    await crear();
+
+    expect(componente.emision({ ...VIGENTE, fechaComprobante: '2025-03-04T00:00:00Z' })).toBe(
+      '2025-03-04T00:00:00',
+    );
+    expect(componente.emision({ ...VIGENTE, fechaComprobante: null })).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('04/03/2025');
+  });
+
+  it('muestra Cargando en vez del conteo anterior mientras busca', async () => {
+    await crear();
+    const nueva = new Subject<OrdenPagoResumen[]>();
+    api.buscar.mockReturnValueOnce(nueva);
+    componente.buscar();
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent as string;
+    expect(texto).toContain('Cargando…');
+    expect(texto).not.toContain('órdenes (');
+  });
+
   it('no guarda una edición vacía o demasiado larga', async () => {
     await crear();
     componente.abrirEdicion(VIGENTE);

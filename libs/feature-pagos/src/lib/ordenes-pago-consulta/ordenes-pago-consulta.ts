@@ -90,6 +90,7 @@ export class OrdenesPagoConsultaComponent {
     () => this.ordenes().filter((orden) => orden.anulada).length,
   );
   readonly sinProveedor = computed(() => this.proveedor() === null);
+  readonly columnas = computed(() => (this.sinProveedor() ? 7 : 6));
 
   constructor() {
     inject(EjerciciosService)
@@ -190,6 +191,10 @@ export class OrdenesPagoConsultaComponent {
     this.buscar();
   }
 
+  emision(orden: OrdenPagoResumen): string | null {
+    return orden.fechaComprobante?.replace(/(Z|[+-]\d{2}:?\d{2})$/i, '') ?? null;
+  }
+
   numero(orden: OrdenPagoResumen): string {
     return `${String(orden.prefijo ?? 0).padStart(4, '0')}-${String(orden.numeroComprobante ?? 0).padStart(8, '0')}`;
   }
@@ -247,6 +252,11 @@ export class OrdenesPagoConsultaComponent {
       orden,
       nombreBeneficiario: orden.nombreBeneficiario ?? '',
       concepto: orden.concepto ?? '',
+    });
+    setTimeout(() => {
+      const campo = document.getElementById('op-edicion-beneficiario');
+      campo?.scrollIntoView({ block: 'center' });
+      campo?.focus();
     });
   }
 
