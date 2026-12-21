@@ -119,6 +119,13 @@ export const appRoutes: Route[] = [
       permisoGuard('contable.asiento_cierre.calcular'),
     ],
   },
+    {
+    // Coeficiente de inflación: ficha por mes y año (legacy frmCoefInflacion).
+    path: 'asientos/inflacion/coeficientes',
+    loadChildren: () =>
+      import('@tesoreria/feature-contable').then(m => m.COEFICIENTE_INFLACION_ROUTES),
+    canActivate: [authGuard, usuarioInternoGuard],
+  },
   {
     path: '',
     component: BlankComponent,
