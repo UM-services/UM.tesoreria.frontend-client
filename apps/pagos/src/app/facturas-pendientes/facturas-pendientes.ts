@@ -1,10 +1,4 @@
-import {
-  Component,
-  inject,
-  NgZone,
-  ChangeDetectorRef,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, inject, NgZone, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';

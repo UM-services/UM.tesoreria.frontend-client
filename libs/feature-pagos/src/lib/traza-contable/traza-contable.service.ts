@@ -61,7 +61,9 @@ export class TrazaContableService {
   private readonly coreUrl = inject(API_URL).replace(/\/auth\/?$/, '');
 
   analizar(proveedorMovimientoId: number): Observable<TrazaPlan> {
-    return this.http.get<TrazaPlan>(`${this.coreUrl}/pagos/trazaContable/${proveedorMovimientoId}`);
+    return this.http.get<TrazaPlan>(
+      `${this.coreUrl}/pagos/trazaContable/${proveedorMovimientoId}`,
+    );
   }
 
   reconstruir(proveedorMovimientoId: number, forzar: boolean): Observable<TrazaPlan> {

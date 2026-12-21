@@ -4,8 +4,8 @@
       <p class="um-eyebrow">Pagos</p>
       <h1 class="um-page-title">Traza contable</h1>
       <p class="um-page-desc">
-        Analiza los asientos que la orden de pago debería tener y reconstruye su traza contable de
-        forma idempotente. «Analizar» no escribe nada; «Reconstruir» aplica el plan.
+        Analiza los asientos que la orden de pago debería tener y reconstruye su traza contable
+        de forma idempotente. «Analizar» no escribe nada; «Reconstruir» aplica el plan.
       </p>
     </div>
   </div>
@@ -83,8 +83,8 @@
             <p class="text-base font-bold text-um-ink">{{ orden.nombreBeneficiario }}</p>
             <p class="text-sm text-um-muted">
               {{ orden.comprobante?.descripcion ?? 'Comprobante' }}
-              {{ orden.prefijo }}-{{ orden.numeroComprobante }} ·
-              {{ orden.fechaComprobante | umFecha }}
+              {{ orden.prefijo }}-{{ orden.numeroComprobante }}
+              · {{ orden.fechaComprobante | umFecha }}
             </p>
             <p class="text-sm text-um-muted">Id movimiento {{ orden.proveedorMovimientoId }}</p>
           </div>
@@ -165,7 +165,8 @@
             <div>
               <p class="text-sm font-medium">
                 {{ asiento.fechaContable | umFecha }}
-                · Orden {{ asiento.ordenContable ?? 'a reservar' }} · Origen {{ origenes(asiento) }}
+                · Orden {{ asiento.ordenContable ?? 'a reservar' }}
+                · Origen {{ origenes(asiento) }}
               </p>
               <p class="text-xs text-um-muted">
                 {{ asiento.lineasPropuestas }} línea(s) propuestas ·
@@ -235,8 +236,8 @@
     <div class="um-card border-amber-300 p-6">
       <h2 class="um-section">Confirmar reconstrucción</h2>
       <p class="mt-2 text-sm text-um-ink">
-        Se van a reescribir los asientos contables de la orden de pago. La operación es idempotente:
-        si ya está consistente no cambia nada.
+        Se van a reescribir los asientos contables de la orden de pago. La operación es
+        idempotente: si ya está consistente no cambia nada.
       </p>
       @if (exigeForzar()) {
         <label class="mt-4 flex items-center gap-2 text-sm">

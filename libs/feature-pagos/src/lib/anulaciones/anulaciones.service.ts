@@ -53,7 +53,9 @@ export class AnulacionesService {
 
   /** Anula la OP (fecha de anulación) y sus valores, sin borrar los registros. */
   anularOrdenPago(proveedorMovimientoId: number): Observable<boolean> {
-    return this.http.get<boolean>(`${this.coreUrl}/compra/anulateOPago/${proveedorMovimientoId}`);
+    return this.http.get<boolean>(
+      `${this.coreUrl}/compra/anulateOPago/${proveedorMovimientoId}`,
+    );
   }
 }
 
