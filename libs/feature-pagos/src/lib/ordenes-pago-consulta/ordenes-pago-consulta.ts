@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import { EjerciciosService, mensajeDeError, PermisosService } from '@tesoreria/shared-api';
 import {
@@ -44,12 +45,7 @@ interface Edicion {
 @Component({
   selector: 'app-ordenes-pago-consulta',
   standalone: true,
-  imports: [
-    DecimalPipe,
-    FechaPipe,
-    BuscadorProveedorComponent,
-    InputFechaComponent,
-  ],
+  imports: [DecimalPipe, FechaPipe, BuscadorProveedorComponent, InputFechaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ordenes-pago-consulta.html',
 })
@@ -59,6 +55,7 @@ export class OrdenesPagoConsultaComponent {
   private readonly permisos = inject(PermisosService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private busqueda: Subscription | null = null;
 
   readonly maxBeneficiario = MAX_BENEFICIARIO;
   readonly maxConcepto = MAX_CONCEPTO;
@@ -164,8 +161,9 @@ export class OrdenesPagoConsultaComponent {
       numeroValor: this.numeroValor() ? Number(this.numeroValor()) : null,
       texto: this.texto().trim() || null,
     };
+    this.busqueda?.unsubscribe();
     this.cargando.set(true);
-    this.api
+    this.busqueda = this.api
       .buscar(filtro)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

@@ -5,7 +5,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { API_URL, EjerciciosService, PermisosService } from '@tesoreria/shared-api';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OrdenesPagoConsultaComponent } from './ordenes-pago-consulta';
 import {
@@ -161,6 +161,18 @@ describe('OrdenesPagoConsultaComponent', () => {
 
     expect(api.buscar).not.toHaveBeenCalled();
     expect(componente.errorMessage()).toContain('posterior');
+  });
+
+  it('descarta la respuesta de una búsqueda vieja cuando hay una nueva', async () => {
+    await crear();
+    const vieja = new Subject<OrdenPagoResumen[]>();
+    api.buscar.mockReturnValueOnce(vieja);
+    componente.buscar();
+    api.buscar.mockReturnValueOnce(of([ANULADA]));
+    componente.buscar();
+    vieja.next([VIGENTE]);
+
+    expect(componente.ordenes()).toEqual([ANULADA]);
   });
 
   it('edita beneficiario y concepto y actualiza la fila', async () => {
