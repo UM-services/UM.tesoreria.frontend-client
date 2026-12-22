@@ -3,9 +3,16 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { API_URL, PermisosService } from '@tesoreria/shared-api';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OrdenPagoPreview, OrdenPagoRequest, OrdenPagoResultado, OrdenPagoService, ProveedorMovimientoResumen } from './orden-pago.service';
+import {
+  OrdenPagoPreview,
+  OrdenPagoRequest,
+  OrdenPagoResultado,
+  OrdenPagoService,
+  ProveedorMovimientoResumen,
+} from './orden-pago.service';
 import { OrdenPagoComponent } from './orden-pago';
 
 const FACTURA: ProveedorMovimientoResumen = {
@@ -66,8 +73,20 @@ function apiMock() {
   return {
     comprobantes: vi.fn(() =>
       of([
-        { comprobanteId: 6, descripcion: 'Orden de Pago', tipoTransaccionId: null, ordenPago: 1, debita: 0 },
-        { comprobanteId: 5, descripcion: 'Recibo', tipoTransaccionId: null, ordenPago: 0, debita: 0 },
+        {
+          comprobanteId: 6,
+          descripcion: 'Orden de Pago',
+          tipoTransaccionId: null,
+          ordenPago: 1,
+          debita: 0,
+        },
+        {
+          comprobanteId: 5,
+          descripcion: 'Recibo',
+          tipoTransaccionId: null,
+          ordenPago: 0,
+          debita: 0,
+        },
       ]),
     ),
     valores: vi.fn(() =>
@@ -151,7 +170,9 @@ describe('OrdenPagoComponent', () => {
   it('usa un select para el comprobante de pago y lo alimenta del servicio', async () => {
     await crear();
 
-    const select = fixture.nativeElement.querySelector('#orden-pago-comprobante') as HTMLSelectElement;
+    const select = fixture.nativeElement.querySelector(
+      '#orden-pago-comprobante',
+    ) as HTMLSelectElement;
     expect(select.tagName).toBe('SELECT');
     // Sólo los comprobantes marcados como orden de pago.
     expect(select.querySelectorAll('option').length).toBe(1);
@@ -162,7 +183,9 @@ describe('OrdenPagoComponent', () => {
 
   it('usa ui-input-fecha en la cabecera y en el rango de facturas', async () => {
     await crear();
-    expect(fixture.nativeElement.querySelectorAll('ui-input-fecha').length).toBeGreaterThanOrEqual(3);
+    expect(fixture.nativeElement.querySelectorAll('ui-input-fecha').length).toBeGreaterThanOrEqual(
+      3,
+    );
   });
 
   it('carga las facturas del proveedor al seleccionarlo', async () => {
@@ -295,6 +318,30 @@ describe('OrdenPagoComponent', () => {
       (fixture.nativeElement.querySelector('#btn-registrar-orden-pago') as HTMLButtonElement)
         .disabled,
     ).toBe(true);
+  });
+
+  it('muestra el motivo cuando el alta real responde 422 por un asiento que no cuadra', async () => {
+    await crear();
+    elegirProveedor();
+    componente.agregarValor();
+    const motivo =
+      'ERROR: Asiento NO CUADRA (factura 7): debe 0 / haber 100.00. Revisá los artículos de la factura o las cuentas de los valores.';
+    api.registrar.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: { status: 422, error: 'VALIDACION', message: motivo, errores: [motivo] },
+          }),
+      ),
+    );
+
+    componente.registrar();
+    fixture.detectChanges();
+
+    expect(componente.erroresValidacion()).toEqual([motivo]);
+    expect(fixture.nativeElement.textContent).toContain('Asiento NO CUADRA (factura 7)');
+    expect(componente.resultado()).toBeNull();
   });
 
   it('limpia el formulario después del alta', async () => {
