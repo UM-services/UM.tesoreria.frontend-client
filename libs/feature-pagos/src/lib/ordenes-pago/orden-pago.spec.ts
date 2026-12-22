@@ -344,6 +344,61 @@ describe('OrdenPagoComponent', () => {
     expect(componente.resultado()).toBeNull();
   });
 
+  function asiento(ordenContable: number | null, tipo: string, debe: number, haber: number) {
+    return {
+      fechaContable: '2026-11-21T00:00:00Z',
+      ordenContable,
+      origenes: [{ tipo, referenciaId: 0 }],
+      lineas: [],
+      totalDebe: debe,
+      totalHaber: haber,
+      cuadra: debe === haber,
+    };
+  }
+
+  it('marca el asiento ya contabilizado y totaliza sólo lo que se registrará (40/40)', async () => {
+    await crear();
+    elegirProveedor();
+    componente.agregarValor();
+    api.preview.mockReturnValue(
+      of({
+        ...PREVIEW,
+        asientos: [asiento(99, 'FACTURA', 0, 100), asiento(null, 'VALOR', 40, 40)],
+        totalDebe: 40,
+        totalHaber: 140,
+        cuadra: true,
+      }),
+    );
+    componente.verAsiento();
+    fixture.detectChanges();
+
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('Ya contabilizado · no se vuelve a registrar');
+    expect(componente.totalesARegistrar()).toEqual({ debe: 40, haber: 40 });
+    expect(texto).not.toContain('No cuadra');
+  });
+
+  it('conserva el detalle y los totales 140/140 cuando ambos asientos son nuevos', async () => {
+    await crear();
+    elegirProveedor();
+    componente.agregarValor();
+    api.preview.mockReturnValue(
+      of({
+        ...PREVIEW,
+        asientos: [asiento(null, 'FACTURA', 100, 100), asiento(null, 'VALOR', 40, 40)],
+        totalDebe: 140,
+        totalHaber: 140,
+        cuadra: true,
+      }),
+    );
+    componente.verAsiento();
+    fixture.detectChanges();
+
+    expect(componente.totalesARegistrar()).toEqual({ debe: 140, haber: 140 });
+    expect(componente.hayYaContabilizados()).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('Ya contabilizado');
+  });
+
   it('limpia el formulario después del alta', async () => {
     await crear();
     elegirProveedor();

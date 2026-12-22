@@ -445,13 +445,19 @@
         </div>
         <div class="rounded border border-slate-200 p-4">
           <p class="um-label">Total Debe</p>
-          <p class="text-xl font-semibold">{{ formatear(preview.totalDebe) }}</p>
+          <p class="text-xl font-semibold">{{ formatear(totalesARegistrar().debe) }}</p>
         </div>
         <div class="rounded border border-slate-200 p-4">
           <p class="um-label">Total Haber</p>
-          <p class="text-xl font-semibold">{{ formatear(preview.totalHaber) }}</p>
+          <p class="text-xl font-semibold">{{ formatear(totalesARegistrar().haber) }}</p>
         </div>
       </div>
+      @if (hayYaContabilizados()) {
+        <p class="mt-2 text-sm text-um-muted">
+          Los totales cuentan sólo los asientos que se registrarán; los ya contabilizados no se
+          vuelven a registrar.
+        </p>
+      }
 
       @for (asiento of preview.asientos; track $index) {
         <div class="mt-6">
@@ -459,6 +465,9 @@
             {{ asiento.fechaContable | umFecha }}
             · Orden {{ asiento.ordenContable ?? 'a reservar' }}
             · Origen {{ origenes(asiento) }}
+            @if (yaContabilizado(asiento)) {
+              · <span class="um-badge">Ya contabilizado · no se vuelve a registrar</span>
+            }
           </p>
           <div class="mt-2 overflow-x-auto">
             <table class="um-table min-w-full">
@@ -486,7 +495,9 @@
                   <th class="text-right">{{ formatear(asiento.totalDebe) }}</th>
                   <th class="text-right">{{ formatear(asiento.totalHaber) }}</th>
                   <th class="text-right">
-                    <span class="um-badge">{{ asiento.cuadra ? 'Cuadra' : 'No cuadra' }}</span>
+                    @if (!yaContabilizado(asiento)) {
+                      <span class="um-badge">{{ asiento.cuadra ? 'Cuadra' : 'No cuadra' }}</span>
+                    }
                   </th>
                 </tr>
               </tfoot>

@@ -510,6 +510,25 @@ export class OrdenPagoComponent implements OnInit {
     return (valor.categoria ?? '').trim().toLowerCase().includes('cheque');
   }
 
+  /** El asiento ya existe (orden contable asignado): el alta no lo vuelve a registrar. */
+  yaContabilizado(asiento: AsientoPropuesto): boolean {
+    return asiento.ordenContable !== null && asiento.ordenContable > 0;
+  }
+
+  readonly hayYaContabilizados = computed(
+    () => this.preview()?.asientos.some((asiento) => this.yaContabilizado(asiento)) ?? false,
+  );
+
+  readonly totalesARegistrar = computed(() => {
+    const nuevos = (this.preview()?.asientos ?? []).filter(
+      (asiento) => !this.yaContabilizado(asiento),
+    );
+    return {
+      debe: nuevos.reduce((total, asiento) => total + asiento.totalDebe, 0),
+      haber: nuevos.reduce((total, asiento) => total + asiento.totalHaber, 0),
+    };
+  });
+
   origenes(asiento: AsientoPropuesto): string {
     const origenes = asiento.origenes
       .map((origen) =>
